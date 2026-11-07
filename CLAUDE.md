@@ -53,6 +53,10 @@ Requirements, use cases and design decisions are written and versioned in the re
 
 The developer defines every requirement. Do not invent requirements, use cases or decisions, and do not fill gaps with assumptions: an open question stays open until the developer answers it in the docs.
 
+Requirements use the BCP 14 keywords (RFC 2119, RFC 8174: `MUST`, `SHOULD`, `MAY`… in capitals), and the developer writes them in. When proofreading, flag any requirement statement that lacks a keyword, but do not add one: choosing between `MUST`, `SHOULD` and `MAY` changes the content.
+
+Requirement identifiers are added by Claude, but only once the developer says the requirements are finished, not before. At that point, agree on the numbering scheme with the developer (global `REQ-001` or per area `REQ-API-001`). From then on, an identifier never changes, is never reused, and is never renumbered; a withdrawn requirement keeps its identifier and is marked as withdrawn.
+
 The developer writes all of these documents. By default Claude's role is proofreading: fixing spelling and grammar without changing the content. Anything beyond that happens only on request: writing down a dictation, reviewing, analysing or critiquing. Do not move from one kind of task to another on your own: fixing spelling does not license rewording content, and writing down a dictation does not license adding to it.
 
 ## Running Go
