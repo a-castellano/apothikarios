@@ -57,7 +57,7 @@ Requirements use the BCP 14 keywords (RFC 2119, RFC 8174: `MUST`, `SHOULD`, `MAY
 
 Requirement identifiers are added by Claude, but only once the developer says the requirements are finished, not before. At that point, agree on the numbering scheme with the developer (global `REQ-001` or per area `REQ-API-001`). From then on, an identifier never changes, is never reused, and is never renumbered; a withdrawn requirement keeps its identifier and is marked as withdrawn.
 
-The developer writes all of these documents. By default Claude's role is proofreading: fixing spelling and grammar without changing the content. Anything beyond that happens only on request: writing down a dictation, reviewing, analysing or critiquing. Do not move from one kind of task to another on your own: fixing spelling does not license rewording content, and writing down a dictation does not license adding to it.
+The developer writes all of these documents. By default Claude's role is proofreading: fixing spelling and grammar without changing the content. Proofreading is ongoing: whenever Claude reads a document that has spelling or grammar mistakes, it fixes them right away, without waiting to be asked, and reports anything beyond a plain typo. Anything beyond that happens only on request: writing down a dictation, reviewing, analysing or critiquing. Do not move from one kind of task to another on your own: fixing spelling does not license rewording content, and writing down a dictation does not license adding to it.
 
 ## Running Go
 
