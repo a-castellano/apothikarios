@@ -41,6 +41,12 @@ Its layout is described in `internal-context/README.md`:
 - `roadmap.md` is a dated log of the work done. Keep it up to date on your own initiative, per commit or per session, without being asked.
 - `milestones/` holds one file per milestone, created only when the developer defines one.
 
+## Git and Working State
+
+The developer manages commits and branches. Do not commit, create branches, or suggest or remind them to commit.
+
+Before acting on any request, check the current state first: run `git status` and `git log` and read the files involved. The developer may have committed, switched branches or edited files since the last interaction. Do not rely on what you remember from earlier in the session; this also keeps the roadmap in sync with the actual history.
+
 ## Requirements and Design Workflow
 
 Requirements, use cases and design decisions are written and versioned in the repository. They are the source of truth, and no code is written until they exist.
