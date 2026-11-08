@@ -53,15 +53,6 @@ Inconsistency MUST NOT be allowed. For example, an impossible snapshot schedule,
 
 If some repo, mirror or publish is not defined in the config file but remains in aptly's current resources, Apothikarios MUST mark them as a config warning. Apothikarios MAY ask to remove those missing resources or add them to the config files.
 
-## Definitions
-
-TO_DO explain what I understand by
-
-- local repo
-- mirror
-- merges
-- publications
-
 ## Local repos
 
 Apothikarios MUST be able to create and manage local repos.
