@@ -55,12 +55,12 @@ Inconsistency MUST NOT be allowed. For example, an impossible snapshot schedule,
 
 ## Resources defined in configuration
 
-All resources defined it config files MUST exist. If user defines a new mirror, next manual Apothikarios execution will create those resources.
+All resources defined in config files MUST exist. If the user defines a new mirror, the next manual Apothikarios execution will create those resources.
 
-Scheduled Apothikarios execution MUST NOT create new resourcesthat are defined in config files but are not present in aptly.
+A scheduled Apothikarios execution MUST NOT create new resources that are defined in config files but are not present in aptly.
 
 Apothikarios MUST inform about what resources are created before a run.
-Apothikarios MUST inform about what resources has been created before a run.
+Apothikarios MUST inform about what resources have been created before a run.
 
 ## Resources missing from the configuration
 
@@ -80,7 +80,7 @@ Apothikarios MUST allow the user to manage packages in local repos. It MUST let 
 
 Apothikarios MUST allow creating snapshots of mirrors and repos at any time.
 
-Snapshots are not resources itself,
+Snapshots are not resources themselves,
 
 ## State files
 

@@ -39,7 +39,13 @@ Its layout is described in `internal-context/README.md`:
 
 - `vision.md` holds the general idea of the project. It is context, never a requirement.
 - `roadmap.md` is a dated log of the work done. Keep it up to date on your own initiative, per commit or per session, without being asked.
+- `open-questions.md` holds what the developer parked or sent to the decisions phase, including reminders to give them when that phase starts.
+- `requirements-review.md` is the checklist of what the requirements still miss. The developer completes the docs instead of answering point by point: on each review, compare the docs against it and mark what is covered.
+- `aptly-api.md` records what the aptly API can and cannot do, per version. Check requirements against it.
+- `requirement-keywords.md` lists the BCP 14 keywords.
 - `milestones/` holds one file per milestone, created only when the developer defines one.
+
+At the start of every session, read `internal-context/README.md`, `vision.md`, `roadmap.md`, `open-questions.md` and `requirements-review.md` before doing any work, so nothing agreed in earlier sessions is lost.
 
 ## Git and Working State
 
