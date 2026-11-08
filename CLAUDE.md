@@ -45,6 +45,8 @@ Its layout is described in `internal-context/README.md`:
 
 The developer manages commits and branches. Do not commit, create branches, or suggest or remind them to commit.
 
+The one exception is a commit title: when the developer asks for AI work on the repository (reordering, reorganizing or similar), propose a title for that commit when reporting the work, in the style they use to mark AI work, such as `Use AI agent to reorganize requirements into sections`.
+
 Before acting on any request, check the current state first: run `git status` and `git log` and read the files involved. The developer may have committed, switched branches or edited files since the last interaction. Do not rely on what you remember from earlier in the session; this also keeps the roadmap in sync with the actual history.
 
 ## Requirements and Design Workflow

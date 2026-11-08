@@ -41,17 +41,19 @@ Those files MAY contain information about:
 
 When the config allows a snapshot to be removed, it will be removed if it is not published. An info message regarding that situation will be published.
 
----end of config file requirements
+## Configuration check
 
 Apothikarios must allow the user to check configuration issues.
 
 Apothikarios must check the configuration before starting any action.
 
-Apothikarios MUST allow creating snapshots of mirrors and repos at any time.
+Inconsistency MUST NOT be allowed. For example, an impossible snapshot schedule, or a merge that requires a mirror that is not present in the configuration.
+
+## Resources missing from the configuration
 
 If some repo, mirror or publish is not defined in the config file but remains in aptly's current resources, Apothikarios MUST mark them as a config warning. Apothikarios MAY ask to remove those missing resources or add them to the config files.
 
-Inconsistency MUST NOT be allowed. For example, an impossible snapshot schedule, or a merge that requires a mirror that is not present in the configuration.
+## Definitions
 
 TO_DO explain what I understand by
 
@@ -70,6 +72,10 @@ The repo settings, such as components and distributions, MUST be set when those 
 
 Apothikarios MUST allow the user to manage packages in local repos. It MUST let the user add new packages, list them, and remove required packages. A package cannot be substituted: if the user wants to update the same package, the package has to be removed first and uploaded later.
 
+## Snapshots
+
+Apothikarios MUST allow creating snapshots of mirrors and repos at any time.
+
 ---
 
-_Documents in this directory are written by the developer and proofread by an AI agent (Claude)._
+_Documents in this directory are written by the developer, and proofread and reorganized into sections by an AI agent (Claude)._
