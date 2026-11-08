@@ -10,6 +10,10 @@ Apothikarios MUST interact with the aptly API instead of the aptly command direc
 
 Interacting with the API allows apothikarios to run remotely, and to be executed by a different user than the one running aptly. Also, as the API can handle asynchronous tasks, like long mirror updates, and the API itself facilitates following those tasks' status, the direct use of the aptly command is avoided.
 
+## Configuration files location
+
+TO DO
+
 ## Configuration files
 
 Apothikarios config MUST be stored in one or more files. Those files MUST be inside the same configuration folder. Apothikarios will read all conf type files; they are separated in order to make the configuration more legible, if required.
@@ -49,6 +53,15 @@ Apothikarios must check the configuration before starting any action.
 
 Inconsistency MUST NOT be allowed. For example, an impossible snapshot schedule, or a merge that requires a mirror that is not present in the configuration.
 
+## Resources defined in configuration
+
+All resources defined it config files MUST exist. If user defines a new mirror, next manual Apothikarios execution will create those resources.
+
+Scheduled Apothikarios execution MUST NOT create new resourcesthat are defined in config files but are not present in aptly.
+
+Apothikarios MUST inform about what resources are created before a run.
+Apothikarios MUST inform about what resources has been created before a run.
+
 ## Resources missing from the configuration
 
 If some repo, mirror or publish is not defined in the config file but remains in aptly's current resources, Apothikarios MUST mark them as a config warning. Apothikarios MAY ask to remove those missing resources or add them to the config files.
@@ -66,6 +79,16 @@ Apothikarios MUST allow the user to manage packages in local repos. It MUST let 
 ## Snapshots
 
 Apothikarios MUST allow creating snapshots of mirrors and repos at any time.
+
+Snapshots are not resources itself,
+
+## State files
+
+TO DO
+
+## State files location
+
+TO DO
 
 ---
 
