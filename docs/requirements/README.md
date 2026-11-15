@@ -73,10 +73,12 @@ Those files MAY contain information about:
 - what merges are present and which mirrors and/or local repos are included in those merges
 - whether those merges are updated every time a new snapshot of one of their sources is created. New merges can be set in the config file.
 - for each merge, whether it uses aptly's `latest` or `no-remove` merge option
+- extraordinary merges, each built from specific snapshots of every source of a merge
 - what published repos are present from those previous merges
 - for each published repo
   - what snapshots are included
   - what component published this repo itself
+  - the specific snapshot it is pinned to, if any
 - for each mirror and local repo, how many snapshots should be kept
 - for each mirror and local repo, the schedules for removing older and unused snapshots
 - for each merge, its retention policy, separate from that of mirrors and local repos
@@ -122,9 +124,13 @@ As with snapshots, Apothikarios MUST let the user specify whether a new merge is
 
 As with snapshots, the user MUST be able to configure a retention for each merge.
 
+As an extraordinary operation, Apothikarios MUST allow the user to generate a merge from specific snapshots of its sources, for example to replace a merge that contains a faulty package. In that case, the user MUST specify a snapshot for every source of the merge. The user MUST be able to request an extraordinary merge both from the executable, as a one-off operation that does not change the configuration, and by declaring it in the configuration.
+
 ### Publications
 
 Apothikarios MUST allow the user to define which publications are managed and their origin (mirror, local repo or merge).
+
+Apothikarios MUST allow the user to pin a publication to a specific snapshot in the configuration. A pinned publication MUST always publish that snapshot: Apothikarios MUST NOT switch it to another one, even though new merges of its origin keep being generated as usual.
 
 ## Snapshots
 
@@ -134,7 +140,15 @@ Snapshots are not resources themselves; configuration files MUST define which re
 
 A snapshot with a configured schedule MUST be created only when it differs from the previous snapshot of the same resource, for example because there are new packages. Apothikarios MUST allow the user to force the creation of a snapshot even when there is no difference.
 
-When the config allows a snapshot to be removed, it will be removed if it is not published. An info message regarding that situation will be published.
+When the config allows a snapshot to be removed, it will be removed if it is not published. An info message regarding that situation will be logged.
+
+A snapshot MUST NOT be removed while a published merge depends on it.
+
+If aptly does not allow a snapshot to be removed, for example because other snapshots use it as a source, Apothikarios MUST NOT remove it, not even by forcing the removal.
+
+### Cleaning schedules
+
+The configuration defines cleaning schedules, which say when the older and unused snapshots of each resource are removed (see [What configuration files define](#what-configuration-files-define)). Each time Apothikarios cleans any resource defined in the configuration, it MUST then run an aptly database cleanup, which removes the packages that nothing references any more and frees their disk space.
 
 ## How Apothikarios is executed
 
@@ -174,6 +188,7 @@ Each command is followed, in parentheses, by links to the sections of this docum
 - `check`: checks the configuration and reports every issue found, including the resources present in aptly but missing from the configuration ([Configuration check](#configuration-check), [Resources missing from the configuration](#resources-missing-from-the-configuration)).
 - `repo`, `mirror`, `merge` and `publish`: define and modify each kind of resource, both in the configuration files and in aptly ([Defining and modifying resources](#defining-and-modifying-resources)).
 - `package add`, `package list` and `package remove`: manage the packages in a local repo ([Manage packages in local repos](#manage-packages-in-local-repos)).
+- `merge create`: generates an extraordinary merge from specific snapshots of every source, without changing the configuration ([Merges](#merges)).
 - `snapshot create`: creates a snapshot of a mirror or a local repo at any time, even when nothing has changed ([Snapshots](#snapshots)).
 - `maintain-state`: brings aptly to the state that the configuration defines; the scheduled executions run it, and it also creates the resources declared in the configuration but missing from aptly ([Maintaining aptly's state](#maintaining-aptlys-state), [Resources defined in configuration](#resources-defined-in-configuration)).
 - `timer`: shows the systemd user timer configuration, or configures the timer, as the user chooses ([Periodic execution](#periodic-execution)).
@@ -184,4 +199,4 @@ Apothikarios MUST be installed as an executable following the Filesystem Hierarc
 
 ---
 
-_Documents in this directory are written by the developer, and proofread and reorganized into sections by an AI agent (Claude). The "What a resource is", "How Apothikarios is executed" and "Merges" sections, and the paragraph about scheduled snapshots in "Snapshots", were written down by an AI agent (Claude) from the developer's answers._
+_Documents in this directory are written by the developer, and proofread and reorganized into sections by an AI agent (Claude). The "What a resource is", "How Apothikarios is executed" and "Merges" sections, the paragraph about pinned publications in "Publications", the paragraphs about scheduled snapshots and snapshot removal in "Snapshots", and the "Cleaning schedules" section, were written down by an AI agent (Claude) from the developer's answers._
