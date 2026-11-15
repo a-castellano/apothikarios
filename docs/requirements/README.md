@@ -10,15 +10,21 @@ Apothikarios MUST interact with the aptly API instead of the aptly command direc
 
 Interacting with the API allows apothikarios to run remotely, and to be executed by a different user than the one running aptly. Also, as the API can handle asynchronous tasks, like long mirror updates, and the API itself facilitates following those tasks' status, the direct use of the aptly command is avoided.
 
-## Configuration files location
-
-TO DO
-
 ## Configuration files
 
-Apothikarios config MUST be stored in one or more files. Those files MUST be inside the same configuration folder. Apothikarios will read all conf type files; they are separated in order to make the configuration more legible, if required.
+Apothikarios config MUST be stored in one or more files. Those files MUST be inside the same configuration folder. Apothikarios will read all conf files; they will be separated in order to make the configuration more legible, if required.
 
-Any duplication of content or conflict is forbidden and won't allow Apothikarios to start; it will report a legible error about where the configuration problem is. All detected errors are reported. Apothikarios SHALL NOT stop at first error.
+Any duplication of content or conflict MUST be marked as error and won't allow Apothikarios to start.
+
+Apothikarios MUST mark as error any non recognized configuration parameter. Those errors won't allow Apothikarios to start.
+
+All errors MUST be reported as legible text regargins about where and what the configuration problem is.
+
+Apothikarios SHALL NOT stop at first error report, it must report all foun errors.
+
+Apothikarios MUST ignore comments in configuration files.
+
+## What configuration files define
 
 Those files MUST contain information about:
 
@@ -33,7 +39,6 @@ Those files MAY contain information about:
 - the schedules that define how often snapshots are created for local repos and mirrors
 - whether mirrors are snapshotted every time a mirror update comes with new packages, or those snapshots are scheduled
 - whether local packages are snapshotted every time a new package is uploaded, or that snapshot is scheduled
-- The snapshot list of any local repo or mirror is not present in the config file.
 - what merges are present and what snapshots are included in those merges
 - whether those merges are updated every time a new snapshot is created, or that snapshot is scheduled. New merges can be set in the config file.
 - what published repos are present from those previous merges
@@ -66,6 +71,10 @@ Apothikarios MUST inform about what resources have been created before a run.
 
 If some repo, mirror or publish is not defined in the config file but remains in aptly's current resources, Apothikarios MUST mark them as a config warning. Apothikarios MAY ask to remove those missing resources or add them to the config files.
 
+## Configuration files location
+
+Apothikarios MUST define a default config folder that could be changed using env variables.
+
 ## Local repos
 
 Apothikarios MUST be able to create and manage local repos.
@@ -80,13 +89,21 @@ Apothikarios MUST allow the user to manage packages in local repos. It MUST let 
 
 Apothikarios MUST allow creating snapshots of mirrors and repos at any time.
 
-Snapshots are not resources themselves,
+Snapshots are not resources themselves, configuration files MUST define which resources have snapshots and their snapshot policy and retention.
 
-## State files
+## aptly State
+
+Apothikarios MUST be stateles, it won't track changes from previous executions or how many snapshots have been created or should existis.
+
+## How Apothikarios is executed
+
+TO Do
+
+## How Apothikarios manage schedules
 
 TO DO
 
-## State files location
+## Install process
 
 TO DO
 
