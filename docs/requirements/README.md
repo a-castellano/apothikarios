@@ -8,8 +8,6 @@ In order to accomplish this objective, this tool will define an interface that r
 
 In this document and in the configuration files, a resource is anything that Apothikarios declares in its configuration and manages in aptly: local repos, mirrors, merges and publications. Snapshots are not resources (see Snapshots).
 
-> TO REVIEW (Claude): you listed "repos, mirrors, etc.". Merges and publications are added because the configuration declares them; in aptly a merge is itself a snapshot, so confirm that merges count as resources.
-
 ## API usage
 
 Apothikarios MUST interact with the aptly API instead of the aptly command directly.
@@ -20,13 +18,13 @@ Interacting with the API allows apothikarios to run remotely, and to be executed
 
 Apothikarios config MUST be stored in one or more files. Those files MUST be inside the same configuration folder. Apothikarios will read all conf files; they will be separated in order to make the configuration more legible, if required.
 
-Any duplication of content or conflict MUST be marked as error and won't allow Apothikarios to start.
+Any duplication of content or conflict MUST be marked as an error and won't allow Apothikarios to start.
 
-Apothikarios MUST mark as error any unrecognized configuration parameter. Those errors won't allow Apothikarios to start.
+Apothikarios MUST mark as an error any unrecognized configuration parameter. Those errors won't allow Apothikarios to start.
 
 All errors MUST be reported as legible text regarding where and what the configuration problem is.
 
-Apothikarios SHALL NOT stop at first error report, it must report all found errors.
+Apothikarios SHALL NOT stop at the first reported error; it MUST report all the errors found.
 
 Apothikarios MUST ignore comments in configuration files.
 
@@ -44,7 +42,7 @@ Those files MAY contain information about:
 - the schedules that define how often mirrors are updated, if those schedules are defined
 - the schedules that define how often snapshots are created for local repos and mirrors
 - whether mirrors are snapshotted every time a mirror update comes with new packages, or those snapshots are scheduled
-- whether local packages are snapshotted every time a new package is uploaded, or that snapshot is scheduled
+- whether local repos are snapshotted every time a new package is uploaded, or that snapshot is scheduled
 - what merges are present and what snapshots are included in those merges
 - whether those merges are updated every time a new snapshot is created, or that snapshot is scheduled. New merges can be set in the config file.
 - what published repos are present from those previous merges
@@ -67,20 +65,18 @@ Inconsistency MUST NOT be allowed. For example, an impossible snapshot schedule,
 
 ## Resources defined in configuration
 
-All resources defined in config files MUST exist. If the user defines a new mirror, the next manual Apothikarios execution will create those resources.
-
-A scheduled Apothikarios execution MUST NOT create new resources that are defined in config files but are not present in aptly.
+All resources defined in config files MUST exist. If the user defines a new mirror, the next Apothikarios execution will create those resources, whether it is manual or scheduled.
 
 Apothikarios MUST inform about what resources are created before a run.
-Apothikarios MUST inform about what resources have been created before a run.
+Apothikarios MUST inform about what resources have been created after a run.
 
 ## Resources missing from the configuration
 
-If some repo, mirror or publish is not defined in the config file but remains in aptly's current resources, Apothikarios MUST mark them as a config warning. Apothikarios MAY ask to remove those missing resources or add them to the config files.
+If a repo, mirror or publication is not defined in the config files but remains in aptly's current resources, Apothikarios MUST mark it as a config warning. Apothikarios MAY ask to remove those missing resources or add them to the config files.
 
 ## Configuration files location
 
-Apothikarios MUST define a default config folder that could be changed using env variables.
+Apothikarios MUST define a default config folder that can be changed using environment variables.
 
 ## Local repos
 
@@ -96,11 +92,11 @@ Apothikarios MUST allow the user to manage packages in local repos. It MUST let 
 
 Apothikarios MUST allow creating snapshots of mirrors and repos at any time.
 
-Snapshots are not resources themselves, configuration files MUST define which resources have snapshots and their snapshot policy and retention.
+Snapshots are not resources themselves; configuration files MUST define which resources have snapshots and their snapshot policy and retention.
 
 A snapshot with a configured schedule MUST be created only when it differs from the previous snapshot of the same resource, for example because there are new packages. Apothikarios MUST allow the user to force the creation of a snapshot even when there is no difference.
 
-## aptly State
+## aptly state
 
 Apothikarios MUST be stateless; it won't track changes from previous executions or how many snapshots have been created or should exist.
 
@@ -120,23 +116,19 @@ The `maintain-state` command MUST bring aptly to the state that the configuratio
 
 Every scheduled execution MUST run `maintain-state`.
 
-> TO REVIEW (Claude): "Resources defined in configuration" says that a scheduled execution MUST NOT create resources that are declared in the configuration but missing from aptly. If `maintain-state` creates everything that should exist and the scheduled executions run it, both statements clash: either `maintain-state` skips new resources when it runs on schedule, or that requirement changes.
-
 ### Periodic execution
 
 Apothikarios is intended to be run by a non-administrator user, from a systemd user timer (`systemd --user`).
 
-The configuration defines how often Apothikarios is executed (see What configuration files define). Apothikarios MUST let the user choose between showing the timer configuration only, so that the user sets it up, and configuring the timer itself in the user's space.
+The configuration MAY define how often Apothikarios is executed (see What configuration files define). Apothikarios MUST let the user choose between showing the timer configuration only, so that the user sets it up, and configuring the timer itself in the user's space.
 
-When Apothikarios has configured the timer and the configured frequency changes, for example from every hour to every two hours, the next execution MUST update the timer.
-
-> TO REVIEW (Claude): "when Apothikarios has configured the timer" is an addition: a timer that the user set up by hand, a container or a cron job cannot be updated this way.
+If there is a timer that Apothikarios can configure and the configured frequency changes, for example from every hour to every two hours, the next execution MUST update that timer.
 
 The systemd timer is an option, not an obligation: a user MAY run Apothikarios from a container, such as Docker, or from cron instead.
 
 ### Commands
 
-> TO REVIEW (Claude): every command name below is a suggestion, except `maintain-state`, which the developer chose. Each command comes from a requirement already written in this document, named in brackets.
+Each command is followed, in brackets, by the sections of this document whose requirements it covers.
 
 - `init`: prepares the configuration folder structure [Install process].
 - `check`: checks the configuration and reports every issue found, including the resources present in aptly but missing from the configuration [Configuration check, Resources missing from the configuration].
@@ -148,11 +140,11 @@ The systemd timer is an option, not an obligation: a user MAY run Apothikarios f
 
 ## Install process
 
-Apothikarios MUST be installed as an executable following Filesystem Hierarchy Standard (FHS). The Apothikarios executable MUST allow the user to prepare the configuration folder structure.
+Apothikarios MUST be installed as an executable following the Filesystem Hierarchy Standard (FHS). The Apothikarios executable MUST allow the user to prepare the configuration folder structure.
 
 ## Schedules
 
-Accoring with config Apothikarios MUST be executed "con regularidad" defined by schedule. During that execution Apothikarios will check current sanpshpts and publication in roder to check if there are noew snapshots that must be created acording with sanpshor policy of echa componente, if there are publications to be updated or changed, etc
+According to the configuration, Apothikarios MUST be executed regularly, as defined by its schedule. During that execution, Apothikarios will check the current snapshots and publications in order to find out whether there are new snapshots that must be created according to the snapshot policy of each resource, whether there are publications to be updated or changed, etc.
 
 ---
 
