@@ -31,9 +31,9 @@ Apothikarios MUST inform about what resources have been created after a run.
 
 If a repo, mirror or publication is not defined in the config files but remains in aptly's current resources, Apothikarios MUST mark it as a config warning. Apothikarios MAY ask to remove those missing resources or add them to the config files.
 
-### aptly state
+### State file
 
-Apothikarios MUST be stateless; it won't track changes from previous executions or how many snapshots have been created or should exist.
+Apothikarios MUST keep a state file that records its last execution, so that a scheduled execution knows whether a schedule is due since then, for example a weekly publication update. The configuration MUST define where the state file is. Apart from that, Apothikarios won't track how many snapshots have been created or should exist: that is read from aptly.
 
 ## Configuration
 
@@ -60,6 +60,7 @@ Apothikarios MUST ignore comments in configuration files.
 Those files MUST contain information about:
 
 - the URL or socket path of the aptly API
+- the location of the state file
 
 Those files MAY contain information about:
 
@@ -74,17 +75,26 @@ Those files MAY contain information about:
 - whether those merges are updated every time a new snapshot of one of their sources is created. New merges can be set in the config file.
 - for each merge, whether it uses aptly's `latest` or `no-remove` merge option
 - extraordinary merges, each built from specific snapshots of every source of a merge
-- what published repos are present and their origin (mirror, local repo or merge)
+- the GPG signing keys, each with its passphrase file if it has one, and its keyrings if they are not the default ones
+- what published repos are present
 - for each published repo
-  - what component published this repo itself
-  - whether it is updated each time its origin gets a new snapshot, or on a schedule
-  - the specific snapshot it is pinned to, if any
-  - the publication it is promoted from, if any
+  - its prefix and distribution
+  - its aptly components and, for each one, its origin (mirror, local repo or merge)
+  - whether it is updated each time an origin gets a new snapshot, or on a schedule
+  - for each component, the specific snapshot it is pinned to, if any
+  - for each component, the publication it is promoted from, if any
+  - the GPG key it is signed with, or that it is not signed
 - for each mirror and local repo, how many snapshots should be kept
 - for each mirror and local repo, the schedules for removing older and unused snapshots
 - for each merge, its retention policy, separate from that of mirrors and local repos
 - the schedule of how often Apothikarios is executed to manage snapshot and publication schedules
 - the webhooks, how many times a failed webhook is retried, and whether a webhook is sent when a scheduled execution fails
+
+### GPG signing keys
+
+The configuration MAY define one or more GPG keys for signing publications. Each key is given by its key ID and, if it has a passphrase, by the path of its passphrase file on the aptly server. When the key is not in the default keyring of the aptly server, the configuration MUST also give the keyring and the secret keyring that hold it.
+
+The configuration MUST NOT contain passphrases, because aptly itself considers sending them in a request insecure. Apothikarios only needs to know where the passphrase file is, so that aptly can sign without Apothikarios ever seeing its content. Protecting that file is the responsibility of the aptly deployment, not of Apothikarios.
 
 ### Configuration check
 
@@ -131,6 +141,12 @@ As an extraordinary operation, Apothikarios MUST allow the user to generate a me
 ### Publications
 
 Apothikarios MUST allow the user to define which publications are managed and their origin (mirror, local repo or merge).
+
+Each publication MUST define its prefix and its distribution, which together identify it in aptly. The prefix can be the root.
+
+A publication MAY have several aptly components, such as `main` and `contrib`. Each component has its own origin, and everything that this section says about the origin, pins and promotion applies to each component separately. For example, one component of a publication can be pinned, or promoted from PRE to PRO, while another one follows its origin.
+
+Publications are signed by default: unless a publication is configured not to be signed, it MUST name one of the GPG keys defined in the configuration (see [GPG signing keys](#gpg-signing-keys)).
 
 Apothikarios MUST always publish snapshots, even when the origin is a local repo, which aptly could publish directly. Unless a publication is pinned, it publishes the latest snapshot of its origin.
 
@@ -219,4 +235,4 @@ Apothikarios MUST be installed as an executable following the Filesystem Hierarc
 
 ---
 
-_Documents in this directory are written by the developer, and proofread and reorganized into sections by an AI agent (Claude). The "What a resource is", "How Apothikarios is executed" and "Merges" sections, every paragraph of "Publications" but the first, the paragraphs about scheduled snapshots and snapshot removal in "Snapshots", and the "Cleaning schedules" and "Webhooks" sections, were written down by an AI agent (Claude) from the developer's answers._
+_Documents in this directory are written by the developer, and proofread and reorganized into sections by an AI agent (Claude). The "What a resource is", "How Apothikarios is executed" and "Merges" sections, every paragraph of "Publications" but the first, the paragraphs about scheduled snapshots and snapshot removal in "Snapshots", and the "State file", "GPG signing keys", "Cleaning schedules" and "Webhooks" sections, were written down by an AI agent (Claude) from the developer's answers._
