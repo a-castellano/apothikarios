@@ -8,7 +8,7 @@ In order to accomplish this objective, this tool will define an interface that r
 
 ### What a resource is
 
-In this document and in the configuration files, a resource is anything that Apothikarios declares in its configuration and manages in aptly: local repos, mirrors, merges and publications. Snapshots are not resources (see Snapshots).
+In this document and in the configuration files, a resource is anything that Apothikarios declares in its configuration and manages in aptly: local repos, mirrors, merges and publications. Snapshots are not resources (see [Snapshots](#snapshots)).
 
 ## Principles
 
@@ -70,14 +70,16 @@ Those files MAY contain information about:
 - the schedules that define how often snapshots are created for local repos and mirrors
 - whether mirrors are snapshotted every time a mirror update comes with new packages, or those snapshots are scheduled
 - whether local repos are snapshotted every time a new package is uploaded, or that snapshot is scheduled
-- what merges are present and what snapshots are included in those merges
-- whether those merges are updated every time a new snapshot is created, or that snapshot is scheduled. New merges can be set in the config file.
+- what merges are present and which mirrors and/or local repos are included in those merges
+- whether those merges are updated every time a new snapshot of one of their sources is created. New merges can be set in the config file.
+- for each merge, whether it uses aptly's `latest` or `no-remove` merge option
 - what published repos are present from those previous merges
 - for each published repo
   - what snapshots are included
   - what component published this repo itself
 - for each mirror and local repo, how many snapshots should be kept
 - for each mirror and local repo, the schedules for removing older and unused snapshots
+- for each merge, its retention policy, separate from that of mirrors and local repos
 - the schedule of how often Apothikarios is executed to manage snapshot and publication schedules
 
 ### Configuration check
@@ -102,15 +104,27 @@ Apothikarios MUST allow the user to manage packages in local repos. It MUST let 
 
 ### Mirrors
 
-TO DO
+Apothikarios MUST allow the user to define which mirrors aptly must maintain. It MUST let the user define a schedule for how often a mirror is updated.
+
+It MUST also let the user specify whether a new snapshot is generated after each update that brings new packages, or the schedule for the mirror's snapshots when there are new packages.
+
+A new snapshot will be generated only if its packages differ from those of the previous snapshot, or if there are no snapshots yet. A user can force a new snapshot at any time (see [Snapshots](#snapshots)).
 
 ### Merges
 
-TO DO
+Apothikarios MUST allow the user to define merges, if required. A merge combines several local repos or mirrors, which are its sources, as the configuration declares them. The configuration does not name specific snapshots: each merge is built from the latest snapshot of each of its sources.
+
+The sources of a merge are ordered. Apothikarios MUST merge them in the order that the configuration gives, the same way aptly does: aptly merges the sources from left to right, and when two of them contain a package with the same name and architecture, the package from the later source wins.
+
+Apothikarios MUST let the user configure, for each merge, the two aptly options that change that rule: `latest`, which keeps the highest version of each package whatever its source, and `no-remove`, which keeps every version of the packages that clash. aptly does not allow using both in the same merge.
+
+As with snapshots, Apothikarios MUST let the user specify whether a new merge is generated each time a new snapshot of one of its sources is created, whether that snapshot was created after an update or by a schedule. If the user configures it, Apothikarios MUST generate that new merge.
+
+As with snapshots, the user MUST be able to configure a retention for each merge.
 
 ### Publications
 
-TO DO
+Apothikarios MUST allow the user to define which publications are managed and their origin (mirror, local repo or merge).
 
 ## Snapshots
 
@@ -146,7 +160,7 @@ According to the configuration, Apothikarios MUST be executed regularly, as defi
 
 Apothikarios is intended to be run by a non-administrator user, from a systemd user timer (`systemd --user`).
 
-The configuration MAY define how often Apothikarios is executed (see What configuration files define). Apothikarios MUST let the user choose between showing the timer configuration only, so that the user sets it up, and configuring the timer itself in the user's space.
+The configuration MAY define how often Apothikarios is executed (see [What configuration files define](#what-configuration-files-define)). Apothikarios MUST let the user choose between showing the timer configuration only, so that the user sets it up, and configuring the timer itself in the user's space.
 
 If there is a timer that Apothikarios can configure and the configured frequency changes, for example from every hour to every two hours, the next execution MUST update that timer.
 
@@ -154,15 +168,15 @@ The systemd timer is an option, not an obligation: a user MAY run Apothikarios f
 
 ### Commands
 
-Each command is followed, in brackets, by the sections of this document whose requirements it covers.
+Each command is followed, in parentheses, by links to the sections of this document whose requirements it covers.
 
-- `init`: prepares the configuration folder structure [Install process].
-- `check`: checks the configuration and reports every issue found, including the resources present in aptly but missing from the configuration [Configuration check, Resources missing from the configuration].
-- `repo`, `mirror`, `merge` and `publish`: define and modify each kind of resource, both in the configuration files and in aptly [Defining and modifying resources].
-- `package add`, `package list` and `package remove`: manage the packages in a local repo [Manage packages in local repos].
-- `snapshot create`: creates a snapshot of a mirror or a local repo at any time, even when nothing has changed [Snapshots].
-- `maintain-state`: brings aptly to the state that the configuration defines; the scheduled executions run it, and it also creates the resources declared in the configuration but missing from aptly [Maintaining aptly's state, Resources defined in configuration].
-- `timer`: shows the systemd user timer configuration, or configures the timer, as the user chooses [Periodic execution].
+- `init`: prepares the configuration folder structure ([Install process](#install-process)).
+- `check`: checks the configuration and reports every issue found, including the resources present in aptly but missing from the configuration ([Configuration check](#configuration-check), [Resources missing from the configuration](#resources-missing-from-the-configuration)).
+- `repo`, `mirror`, `merge` and `publish`: define and modify each kind of resource, both in the configuration files and in aptly ([Defining and modifying resources](#defining-and-modifying-resources)).
+- `package add`, `package list` and `package remove`: manage the packages in a local repo ([Manage packages in local repos](#manage-packages-in-local-repos)).
+- `snapshot create`: creates a snapshot of a mirror or a local repo at any time, even when nothing has changed ([Snapshots](#snapshots)).
+- `maintain-state`: brings aptly to the state that the configuration defines; the scheduled executions run it, and it also creates the resources declared in the configuration but missing from aptly ([Maintaining aptly's state](#maintaining-aptlys-state), [Resources defined in configuration](#resources-defined-in-configuration)).
+- `timer`: shows the systemd user timer configuration, or configures the timer, as the user chooses ([Periodic execution](#periodic-execution)).
 
 ## Install process
 
@@ -170,4 +184,4 @@ Apothikarios MUST be installed as an executable following the Filesystem Hierarc
 
 ---
 
-_Documents in this directory are written by the developer, and proofread and reorganized into sections by an AI agent (Claude). The "What a resource is" and "How Apothikarios is executed" sections, and the paragraph about scheduled snapshots in "Snapshots", were written down by an AI agent (Claude) from the developer's answers._
+_Documents in this directory are written by the developer, and proofread and reorganized into sections by an AI agent (Claude). The "What a resource is", "How Apothikarios is executed" and "Merges" sections, and the paragraph about scheduled snapshots in "Snapshots", were written down by an AI agent (Claude) from the developer's answers._
