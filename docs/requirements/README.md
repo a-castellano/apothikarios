@@ -74,11 +74,12 @@ Those files MAY contain information about:
 - whether those merges are updated every time a new snapshot of one of their sources is created. New merges can be set in the config file.
 - for each merge, whether it uses aptly's `latest` or `no-remove` merge option
 - extraordinary merges, each built from specific snapshots of every source of a merge
-- what published repos are present from those previous merges
+- what published repos are present and their origin (mirror, local repo or merge)
 - for each published repo
-  - what snapshots are included
   - what component published this repo itself
+  - whether it is updated each time its origin gets a new snapshot, or on a schedule
   - the specific snapshot it is pinned to, if any
+  - the publication it is promoted from, if any
 - for each mirror and local repo, how many snapshots should be kept
 - for each mirror and local repo, the schedules for removing older and unused snapshots
 - for each merge, its retention policy, separate from that of mirrors and local repos
@@ -131,7 +132,13 @@ As an extraordinary operation, Apothikarios MUST allow the user to generate a me
 
 Apothikarios MUST allow the user to define which publications are managed and their origin (mirror, local repo or merge).
 
-Apothikarios MUST allow the user to pin a publication to a specific snapshot in the configuration. A pinned publication MUST always publish that snapshot: Apothikarios MUST NOT switch it to another one, even though new merges of its origin keep being generated as usual.
+Apothikarios MUST always publish snapshots, even when the origin is a local repo, which aptly could publish directly. Unless a publication is pinned, it publishes the latest snapshot of its origin.
+
+Apothikarios MUST let the user choose, for each publication, whether it is updated each time its origin gets a new snapshot, or on a schedule, for example weekly. In the first case, updates chain: a mirror is updated, a new snapshot of it is created, that snapshot generates a new merge, and the new merge updates the publication of that merge.
+
+Apothikarios MUST allow the user to pin a publication to a specific snapshot in the configuration. A pinned publication MUST always publish that snapshot: Apothikarios MUST NOT switch it to another one, even though new merges of its origin keep being generated as usual. When the user forces a specific snapshot on a publication from the executable, that change MUST stay in the configuration as a pin until the user removes it.
+
+Apothikarios MUST allow a publication to be promoted from another one. When a promoted publication is updated, it takes the snapshot that the other publication has published at that moment. If both are updated at the same time, the promoted one goes first, so that it takes what the other had before its own update. For example, a PRO publication promoted from a PRE publication only ever receives snapshots that have already been published in PRE, where they can be tested first.
 
 ## Snapshots
 
@@ -212,4 +219,4 @@ Apothikarios MUST be installed as an executable following the Filesystem Hierarc
 
 ---
 
-_Documents in this directory are written by the developer, and proofread and reorganized into sections by an AI agent (Claude). The "What a resource is", "How Apothikarios is executed" and "Merges" sections, the paragraph about pinned publications in "Publications", the paragraphs about scheduled snapshots and snapshot removal in "Snapshots", and the "Cleaning schedules" and "Webhooks" sections, were written down by an AI agent (Claude) from the developer's answers._
+_Documents in this directory are written by the developer, and proofread and reorganized into sections by an AI agent (Claude). The "What a resource is", "How Apothikarios is executed" and "Merges" sections, every paragraph of "Publications" but the first, the paragraphs about scheduled snapshots and snapshot removal in "Snapshots", and the "Cleaning schedules" and "Webhooks" sections, were written down by an AI agent (Claude) from the developer's answers._
