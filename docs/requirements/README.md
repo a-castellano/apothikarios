@@ -4,17 +4,44 @@ The aim of this tool is to improve and automate the management of the repos and 
 
 In order to accomplish this objective, this tool will define an interface that reduces the complexity of aptly's daily usage and management by using simpler commands, and rely on scheduled automations over aptly itself.
 
-## Resources
+## Concepts
+
+### What a resource is
 
 In this document and in the configuration files, a resource is anything that Apothikarios declares in its configuration and manages in aptly: local repos, mirrors, merges and publications. Snapshots are not resources (see Snapshots).
 
-## API usage
+## Principles
+
+### API usage
 
 Apothikarios MUST interact with the aptly API instead of the aptly command directly.
 
 Interacting with the API allows apothikarios to run remotely, and to be executed by a different user than the one running aptly. Also, as the API can handle asynchronous tasks, like long mirror updates, and the API itself facilitates following those tasks' status, the direct use of the aptly command is avoided.
 
-## Configuration files
+### Configuration as the source of truth
+
+#### Resources defined in configuration
+
+All resources defined in config files MUST exist. If the user defines a new mirror, the next Apothikarios execution will create those resources, whether it is manual or scheduled.
+
+Apothikarios MUST inform about what resources are created before a run.
+Apothikarios MUST inform about what resources have been created after a run.
+
+#### Resources missing from the configuration
+
+If a repo, mirror or publication is not defined in the config files but remains in aptly's current resources, Apothikarios MUST mark it as a config warning. Apothikarios MAY ask to remove those missing resources or add them to the config files.
+
+### aptly state
+
+Apothikarios MUST be stateless; it won't track changes from previous executions or how many snapshots have been created or should exist.
+
+## Configuration
+
+### Configuration files location
+
+Apothikarios MUST define a default config folder that can be changed using environment variables.
+
+### Configuration files
 
 Apothikarios config MUST be stored in one or more files. Those files MUST be inside the same configuration folder. Apothikarios will read all conf files; they will be separated in order to make the configuration more legible, if required.
 
@@ -28,7 +55,7 @@ Apothikarios SHALL NOT stop at the first reported error; it MUST report all the 
 
 Apothikarios MUST ignore comments in configuration files.
 
-## What configuration files define
+### What configuration files define
 
 Those files MUST contain information about:
 
@@ -53,9 +80,7 @@ Those files MAY contain information about:
 - for each mirror and local repo, the schedules for removing older and unused snapshots
 - the schedule of how often Apothikarios is executed to manage snapshot and publication schedules
 
-When the config allows a snapshot to be removed, it will be removed if it is not published. An info message regarding that situation will be published.
-
-## Configuration check
+### Configuration check
 
 Apothikarios must allow the user to check configuration issues.
 
@@ -63,30 +88,29 @@ Apothikarios must check the configuration before starting any action.
 
 Inconsistency MUST NOT be allowed. For example, an impossible snapshot schedule, or a merge that requires a mirror that is not present in the configuration.
 
-## Resources defined in configuration
+## Resources
 
-All resources defined in config files MUST exist. If the user defines a new mirror, the next Apothikarios execution will create those resources, whether it is manual or scheduled.
-
-Apothikarios MUST inform about what resources are created before a run.
-Apothikarios MUST inform about what resources have been created after a run.
-
-## Resources missing from the configuration
-
-If a repo, mirror or publication is not defined in the config files but remains in aptly's current resources, Apothikarios MUST mark it as a config warning. Apothikarios MAY ask to remove those missing resources or add them to the config files.
-
-## Configuration files location
-
-Apothikarios MUST define a default config folder that can be changed using environment variables.
-
-## Local repos
+### Local repos
 
 Apothikarios MUST be able to create and manage local repos.
 
 The repo settings, such as components and distributions, MUST be set when those repos are declared.
 
-## Manage packages in local repos
+#### Manage packages in local repos
 
 Apothikarios MUST allow the user to manage packages in local repos. It MUST let the user add new packages, list them, and remove required packages. A package cannot be substituted: if the user wants to update the same package, the package has to be removed first and uploaded later.
+
+### Mirrors
+
+TO DO
+
+### Merges
+
+TO DO
+
+### Publications
+
+TO DO
 
 ## Snapshots
 
@@ -96,9 +120,7 @@ Snapshots are not resources themselves; configuration files MUST define which re
 
 A snapshot with a configured schedule MUST be created only when it differs from the previous snapshot of the same resource, for example because there are new packages. Apothikarios MUST allow the user to force the creation of a snapshot even when there is no difference.
 
-## aptly state
-
-Apothikarios MUST be stateless; it won't track changes from previous executions or how many snapshots have been created or should exist.
+When the config allows a snapshot to be removed, it will be removed if it is not published. An info message regarding that situation will be published.
 
 ## How Apothikarios is executed
 
@@ -115,6 +137,10 @@ The `maintain-state` command MUST bring aptly to the state that the configuratio
 `maintain-state` is meant to run frequently. On each execution, it MUST check both the configuration and the current state of aptly to find out whether something new has to be created. For example, a mirror has been updated and has new packages, and the configuration of that mirror says that snapshots are created every 12 hours: if a snapshot is due, `maintain-state` creates it.
 
 Every scheduled execution MUST run `maintain-state`.
+
+### Schedules
+
+According to the configuration, Apothikarios MUST be executed regularly, as defined by its schedule. During that execution, Apothikarios will check the current snapshots and publications in order to find out whether there are new snapshots that must be created according to the snapshot policy of each resource, whether there are publications to be updated or changed, etc.
 
 ### Periodic execution
 
@@ -142,10 +168,6 @@ Each command is followed, in brackets, by the sections of this document whose re
 
 Apothikarios MUST be installed as an executable following the Filesystem Hierarchy Standard (FHS). The Apothikarios executable MUST allow the user to prepare the configuration folder structure.
 
-## Schedules
-
-According to the configuration, Apothikarios MUST be executed regularly, as defined by its schedule. During that execution, Apothikarios will check the current snapshots and publications in order to find out whether there are new snapshots that must be created according to the snapshot policy of each resource, whether there are publications to be updated or changed, etc.
-
 ---
 
-_Documents in this directory are written by the developer, and proofread and reorganized into sections by an AI agent (Claude). The "Resources" and "How Apothikarios is executed" sections, and the last paragraph of "Snapshots", were written down by an AI agent (Claude) from the developer's answers._
+_Documents in this directory are written by the developer, and proofread and reorganized into sections by an AI agent (Claude). The "What a resource is" and "How Apothikarios is executed" sections, and the paragraph about scheduled snapshots in "Snapshots", were written down by an AI agent (Claude) from the developer's answers._
