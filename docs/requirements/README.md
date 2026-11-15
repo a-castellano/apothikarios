@@ -83,6 +83,7 @@ Those files MAY contain information about:
 - for each mirror and local repo, the schedules for removing older and unused snapshots
 - for each merge, its retention policy, separate from that of mirrors and local repos
 - the schedule of how often Apothikarios is executed to manage snapshot and publication schedules
+- the webhooks, how many times a failed webhook is retried, and whether a webhook is sent when a scheduled execution fails
 
 ### Configuration check
 
@@ -150,6 +151,18 @@ If aptly does not allow a snapshot to be removed, for example because other snap
 
 The configuration defines cleaning schedules, which say when the older and unused snapshots of each resource are removed (see [What configuration files define](#what-configuration-files-define)). Each time Apothikarios cleans any resource defined in the configuration, it MUST then run an aptly database cleanup, which removes the packages that nothing references any more and frees their disk space.
 
+## Webhooks
+
+Apothikarios MUST allow the user to configure webhooks in the configuration files. Webhooks are global: Apothikarios MUST send every webhook for each change it makes, such as a mirror update, a new snapshot, a new merge or a new publication, with all the information that it has about that change. The receiver decides what to do with that information.
+
+The information available depends on what the configuration makes Apothikarios do. For example, if a mirror is updated and its configuration does not ask for a snapshot after each update, the webhook can only say that the mirror has been updated. If a snapshot is generated, the webhook can also say which packages differ from the previous snapshot.
+
+If the user configures it, Apothikarios MUST also send a webhook when a scheduled execution fails.
+
+If a webhook cannot be delivered, Apothikarios MUST retry it as many times as the configuration says. If every attempt fails, Apothikarios MUST log the failure, and nothing else is done about it.
+
+Signing webhooks is out of scope for now.
+
 ## How Apothikarios is executed
 
 Apothikarios is run through the `apothikarios` executable. The executable MUST allow the user to perform every operation listed in this section.
@@ -199,4 +212,4 @@ Apothikarios MUST be installed as an executable following the Filesystem Hierarc
 
 ---
 
-_Documents in this directory are written by the developer, and proofread and reorganized into sections by an AI agent (Claude). The "What a resource is", "How Apothikarios is executed" and "Merges" sections, the paragraph about pinned publications in "Publications", the paragraphs about scheduled snapshots and snapshot removal in "Snapshots", and the "Cleaning schedules" section, were written down by an AI agent (Claude) from the developer's answers._
+_Documents in this directory are written by the developer, and proofread and reorganized into sections by an AI agent (Claude). The "What a resource is", "How Apothikarios is executed" and "Merges" sections, the paragraph about pinned publications in "Publications", the paragraphs about scheduled snapshots and snapshot removal in "Snapshots", and the "Cleaning schedules" and "Webhooks" sections, were written down by an AI agent (Claude) from the developer's answers._
