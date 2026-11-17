@@ -45,6 +45,8 @@ Apothikarios MUST inform about what resources have been created after a run.
 
 If a resource exists both in the configuration and in aptly, but with different settings, Apothikarios MUST report the discrepancy as an error. For example, mirrors cannot be modified: if the URL of an existing mirror is changed in the configuration, the configuration no longer matches aptly, and that is an error.
 
+Changing the snapshot that a publication publishes is not a discrepancy, whether the publication is pinned, promoted or follows a new snapshot of its origin: that is how publications are updated (see [Publications](#publications)).
+
 #### Resources missing from the configuration
 
 If a repo, mirror or publication is not defined in the config files but remains in aptly's current resources, Apothikarios MUST mark it as a config warning. Apothikarios MAY ask to remove those missing resources or add them to the config files.
@@ -203,7 +205,7 @@ A publication MAY have several aptly components, such as `main` and `contrib`. E
 
 Publications are signed by default: unless a publication is configured not to be signed, it MUST name one of the GPG keys defined in the configuration (see [GPG signing keys](#gpg-signing-keys)).
 
-Apothikarios MUST always publish snapshots, even when the origin is a local repo, which aptly could publish directly. Unless a publication is pinned, it publishes the latest snapshot of its origin.
+Apothikarios MUST always publish snapshots, even when the origin is a local repo, which aptly could publish directly. Unless a publication is pinned or promoted, it publishes the latest snapshot of its origin.
 
 Apothikarios MUST let the user choose, for each publication, whether it is updated each time its origin gets a new snapshot, or on a schedule, for example weekly. In the first case, updates chain: a mirror is updated, a new snapshot of it is created, that snapshot generates a new merge, and the new merge updates the publication of that merge.
 
@@ -227,7 +229,7 @@ If aptly does not allow a snapshot to be removed, for example because other snap
 
 ### Cleaning schedules
 
-The configuration defines cleaning schedules, which say when the older and unused snapshots of each resource are removed (see [What configuration files define](#what-configuration-files-define)). Each time Apothikarios cleans any resource defined in the configuration, it MUST then run an aptly database cleanup, which removes the packages that nothing references any more and frees their disk space.
+The configuration defines cleaning schedules, which say when the older and unused snapshots of each resource are removed (see [What configuration files define](#what-configuration-files-define)). Snapshots created by hand count for the retention of their resource like any other, so a scheduled cleaning can remove them. Each time Apothikarios cleans any resource defined in the configuration, it MUST then run an aptly database cleanup, which removes the packages that nothing references any more and frees their disk space.
 
 ## Webhooks
 
@@ -247,7 +249,7 @@ Apothikarios is run through the `apothikarios` executable. The executable MUST a
 
 ### Defining and modifying resources
 
-The executable MUST allow the user to define and modify the same resources and settings that the configuration files allow, such as mirrors, snapshot schedules and publications. When the user defines or modifies a resource this way, Apothikarios MUST apply the change both to the configuration files and to aptly.
+The executable MUST allow the user to define the same resources and settings that the configuration files allow, such as mirrors, snapshot schedules and publications, and to modify merges and publications. Mirrors and local repos cannot be modified (see [Mirrors](#mirrors) and [Local repos](#local-repos)). When the user defines or modifies a resource this way, Apothikarios MUST apply the change both to the configuration files and to aptly.
 
 ### Maintaining aptly's state
 
@@ -313,7 +315,7 @@ Each command is followed, in parentheses, by links to the sections of this docum
 - `check-config`: checks the configuration and reports every issue found; every other command runs it first ([Configuration check](#configuration-check)).
 - `check-state`: checks the communication with aptly and compares aptly with the configuration, reporting the resources that differ from it or are missing from it, warns about verification keys in aptly that are missing from the configuration, and warns about a lock left behind ([Configuration check](#configuration-check), [Resources that differ from the configuration](#resources-that-differ-from-the-configuration), [Resources missing from the configuration](#resources-missing-from-the-configuration), [Concurrent executions](#concurrent-executions), [GPG verification keys](#gpg-verification-keys)).
 - `inspect`: lists resources and shows the information of each one, read from aptly ([Inspecting resources](#inspecting-resources)).
-- `repo`, `mirror`, `merge` and `publish`: define and modify each kind of resource, both in the configuration files and in aptly ([Defining and modifying resources](#defining-and-modifying-resources)).
+- `repo`, `mirror`, `merge` and `publish`: define each kind of resource, and modify merges and publications, both in the configuration files and in aptly ([Defining and modifying resources](#defining-and-modifying-resources)).
 - `package list`: lists the packages of a local repo ([Manage packages in local repos](#manage-packages-in-local-repos)).
 - `repo sync`: forces a one-to-one synchronization of a local repo with its directory, removing from the repo the packages that are no longer in the directory ([Manage packages in local repos](#manage-packages-in-local-repos)).
 - `merge create`: generates an extraordinary merge from specific snapshots of every source, without changing the configuration ([Merges](#merges)).
