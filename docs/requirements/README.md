@@ -22,6 +22,16 @@ Apothikarios MUST manage a single aptly server.
 
 Apothikarios MUST require aptly 1.6.3 or later. Its development and these requirements take that version as their base.
 
+### Connection security
+
+The user MAY reach the aptly API over `http://` or over `https://`: that choice is left to the user. With basic auth over `http://`, the credentials travel in clear text.
+
+Over `https://`, Apothikarios MUST trust the certificate authorities that the system trusts. A certificate signed by an internal CA is accepted when that CA is among the system's trusted certificates. Apothikarios MUST NOT allow disabling certificate verification: the certificate has to be valid, or accepted by the system.
+
+The API credentials MUST be stored in the configuration files. Connecting to secret managers such as Vault is out of scope for now.
+
+Apothikarios MUST NOT show the API credentials anywhere: not in logs, not in error messages, and not in webhooks.
+
 ### Configuration as the source of truth
 
 #### Resources defined in configuration
@@ -317,4 +327,4 @@ Apothikarios MUST be installed as an executable following the Filesystem Hierarc
 
 ---
 
-_Documents in this directory are written by the developer, and proofread and reorganized into sections by an AI agent (Claude). The "What a resource is", "How Apothikarios is executed" and "Merges" sections, every paragraph of "Publications" but the first, the first paragraph of "Local repos", every paragraph of "Manage packages in local repos" but the one about substitution, the second and the last two paragraphs of "Mirrors", the paragraphs about single server and minimum version in "API usage", the last paragraph of "Configuration check" and of "Schedules", the paragraphs about scheduled snapshots and snapshot removal in "Snapshots", and the "Resources that differ from the configuration", "State file", "GPG signing keys", "GPG verification keys", "Cleaning schedules", "Webhooks", "Failures", "Concurrent executions", "Inspecting resources" and "Dry runs" sections, were written down by an AI agent (Claude) from the developer's answers._
+_Documents in this directory are written by the developer, and proofread and reorganized into sections by an AI agent (Claude). The "What a resource is", "How Apothikarios is executed" and "Merges" sections, every paragraph of "Publications" but the first, the first paragraph of "Local repos", every paragraph of "Manage packages in local repos" but the one about substitution, the second and the last two paragraphs of "Mirrors", the paragraphs about single server and minimum version in "API usage", the last paragraph of "Configuration check" and of "Schedules", the paragraphs about scheduled snapshots and snapshot removal in "Snapshots", and the "Connection security", "Resources that differ from the configuration", "State file", "GPG signing keys", "GPG verification keys", "Cleaning schedules", "Webhooks", "Failures", "Concurrent executions", "Inspecting resources" and "Dry runs" sections, were written down by an AI agent (Claude) from the developer's answers._
