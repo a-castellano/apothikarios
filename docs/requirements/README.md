@@ -41,7 +41,11 @@ If a repo, mirror or publication is not defined in the config files but remains 
 
 ### State file
 
-Apothikarios MUST keep a state file that records its last execution, so that a scheduled execution knows whether a schedule is due since then, for example a weekly publication update. The configuration MUST define where the state file is. Apart from that, Apothikarios won't track how many snapshots have been created or should exist: that is read from aptly.
+Apothikarios MUST keep a state file. For each resource, the state file records the last successful execution of each of its scheduled actions, such as a mirror update, a snapshot, a cleaning or a publication update, so that an execution knows which scheduled actions have become due since then. It also records the last execution of Apothikarios as a whole, only as information.
+
+The configuration MUST define where the state file is. When a resource is removed from the configuration, its entries in the state file MUST be removed too.
+
+Apart from that, Apothikarios won't track how many snapshots have been created or should exist: that is read from aptly.
 
 ## Configuration
 
@@ -73,7 +77,7 @@ Those files MUST contain information about:
 Those files MAY contain information about:
 
 - the auth credentials of the API, if required
-- what local repos are declared
+- what local repos are declared, the directory linked to each one, and whether it always synchronizes one to one
 - what mirrors are managed, and for each one whether its signatures are verified
 - the schedules that define how often mirrors are updated, if those schedules are defined
 - the schedules that define how often snapshots are created for local repos and mirrors
@@ -139,7 +143,17 @@ The aptly components and the distribution under which a local repo is published,
 
 #### Manage packages in local repos
 
-Apothikarios MUST allow the user to manage packages in local repos. It MUST let the user add new packages, list them, and remove required packages. A package cannot be substituted: if the user wants to update the same package, the package has to be removed first and uploaded later.
+Each local repo is linked to a directory, which the configuration declares. The directory MUST be in a location that Apothikarios can reach, because Apothikarios uploads the packages through the aptly API, which cannot use files that are already on the aptly server. Apothikarios MUST check every package in that directory and add to the local repo those that it does not have yet. As with any other resource, packages placed in the directory are added in the next `maintain-state` execution. Adding `.changes` files is out of scope for the first version.
+
+If a package is in the local repo but no longer in its directory, Apothikarios MUST warn about it, and MUST NOT remove it unless a one-to-one synchronization applies (see below).
+
+Apothikarios MUST allow the user to force a one-to-one synchronization, in which the directory rules: the packages in the local repo that are not in the directory are removed. To remove a package, the user deletes it from the directory and forces that synchronization. The configuration MAY also set a local repo to always synchronize one to one, so that every execution applies it.
+
+A package cannot be substituted: if the user wants to update the same package, the package has to be removed first and uploaded later. If the directory holds a package with the same name, version and architecture as one in the local repo but with different content, aptly rejects it, and Apothikarios MUST report it as an error.
+
+Apothikarios MUST let the user list the packages of a local repo.
+
+When a local repo is configured to be snapshotted every time new packages are uploaded, each synchronization MUST create a single snapshot, whether it added one package or seven.
 
 ### Mirrors
 
@@ -237,7 +251,7 @@ Every scheduled execution MUST run `maintain-state`.
 
 According to the configuration, Apothikarios MUST be executed regularly, as defined by its schedule. During that execution, Apothikarios will check the current snapshots and publications in order to find out whether there are new snapshots that must be created according to the snapshot policy of each resource, whether there are publications to be updated or changed, etc.
 
-Each execution MUST run every scheduled action that has become due since the last execution recorded in the [State file](#state-file). For example, if mirrors are updated at 12:00, the last execution was at 11:00 and it is now 12:30, the execution runs those updates. Since only the last execution is known, an action that became due several times since then runs only once: if a mirror should have been updated seven times since the last execution, it is updated once.
+Each execution MUST run every scheduled action that has become due since its last successful execution recorded in the [State file](#state-file). For example, if mirrors are updated at 12:00, their last successful update was at 11:00 and it is now 12:30, the execution runs those updates. Since only the last successful execution of each action is known, an action that became due several times since then runs only once: if a mirror should have been updated seven times since its last successful update, it is updated once.
 
 ### Periodic execution
 
@@ -267,11 +281,11 @@ When a command that can create, modify or update a resource, or the resources as
 
 ### Failures
 
-If any step of an execution fails, for example a merge after its snapshot has been created, Apothikarios MUST stop the execution there and leave aptly as it is at that moment. The error MUST be logged and, if configured, sent as a webhook (see [Webhooks](#webhooks)).
+An execution MUST do everything it can. If a step fails, for example a merge after its snapshot has been created, Apothikarios MUST stop only the work on that resource, leave it in aptly as it is at that moment, and go on with every other resource. For example, if aptly rejects a package from the directory of a local repo, that local repo is not updated, but the other resources are. Whatever depends on a failed resource MUST NOT be updated in that execution either: a merge with a failed source is not generated, and neither are the publications that come from it. Every error MUST be logged and, if configured, sent as a webhook (see [Webhooks](#webhooks)).
 
-If aptly does not respond, or an asynchronous aptly task ends in `FAILED`, Apothikarios cannot work, and the execution fails in the same way.
+Apothikarios MUST tell apart aptly refusing or failing an operation from aptly not being available. When aptly answers, but refuses an operation or an asynchronous task ends in `FAILED`, that is a failed step like any other, and Apothikarios goes on with the next one. When aptly cannot be relied on, because it does not respond at any point of the execution, Apothikarios MUST abort the whole execution.
 
-A failed execution MUST NOT update the last execution recorded in the [State file](#state-file).
+A scheduled action that fails MUST NOT update its last successful execution in the [State file](#state-file), so that the next execution tries it again. The actions that succeed in the same execution are recorded as usual.
 
 ### Inspecting resources
 
@@ -290,7 +304,8 @@ Each command is followed, in parentheses, by links to the sections of this docum
 - `check-state`: checks the communication with aptly and compares aptly with the configuration, reporting the resources that differ from it or are missing from it, warns about verification keys in aptly that are missing from the configuration, and warns about a lock left behind ([Configuration check](#configuration-check), [Resources that differ from the configuration](#resources-that-differ-from-the-configuration), [Resources missing from the configuration](#resources-missing-from-the-configuration), [Concurrent executions](#concurrent-executions), [GPG verification keys](#gpg-verification-keys)).
 - `inspect`: lists resources and shows the information of each one, read from aptly ([Inspecting resources](#inspecting-resources)).
 - `repo`, `mirror`, `merge` and `publish`: define and modify each kind of resource, both in the configuration files and in aptly ([Defining and modifying resources](#defining-and-modifying-resources)).
-- `package add`, `package list` and `package remove`: manage the packages in a local repo ([Manage packages in local repos](#manage-packages-in-local-repos)).
+- `package list`: lists the packages of a local repo ([Manage packages in local repos](#manage-packages-in-local-repos)).
+- `repo sync`: forces a one-to-one synchronization of a local repo with its directory, removing from the repo the packages that are no longer in the directory ([Manage packages in local repos](#manage-packages-in-local-repos)).
 - `merge create`: generates an extraordinary merge from specific snapshots of every source, without changing the configuration ([Merges](#merges)).
 - `snapshot create`: creates a snapshot of a mirror or a local repo at any time, even when nothing has changed ([Snapshots](#snapshots)).
 - `maintain-state`: brings aptly to the state that the configuration defines; the scheduled executions run it, and it also creates the resources declared in the configuration but missing from aptly ([Maintaining aptly's state](#maintaining-aptlys-state), [Resources defined in configuration](#resources-defined-in-configuration)).
@@ -302,4 +317,4 @@ Apothikarios MUST be installed as an executable following the Filesystem Hierarc
 
 ---
 
-_Documents in this directory are written by the developer, and proofread and reorganized into sections by an AI agent (Claude). The "What a resource is", "How Apothikarios is executed" and "Merges" sections, every paragraph of "Publications" but the first, the first paragraph of "Local repos", the second and the last two paragraphs of "Mirrors", the paragraphs about single server and minimum version in "API usage", the last paragraph of "Configuration check" and of "Schedules", the paragraphs about scheduled snapshots and snapshot removal in "Snapshots", and the "Resources that differ from the configuration", "State file", "GPG signing keys", "GPG verification keys", "Cleaning schedules", "Webhooks", "Failures", "Concurrent executions", "Inspecting resources" and "Dry runs" sections, were written down by an AI agent (Claude) from the developer's answers._
+_Documents in this directory are written by the developer, and proofread and reorganized into sections by an AI agent (Claude). The "What a resource is", "How Apothikarios is executed" and "Merges" sections, every paragraph of "Publications" but the first, the first paragraph of "Local repos", every paragraph of "Manage packages in local repos" but the one about substitution, the second and the last two paragraphs of "Mirrors", the paragraphs about single server and minimum version in "API usage", the last paragraph of "Configuration check" and of "Schedules", the paragraphs about scheduled snapshots and snapshot removal in "Snapshots", and the "Resources that differ from the configuration", "State file", "GPG signing keys", "GPG verification keys", "Cleaning schedules", "Webhooks", "Failures", "Concurrent executions", "Inspecting resources" and "Dry runs" sections, were written down by an AI agent (Claude) from the developer's answers._
