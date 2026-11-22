@@ -55,6 +55,17 @@ gpg:
 
 ### Local repos
 
+Local repos are declared under `local_repos`, in a map keyed by the name of each repo. Each repo has these fields:
+
+- `packages_folder`: the directory linked to the repo, whose packages Apothikarios adds to it (`REQ-037`). It is required.
+- `maintain_sync_with_folder`: when `true`, every execution synchronizes the repo one to one with its directory, removing the packages that are no longer there (`REQ-039`). It is optional and defaults to `false`, in which case missing packages only raise a warning (`REQ-038`).
+- `snapshot_trigger`: when a snapshot of the repo is created. With `snapshot_on_new_packages`, each synchronization that adds packages creates a single snapshot (`REQ-042`). With `snapshot_on_schedule`, snapshots follow `snapshot_schedule`. The two options are exclusive: `check-config` reports as an error a `snapshot_on_schedule` without `snapshot_schedule`, and a `snapshot_on_new_packages` with one.
+- `snapshot_retention`: which snapshots are kept (`REQ-073`). `keep_last` keeps the given number of most recent snapshots, and `keep_days` keeps those younger than the given number of days. With both, a snapshot is kept if either keeps it. Without `snapshot_retention`, every snapshot is kept (`REQ-076`).
+- `snapshot_clean_schedule`: when the repo is cleaned. It is optional: without it, every execution of `maintain-state` cleans the repo whenever its retention allows it (`REQ-078`).
+- `comment`: free text that belongs only to Apothikarios (`REQ-015`). It is optional.
+
+The format of `snapshot_schedule` and `snapshot_clean_schedule` is the one decided for schedules.
+
 ```yaml
 local_repos:
   windmaker: # the name of the local repo
