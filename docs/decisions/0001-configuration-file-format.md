@@ -11,7 +11,7 @@ Several requirements constrain that format:
 
 - The configuration is deeply nested and full of lists: a merge has an ordered list of sources (`REQ-054`), and a publication has several components, each with its own origin, pin and promotion (`REQ-061`).
 - Users write comments in the file, and Apothikarios ignores them (`REQ-014`). The format therefore has to support comments.
-- Apothikarios also writes to the file when the user defines or modifies a resource from the executable (`REQ-078`). Comments written with the format's own syntax may be lost on those writes (`REQ-014`), while the per-resource comment field survives them, because it is data (`REQ-015`).
+- Apothikarios also writes to the file when the user defines or modifies a resource from the executable (`REQ-083`). Comments written with the format's own syntax may be lost on those writes (`REQ-014`), while the per-resource comment field survives them, because it is data (`REQ-015`).
 - Unknown parameters are errors (`REQ-011`), duplicated content is an error (`REQ-010`), and every error must say where the problem is (`REQ-012`) without stopping at the first one (`REQ-013`). The parser has to reject unknown keys and report positions.
 
 ## Decision
@@ -49,4 +49,4 @@ The file is decoded strictly: any key that does not belong to the schema is repo
 
 ## Considerations
 
-- When Apothikarios writes the file (`REQ-078`), it rewrites it from its own data, so `#` comments are lost and the order or layout of the file may change. The user documentation must warn about it (`REQ-014`).
+- When Apothikarios writes the file (`REQ-083`), it rewrites it from its own data, so `#` comments are lost and the order or layout of the file may change. The user documentation must warn about it (`REQ-014`).
