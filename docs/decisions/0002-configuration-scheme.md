@@ -73,7 +73,7 @@ local_repos:
     maintain_sync_with_folder: false # default option
     snapshot_trigger: "snapshot_on_schedule"
     snapshot_schedule: # follow cron format
-      day: "*"
+      weekday: "*"
       hour: 8,12,18
       minute: 10
     snapshot_retention:
@@ -91,7 +91,7 @@ local_repos:
       keep_days: 180
       keep_last: 10
     snapshot_clean_schedule:
-      day: "*"
+      weekday: "*"
       hour: 6
       minute: 10
     comment: |
@@ -101,6 +101,58 @@ local_repos:
 ```
 
 ### Mirrors
+
+```yaml
+mirrors:
+  percona-valkey-91-resolute:
+    original_repo:
+      url: "http://repo.percona.com/valkey-91/apt"
+      distribution: "resolute"
+      components:
+        - main
+      architectures: # Optional
+        - amd64
+      download_sources: true # Optional, false by default
+    verify_signatures: true # Optional, true by default
+    update_schedule:
+      weekday: "*"
+      hour: 6
+      minute: 10
+    snapshot_trigger: "snapshot_on_new_packages"
+    snapshot_retention:
+      keep_days: 180
+      keep_last: 10
+    snapshot_clean_schedule:
+      weekday: 0
+      hour: 7
+      minute: 10
+    comment: |
+      This is a large comment
+      about percona-valkey-91-resolute repo,
+      notes, etc
+  nodejs:
+    original_repo:
+      url: "https://deb.nodesource.com/node_26.x"
+      distribution: "nodistro"
+      components:
+        - main
+    verify_signatures: false
+    update_schedule:
+      weekday: "*"
+      hour: 7
+      minute: 10
+    snapshot_trigger: "snapshot_on_schedule"
+    snapshot_schedule: # follow cron format
+      weekday: "*"
+      hour: 8,12,18
+      minute: 10
+    snapshot_retention:
+      keep_last: 10
+    comment: |
+      This is a large comment
+      about nodejs repo,
+      notes, etc
+```
 
 ### Merges
 

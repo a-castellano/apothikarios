@@ -181,7 +181,7 @@ The aptly components and the distribution under which a local repo is published,
 
 `REQ-043` Apothikarios MUST allow the user to define which mirrors aptly MUST maintain. It MUST let the user define a schedule for how often a mirror is updated.
 
-For each mirror, the configuration declares its archive URL, its distribution, its components, its architectures, its filters, and whether source packages are downloaded.
+For each mirror, the configuration declares its archive URL, its distribution, its components, its architectures, and whether source packages are downloaded. Package filters, and the download of `udeb` packages, installer files and AppStream metadata, are out of scope for the first version.
 
 `REQ-044` Apothikarios MUST also let the user specify whether a new snapshot is generated after each update that brings new packages, or the schedule for the mirror's snapshots when there are new packages.
 
