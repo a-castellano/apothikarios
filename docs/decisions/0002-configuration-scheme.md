@@ -102,6 +102,28 @@ local_repos:
 
 ### Mirrors
 
+Mirrors are declared under `mirrors`, in a map keyed by the name of each mirror.
+
+The fields that define what is mirrored are grouped in `original_repo`. A mirror cannot be modified (`REQ-047`), so changing any field inside `original_repo` for an existing mirror is a discrepancy that Apothikarios reports as an error. The fields outside `original_repo` say how Apothikarios handles the mirror, and they can change freely.
+
+Inside `original_repo`:
+
+- `url`: the archive URL of the original repository. It is required.
+- `distribution`: the distribution to mirror. It is required.
+- `components`: the list of components to mirror. It is required.
+- `architectures`: the list of architectures to mirror. It is optional; without it, aptly uses the architectures set in its own configuration or, if there are none, every architecture that the original repository offers.
+- `download_sources`: whether source packages are downloaded too. It is optional and defaults to `false`.
+
+Outside `original_repo`:
+
+- `verify_signatures`: whether the signatures of the original repository are verified, with the keys from [GPG keys](#gpg-keys) (`REQ-046`). It is optional and defaults to `true`, so turning verification off always has to be written on purpose. aptly does not store this setting in the mirror, so Apothikarios passes it on every update.
+- `update_schedule`: when the mirror is updated (`REQ-043`). It is optional: without it, Apothikarios never updates the mirror on its own, and the mirror only changes when someone updates it by hand.
+- `snapshot_trigger`, `snapshot_schedule`, `snapshot_retention`, `snapshot_clean_schedule` and `comment`: the same fields, with the same rules, as in [Local repos](#local-repos). With `snapshot_on_new_packages`, a snapshot is created after each update that brings new packages (`REQ-044`).
+
+Apothikarios always sends `download_sources` and `verify_signatures` to aptly explicitly, with their defaults when they are not set, because otherwise aptly would apply the defaults of its own configuration (`downloadSourcePackages`, `gpgDisableVerify`) and the result would depend on how the aptly server is set up.
+
+Since a snapshot is only created when something has changed (`REQ-045`), scheduling snapshots more often than updates is useless. In the `nodejs` example below, the mirror is updated at 7:00, so only the 8:00 snapshot finds anything new; the ones at 12:00 and 18:00 are skipped.
+
 ```yaml
 mirrors:
   percona-valkey-91-resolute:
@@ -155,6 +177,95 @@ mirrors:
 ```
 
 ### Merges
+
+Merges are declared under `merges`, in a map keyed by the name of each merge.
+
+The sources of a merge are an ordered list, `sources`, because their order decides which package wins when two sources contain one with the same name and architecture (`REQ-054`). A YAML map does not keep the order of its keys, and mirrors and local repos have to share a single order, so a list is used here instead of a map. Each entry names exactly one source, either with `mirror` or with `local_repo`; an entry with both, or with neither, is an error that `check-config` reports.
+
+Each source, mirror or local repo, chooses which of its snapshots it contributes (`REQ-048`), with the `snapshots` field:
+
+- `latest`: its most recent snapshot. It is the default, so an entry without `snapshots` contributes its latest snapshot.
+- `last`: its N most recent snapshots, with N given in `last` (`REQ-050`).
+- `list`: the snapshots named in `list`, which stay fixed when the source gets new snapshots (`REQ-050`).
+
+The snapshots of a source take its place in the order of `sources`, from the oldest to the newest (`REQ-049`).
+
+`check-config` reports as errors a `last` without a number, a `list` without names, a `last` or `list` field that does not match the value of `snapshots`. When a source contributes its N most recent snapshots, its retention has to keep at least N of them (`REQ-052`), and `check-config` reports it as an error otherwise.
+
+Snapshot names are always written between quotes, so that YAML reads them as text: an unquoted name such as `20261001` would be read as a number. The names in the example are provisional, since how generated snapshots are named is a separate decision.
+
+Besides `sources`, a merge has these fields:
+
+- `merge_rule`: what happens when two sources contain a package with the same name and architecture. With `source_order`, the package from the later source in `sources` wins, as aptly does by default (`REQ-054`); with `latest`, the highest version is kept, whatever its source; with `no_remove`, every version is kept (`REQ-055`). It is optional and defaults to `source_order`.
+- `regenerate_on_new_snapshot`: whether a new merge is generated each time one of its sources gets a new snapshot (`REQ-056`). It is optional and defaults to `false`, in which case the merge is generated once, when it is created.
+- `snapshot_retention` and `snapshot_clean_schedule`: the same fields, with the same rules, as in [Local repos](#local-repos) (`REQ-057`).
+- `comment`: free text that belongs only to Apothikarios (`REQ-015`), for example to explain why the sources are in that order.
+
+An extraordinary merge, such as one that replaces a merge containing a faulty package, is an ordinary merge in which every source fixes its snapshots with `snapshots: "list"` (`REQ-058`). Its content never changes, and its name is the one that a publication uses to be pinned to it.
+
+```yaml
+merges:
+  ubuntu_resolute:
+    sources:
+      - mirror: resolute-main
+      - mirror: resolute-updates
+        snapshots: "list"
+        list:
+          - "resolute-updates-20261001"
+          - "resolute-updates-20261008"
+          - "resolute-updates-20261015"
+      - mirror: resolute-universe
+      - mirror: resolute-updates-universe
+        snapshots: "last"
+        last: 3
+      - local_repo: windmaker
+    merge_rule: "latest" # Optional, source_order by default
+    regenerate_on_new_snapshot: true # Optional, false by default
+    snapshot_retention:
+      keep_last: 10
+      keep_days: 90
+    snapshot_clean_schedule:
+      weekday: 0
+      hour: 5
+      minute: 30
+    comment: |
+      Ubuntu resolute with updates and universe.
+      The local repo goes last because it holds our own builds.
+  nodejs_all_versions:
+    sources:
+      - mirror: nodejs
+        snapshots: "last"
+        last: 5
+    merge_rule: "no_remove"
+    snapshot_retention:
+      keep_last: 3
+  ubuntu_resolute_hotfix_2026_11:
+    sources:
+      - mirror: resolute-main
+        snapshots: "list"
+        list:
+          - "resolute-main-20261020"
+      - mirror: resolute-updates
+        snapshots: "list"
+        list:
+          - "resolute-updates-20261015"
+      - mirror: resolute-universe
+        snapshots: "list"
+        list:
+          - "resolute-universe-20261020"
+      - mirror: resolute-updates-universe
+        snapshots: "list"
+        list:
+          - "resolute-updates-universe-20261015"
+      - local_repo: windmaker
+        snapshots: "list"
+        list:
+          - "windmaker-20261101"
+    merge_rule: "latest"
+    comment: |
+      Replaces ubuntu_resolute while the faulty package from
+      resolute-updates-20261022 is fixed.
+```
 
 ### Publications
 

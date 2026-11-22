@@ -79,7 +79,7 @@ Interacting with the API allows apothikarios to run remotely, and to be executed
 - what merges are present and which mirrors and/or local repos are included in those merges
 - whether those merges are updated every time a new snapshot of one of their sources is created. New merges can be set in the configuration file.
 - for each merge, whether it uses aptly's `latest` or `no-remove` merge option
-- wherever a mirror is used, as a publication component or as a merge source, which of its snapshots are used: the latest one, its N most recent, or an explicit list; and, for a publication component, whether aptly's `latest` or `no-remove` option is used to combine them
+- wherever a mirror is used, as a publication component or as a merge source, and wherever a local repo is used as a merge source, which of its snapshots are used: the latest one, its N most recent, or an explicit list; and, for a publication component, whether aptly's `latest` or `no-remove` option is used to combine them
 - extraordinary merges, each built from specific snapshots of every source of a merge
 - the GPG signing keys, each with the location of its passphrase file on the aptly server if it has one, and its keyrings if they are not the default ones
 - the GPG public keys used to verify mirrored repositories, and whether keys in aptly that are missing from the configuration are reported
@@ -163,6 +163,8 @@ Apart from that, Apothikarios won't track how many snapshots have been created o
 
 The aptly components and the distribution under which a local repo is published, such as `main` or `contrib`, are not defined here: they are defined in [Publications](#publications).
 
+When a local repo is a source of a merge, the merge can choose which of its snapshots it uses, as described in [Choosing which snapshots are used](#choosing-which-snapshots-are-used).
+
 #### Manage packages in local repos
 
 `REQ-037` Each local repo is linked to a directory, which the configuration declares. The directory MUST be in a location that Apothikarios can reach, because Apothikarios uploads the packages through the aptly API, which cannot use files that are already on the aptly server. Apothikarios MUST check every package in that directory and add to the local repo those that it does not have yet. As with any other resource, packages placed in the directory are added in the next `maintain-state` execution. Adding `.changes` files is out of scope for the first version.
@@ -191,11 +193,11 @@ For each mirror, the configuration declares its archive URL, its distribution, i
 
 `REQ-047` Mirrors cannot be modified. If the configuration of an existing mirror changes, Apothikarios MUST report it as an error (see [Resources that differ from the configuration](#resources-that-differ-from-the-configuration)).
 
-#### Using several snapshots of a mirror
+#### Choosing which snapshots are used
 
 When aptly updates a mirror, it replaces the mirror's package list with the one of the original repository: packages removed upstream disappear from the mirror, and only older snapshots of the mirror still hold them.
 
-`REQ-048` Wherever a mirror is used, as the origin of a publication component or as a source of a merge, the configuration MUST let the user choose, at that point, which snapshots of the mirror are used: the latest one, which is the default, its N most recent snapshots, or an explicit list of snapshots. This applies only to mirrors: in a local repo, removing old packages is always the explicit choice of the user.
+`REQ-048` Wherever a mirror is used, as the origin of a publication component or as a source of a merge, the configuration MUST let the user choose, at that point, which snapshots of the mirror are used: the latest one, which is the default, its N most recent snapshots, or an explicit list of snapshots. For simplicity, the same choice MUST be available for a local repo used as a source of a merge. As the origin of a publication component, a local repo always uses its latest snapshot: removing old packages from a local repo is always the explicit choice of the user.
 
 `REQ-049` When several snapshots of a mirror are used, Apothikarios MUST combine them from the oldest to the newest. With aptly's default rule, the newest package wins when two snapshots contain one with the same name and architecture, so the result is the current state of the mirror plus the packages that the original repository has removed. For a publication component, the user MAY configure aptly's `latest` or `no-remove` option instead of the default rule; inside a merge, the merge's own option applies to all its sources (see [Merges](#merges)).
 
@@ -203,11 +205,11 @@ When aptly updates a mirror, it replaces the mirror's package list with the one 
 
 `REQ-051` When a publication component uses several snapshots of a mirror, Apothikarios MUST merge them into a new snapshot and publish that snapshot, since aptly publishes one snapshot per component. Once that snapshot is no longer published, it MUST be removed like any other unused snapshot.
 
-`REQ-052` The retention of a mirror MUST keep at least as many snapshots as the largest N that uses that mirror. A configuration where it keeps fewer is inconsistent (see [Configuration check](#configuration-check)).
+`REQ-052` The retention of a mirror or a local repo MUST keep at least as many snapshots as the largest N that uses it. A configuration where it keeps fewer is inconsistent (see [Configuration check](#configuration-check)).
 
 ### Merges
 
-`REQ-053` Apothikarios MUST allow the user to define merges, if required. A merge combines several local repos or mirrors, which are its sources, as the configuration declares them. The configuration does not name specific snapshots: each merge is built from the latest snapshot of each of its sources, unless a mirror source uses several snapshots (see [Using several snapshots of a mirror](#using-several-snapshots-of-a-mirror)). In that case, those snapshots take the mirror's place in the order of the sources.
+`REQ-053` Apothikarios MUST allow the user to define merges, if required. A merge combines several local repos or mirrors, which are its sources, as the configuration declares them. The configuration does not name specific snapshots: each merge is built from the latest snapshot of each of its sources, unless a source uses several snapshots or a fixed list (see [Choosing which snapshots are used](#choosing-which-snapshots-are-used)). In that case, those snapshots take the source's place in the order of the sources.
 
 `REQ-054` The sources of a merge are ordered. Apothikarios MUST merge them in the order that the configuration gives, the same way aptly does: aptly merges the sources from left to right, and when two of them contain a package with the same name and architecture, the package from the later source wins.
 
@@ -229,7 +231,7 @@ When aptly updates a mirror, it replaces the mirror's package list with the one 
 
 `REQ-062` Publications are signed by default: unless a publication is configured not to be signed, it MUST name one of the GPG keys defined in the configuration (see [GPG signing keys](#gpg-signing-keys)).
 
-`REQ-063` Apothikarios MUST always publish snapshots, even when the origin is a local repo, which aptly could publish directly. Unless a publication is pinned or promoted, or its origin is a mirror that uses several snapshots (see [Using several snapshots of a mirror](#using-several-snapshots-of-a-mirror)), it publishes the latest snapshot of its origin.
+`REQ-063` Apothikarios MUST always publish snapshots, even when the origin is a local repo, which aptly could publish directly. Unless a publication is pinned or promoted, or its origin is a mirror that uses several snapshots (see [Choosing which snapshots are used](#choosing-which-snapshots-are-used)), it publishes the latest snapshot of its origin.
 
 `REQ-064` Apothikarios MUST let the user choose, for each publication, whether it is updated each time its origin gets a new snapshot, or on a schedule, for example weekly. In the first case, updates chain: a mirror is updated, a new snapshot of it is created, that snapshot generates a new merge, and the new merge updates the publication of that merge.
 
@@ -367,4 +369,4 @@ Each command is followed, in parentheses, by links to the sections of this docum
 
 ---
 
-_Documents in this directory are written by the developer, and proofread and reorganized into sections by an AI agent (Claude), who also added the requirement identifiers and the two paragraphs on keywords and identifiers in the introduction. The last paragraph of the introduction, the "What a resource is", "How Apothikarios is executed" and "Merges" sections, every paragraph of "Publications" but the first, the first paragraph of "Local repos", every paragraph of "Manage packages in local repos" but the one about substitution, the second and the last two paragraphs of "Mirrors", the paragraphs about single server and minimum version in "API usage", the last paragraph of "Configuration check" and of "Schedules", the paragraphs about scheduled snapshots and snapshot removal in "Snapshots", and the "Connection security", "Resources that differ from the configuration", "State file", "GPG signing keys", "GPG verification keys", "Retention", "Cleaning schedules", "Using several snapshots of a mirror", "Webhooks", "Failures", "Concurrent executions", "Inspecting resources" and "Dry runs" sections, were written down by an AI agent (Claude) from the developer's answers._
+_Documents in this directory are written by the developer, and proofread and reorganized into sections by an AI agent (Claude), who also added the requirement identifiers and the two paragraphs on keywords and identifiers in the introduction. The last paragraph of the introduction, the "What a resource is", "How Apothikarios is executed" and "Merges" sections, every paragraph of "Publications" but the first, the first paragraph of "Local repos", every paragraph of "Manage packages in local repos" but the one about substitution, the second and the last two paragraphs of "Mirrors", the paragraphs about single server and minimum version in "API usage", the last paragraph of "Configuration check" and of "Schedules", the paragraphs about scheduled snapshots and snapshot removal in "Snapshots", and the "Connection security", "Resources that differ from the configuration", "State file", "GPG signing keys", "GPG verification keys", "Retention", "Cleaning schedules", "Choosing which snapshots are used", "Webhooks", "Failures", "Concurrent executions", "Inspecting resources" and "Dry runs" sections, were written down by an AI agent (Claude) from the developer's answers._
