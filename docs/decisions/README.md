@@ -11,4 +11,4 @@ This directory records the design decisions of Apothikarios, one decision per fi
 
 ---
 
-_Decisions in this directory are written by the developer. This index was written by an AI agent (Claude) at the developer's request, and 0001 started from an example written by an AI agent (Claude) that the developer then reworked and adopted. In 0002, the section skeleton, the general rules, the GPG keys section and the description of the local repo and mirror fields, the description and example of the merge fields, and the proposal for publications, were written by an AI agent (Claude) from the developer's choices._
+_Decisions in this directory are written by the developer. This index was written by an AI agent (Claude) at the developer's request, and 0001 started from an example written by an AI agent (Claude) that the developer then reworked and adopted. In 0002, the section skeleton, the general rules, the GPG keys section and the description of the local repo and mirror fields, the description and example of the merge fields, and the proposals for publications and webhooks, were written by an AI agent (Claude) from the developer's choices._

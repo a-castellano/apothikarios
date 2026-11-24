@@ -328,6 +328,27 @@ publications:
 
 ### Webhooks
 
+Webhooks are declared under `webhooks`. Since they are global (`REQ-079`), there is no field to choose which changes each one receives: every endpoint receives every change.
+
+- `endpoints`: a map keyed by a name that the user chooses, used only in logs and messages. Each endpoint has a `url`, which is required, and an optional `comment` (`REQ-015`).
+- `retries`: how many times a failed delivery is retried before it is given up and logged (`REQ-081`). It is optional and defaults to `0`, so a failed delivery is only logged.
+- `notify_failed_executions`: whether a webhook is also sent when a scheduled execution fails (`REQ-080`). It is optional and defaults to `false`.
+
+The webhook payload, the HTTP method, the timeouts and the spacing between retries are not part of the schema: they belong to the decision on webhooks. Webhooks are not signed for now, and they never carry the API credentials (`REQ-007`).
+
+```yaml
+webhooks:
+  retries: 3 # Optional, 0 by default
+  notify_failed_executions: true # Optional, false by default
+  endpoints:
+    package-alerts:
+      url: "https://automation.example.com/hooks/apothikarios"
+      comment: |
+        Warns when a new version of a watched package arrives.
+    chat:
+      url: "https://chat.example.com/hooks/repo-team"
+```
+
 ## Alternatives considered
 
 ## Consequences
