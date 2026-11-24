@@ -208,6 +208,7 @@ merges:
   ubuntu_resolute:
     sources:
       - mirror: resolute-main
+        snapshots: "latest" # Optional, latest by default
       - mirror: resolute-updates
         snapshots: "list"
         list:
@@ -269,8 +270,68 @@ merges:
 
 ### Publications
 
+Publications are declared under `publications`, in a map keyed by a name that the user chooses. That name is only used inside the configuration; aptly identifies the publication by its prefix and distribution.
+
+Each publication has these fields:
+
+- `prefix` and `distribution`: they identify the publication in aptly (`REQ-060`). Both are required. The root prefix is written as `.`, as aptly does.
+- `signing_key`: the name of one of the `signing_keys` from [GPG keys](#gpg-keys). Publications are signed by default (`REQ-062`), so it is required unless `sign: false` is set. `check-config` reports as errors a publication without `signing_key` and without `sign: false`, and one with both.
+- `update_trigger`: `update_on_new_snapshot`, so that each new snapshot of an origin updates the publication, or `update_on_schedule`, with the schedule in `update_schedule` (`REQ-064`). It follows the same pattern and the same errors as `snapshot_trigger` in [Local repos](#local-repos).
+- `components`: a map keyed by the aptly component name, such as `main` or `contrib` (`REQ-061`). Each component is described below.
+- `comment`: free text that belongs only to Apothikarios (`REQ-015`).
+
+Each component gives its origin with exactly one of these fields:
+
+- `mirror`, `local_repo` or `merge`: the resource whose snapshots are published (`REQ-059`). By default, the component publishes the latest snapshot of its origin (`REQ-063`).
+- `promoted_from`: the name of another component of the same publication. At each update, the component takes what the other one had published, and Apothikarios switches both in a single operation (`REQ-066`). Chains are allowed, such as `latest`, then `pre`, then `main`. `check-config` reports as errors a `promoted_from` that names a component the publication does not have, and a chain that loops back on itself.
+
+A component whose origin is a mirror can also choose which of its snapshots it publishes, with `snapshots`, `last` and `list`, exactly as a merge source does, and how they are combined, with `merge_rule` (`REQ-048`, `REQ-049`). When it uses more than one snapshot, Apothikarios merges them into a new snapshot and publishes it (`REQ-051`). A component whose origin is a local repo or a merge always publishes its latest snapshot, so it does not accept these fields.
+
+Any component can be pinned with `pinned_snapshot`, the name of a snapshot that it publishes regardless of its origin (`REQ-065`). The origin stays in the configuration, so that removing the pin makes the component follow it again. When the user forces a snapshot from the executable, Apothikarios writes it as `pinned_snapshot`.
+
+A component can also act as a safepoint: a component pinned to the snapshot that another one publishes, which keeps a known good state while promotions go on. `inspect` shows the state of a publication ready to copy into the configuration for that purpose (`REQ-103`).
+
+```yaml
+publications:
+  ubuntu-resolute:
+    prefix: "ubuntu"
+    distribution: "resolute"
+    signing_key: release
+    update_trigger: "update_on_new_snapshot"
+    components:
+      latest:
+        merge: ubuntu_resolute
+      main:
+        promoted_from: latest
+      safepoint:
+        merge: ubuntu_resolute
+        pinned_snapshot: "ubuntu_resolute-20261101"
+    comment: |
+      Clients choose their stage in their APT sources:
+      latest for the newest content, main for what latest had before,
+      safepoint for a known good state.
+  nodejs:
+    prefix: "nodejs"
+    distribution: "nodistro"
+    sign: false
+    update_trigger: "update_on_new_snapshot"
+    components:
+      main:
+        mirror: nodejs
+        snapshots: "last"
+        last: 3
+        merge_rule: "no_remove"
+      testing:
+        mirror: nodejs
+        pinned_snapshot: "nodejs-20261115"
+```
+
 ### Webhooks
 
 ## Alternatives considered
 
 ## Consequences
+
+## Considerations
+
+- aptly stores the files of a publication by component (`pool/<component>/...` under the prefix). When `latest` and `main` publish the same packages, each file is published twice, once per component. On a local filesystem aptly can link the files, so the cost is small; on storage such as S3 they are real copies. Two separate publications under the same prefix with the same component names would share those files instead.

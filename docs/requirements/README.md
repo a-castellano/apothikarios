@@ -227,17 +227,17 @@ When aptly updates a mirror, it replaces the mirror's package list with the one 
 
 `REQ-060` Each publication MUST define its prefix and its distribution, which together identify it in aptly. The prefix can be the root.
 
-`REQ-061` A publication MAY have several aptly components, such as `main` and `contrib`. Each component has its own origin, and everything that this section says about the origin, pins and promotion applies to each component separately. For example, one component of a publication can be pinned, or promoted from PRE to PRO, while another one follows its origin.
+`REQ-061` A publication MAY have several aptly components, such as `main` and `contrib`. Each component has its own origin, and everything that this section says about the origin, pins and promotion applies to each component separately. For example, one component of a publication can be pinned while another one follows its origin.
 
 `REQ-062` Publications are signed by default: unless a publication is configured not to be signed, it MUST name one of the GPG keys defined in the configuration (see [GPG signing keys](#gpg-signing-keys)).
 
-`REQ-063` Apothikarios MUST always publish snapshots, even when the origin is a local repo, which aptly could publish directly. Unless a publication is pinned or promoted, or its origin is a mirror that uses several snapshots (see [Choosing which snapshots are used](#choosing-which-snapshots-are-used)), it publishes the latest snapshot of its origin.
+`REQ-063` Apothikarios MUST always publish snapshots, even when the origin is a local repo, which aptly could publish directly. Unless a component is pinned or promoted, or its origin is a mirror that uses several snapshots (see [Choosing which snapshots are used](#choosing-which-snapshots-are-used)), it publishes the latest snapshot of its origin.
 
-`REQ-064` Apothikarios MUST let the user choose, for each publication, whether it is updated each time its origin gets a new snapshot, or on a schedule, for example weekly. In the first case, updates chain: a mirror is updated, a new snapshot of it is created, that snapshot generates a new merge, and the new merge updates the publication of that merge.
+`REQ-064` Apothikarios MUST let the user choose, for each publication, whether it is updated each time its origin gets a new snapshot, or on a schedule, for example weekly. In the first case, updates chain: a mirror is updated, a new snapshot of it is created, that snapshot generates a new merge, and the new merge updates the publication of that merge. All the components of a publication share its update trigger: a different schedule needs a separate publication whose components have the same origins.
 
 `REQ-065` Apothikarios MUST allow the user to pin a publication to a specific snapshot in the configuration. A pinned publication MUST always publish that snapshot: Apothikarios MUST NOT switch it to another one, even though new merges of its origin keep being generated as usual. When the user forces a specific snapshot on a publication from the executable, that change MUST stay in the configuration as a pin until the user removes it.
 
-`REQ-066` Apothikarios MUST allow a publication to be promoted from another one. When a promoted publication is updated, it takes the snapshot that the other publication has published at that moment. If both are updated at the same time, the promoted one goes first, so that it takes what the other had before its own update. For example, a PRO publication promoted from a PRE publication only ever receives snapshots that have already been published in PRE, where they can be tested first.
+`REQ-066` Apothikarios MUST allow a component of a publication to be promoted from another component of the same publication. When a promoted component is updated, it takes the snapshot that the other component has published at that moment. If both are updated at the same time, the promoted one goes first, so that it takes what the other had before its own update; since they belong to the same publication, Apothikarios switches both in a single operation. Promotions MAY be chained inside a publication, as long as they do not loop. For example, a `main` component promoted from a `latest` component receives, each time `latest` changes, what `latest` had published until then, so it only ever publishes snapshots that have already been published, and could be tested, in `latest`. Clients choose the stage they want through the component in their APT sources.
 
 ## Snapshots
 
@@ -343,9 +343,11 @@ The systemd configuration avoids overlapping executions: systemd does not start 
 
 `REQ-102` The executable MUST let the user list resources and inspect each one, for example with an `inspect` command that shows information such as the snapshots of a mirror or what a publication publishes. That information MUST be read from aptly, not from the state file.
 
+`REQ-103` When inspecting a publication, promoted ones included, Apothikarios MUST be able to show its current state as a fragment of the configuration, with each component pinned to the snapshot that it publishes. The configuration does not store that state: the user copies it into the configuration when needed. For example, if something goes wrong in a `latest` component and is not going to be fixed soon, the user can copy the current state of `main` into a component of its own, such as `safepoint`, pinned to that snapshot, without stopping the promotions.
+
 ### Dry runs
 
-`REQ-103` Apothikarios MUST allow dry runs: an execution that reports what it would do, without changing aptly or the configuration.
+`REQ-104` Apothikarios MUST allow dry runs: an execution that reports what it would do, without changing aptly or the configuration.
 
 ### Commands
 
@@ -354,7 +356,7 @@ Each command is followed, in parentheses, by links to the sections of this docum
 - `init`: creates the configuration file ([Install process](#install-process)).
 - `check-config`: checks the configuration and reports every issue found; every other command runs it first ([Configuration check](#configuration-check)).
 - `check-state`: checks the communication with aptly and compares aptly with the configuration, reporting the resources that differ from it or are missing from it and the listed mirror snapshots that do not exist, warns about verification keys in aptly that are missing from the configuration, and warns about a lock left behind ([Configuration check](#configuration-check), [Resources that differ from the configuration](#resources-that-differ-from-the-configuration), [Resources missing from the configuration](#resources-missing-from-the-configuration), [Concurrent executions](#concurrent-executions), [GPG verification keys](#gpg-verification-keys)).
-- `inspect`: lists resources and shows the information of each one, read from aptly ([Inspecting resources](#inspecting-resources)).
+- `inspect`: lists resources and shows the information of each one, read from aptly, and shows the state of a publication as a fragment of the configuration ([Inspecting resources](#inspecting-resources)).
 - `repo`, `mirror`, `merge` and `publish`: define each kind of resource, and modify merges and publications, both in the configuration file and in aptly ([Defining and modifying resources](#defining-and-modifying-resources)).
 - `package list`: lists the packages of a local repo ([Manage packages in local repos](#manage-packages-in-local-repos)).
 - `repo sync`: forces a one-to-one synchronization of a local repo with its directory, removing from the repo the packages that are no longer in the directory ([Manage packages in local repos](#manage-packages-in-local-repos)).
@@ -365,7 +367,7 @@ Each command is followed, in parentheses, by links to the sections of this docum
 
 ## Install process
 
-`REQ-104` Apothikarios MUST be installed as an executable following the Filesystem Hierarchy Standard (FHS). The Apothikarios executable MUST allow the user to create the configuration file.
+`REQ-105` Apothikarios MUST be installed as an executable following the Filesystem Hierarchy Standard (FHS). The Apothikarios executable MUST allow the user to create the configuration file.
 
 ---
 
