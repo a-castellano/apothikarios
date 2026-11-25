@@ -167,7 +167,7 @@ When a local repo is a source of a merge, the merge can choose which of its snap
 
 #### Manage packages in local repos
 
-`REQ-037` Each local repo is linked to a directory, which the configuration declares. The directory MUST be in a location that Apothikarios can reach, because Apothikarios uploads the packages through the aptly API, which cannot use files that are already on the aptly server. Apothikarios MUST check every package in that directory and add to the local repo those that it does not have yet. As with any other resource, packages placed in the directory are added in the next `maintain-state` execution. Adding `.changes` files is out of scope for the first version.
+`REQ-037` Each local repo is linked to a directory, which the configuration declares. The directory MUST be in a location that Apothikarios can reach, because Apothikarios uploads the packages through the aptly API, which cannot use files that are already on the aptly server. Apothikarios MUST check every package in that directory and in its subdirectories, at any depth, and add to the local repo those that it does not have yet. As with any other resource, packages placed in the directory are added in the next `maintain-state` execution. Adding `.changes` files is out of scope for the first version.
 
 `REQ-038` If a package is in the local repo but no longer in its directory, Apothikarios MUST warn about it, and MUST NOT remove it unless a one-to-one synchronization applies (see below).
 

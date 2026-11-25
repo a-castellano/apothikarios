@@ -43,9 +43,10 @@ Its layout is described in `internal-context/README.md`:
 - `requirements-review.md` is the checklist of what the requirements still miss. The developer completes the docs instead of answering point by point: on each review, compare the docs against it and mark what is covered.
 - `aptly-api.md` records what the aptly API can and cannot do, per version. Check requirements against it.
 - `requirement-keywords.md` lists the BCP 14 keywords.
+- `plan/` holds working plans for the current phase; `plan/decisions.md` lists the decisions still to write, in dependency order.
 - `milestones/` holds one file per milestone, created only when the developer defines one.
 
-At the start of every session, read `internal-context/README.md`, `vision.md`, `roadmap.md`, `open-questions.md` and `requirements-review.md` before doing any work, so nothing agreed in earlier sessions is lost.
+At the start of every session, read `internal-context/README.md`, `vision.md`, `roadmap.md` (starting with its "Where we left off" section), `open-questions.md`, `requirements-review.md` and `plan/decisions.md` before doing any work, so nothing agreed in earlier sessions is lost.
 
 ## Git and Working State
 

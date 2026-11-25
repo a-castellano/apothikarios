@@ -1,15 +1,20 @@
-# 0002. Configuration scheme
+# 0002. Configuration schema
 
 - Status: Proposed
 - Date: 2026-11-22
 
 ## Context
 
-This decision defines how Apothikarios is written.
+This decision defines how the Apothikarios configuration file is written: which keys it has, how each resource is declared, and which values each field accepts. The file is written in YAML ([0001](0001-configuration-file-format.md)), so the schema is expressed in YAML maps, lists and scalars.
 
-Several requirements constrain that format:
+Several requirements constrain that schema:
 
-To do
+- A single file holds the whole configuration (`REQ-009`): the aptly API location and the state file, which are required (`REQ-016`), and the credentials, GPG keys, resources, schedules, retention, timer frequency and webhooks, which are optional (`REQ-017`).
+- Resources refer to each other: a merge names its sources, a publication names its origins and its signing key. A reference to something that the configuration does not declare is an inconsistency (`REQ-027`), and duplicated content is an error (`REQ-010`).
+- The sources of a merge are ordered, and their order decides which package wins (`REQ-054`).
+- Unknown keys are errors (`REQ-011`), so every key needs a defined meaning.
+- Mirrors and local repos cannot be modified (`REQ-036`, `REQ-047`), and a resource whose settings differ from aptly is an error (`REQ-032`). The schema has to make clear which fields cannot change.
+- Apothikarios writes to the file too (`REQ-083`), and `#` comments are lost when it does (`REQ-014`). The comment that each resource may have (`REQ-015`) therefore has to be a field of the schema.
 
 ## Decision
 
@@ -19,6 +24,37 @@ To do
 - The names used as map keys, such as the name of a GPG key or of a mirror, are identifiers. Other parts of the configuration refer to them by that name, and a reference to a name that does not exist is an error that `check-config` reports.
 
 ### API and global settings
+
+> PENDING: proposal written by an AI agent (Claude), awaiting the developer's approval.
+
+The settings that do not belong to any resource are top-level keys.
+
+`api` says how Apothikarios reaches aptly. It is required (`REQ-016`) and has these fields:
+
+- `url` or `socket`: where the aptly API is served. Exactly one of them is required; `check-config` reports as errors an `api` with both and one with neither.
+  - `url` is the base URL of the aptly server, with `http://` or `https://` (`REQ-004`). It may include a path, for when aptly is behind a reverse proxy under one; Apothikarios adds the API paths, such as `/api/version`, to it. There is no field to disable certificate verification or to add a CA: Apothikarios only trusts the CAs that the system trusts (`REQ-005`).
+  - `socket` is the path of the Unix socket on which aptly serves its API (`aptly api serve -listen=unix://...`).
+- `credentials`: the `username` and `password` for basic authentication (`REQ-006`). It is optional (`REQ-017`), but when it is present both fields are required. Apothikarios never shows them (`REQ-007`).
+
+`state_file` is the path of the state file (`REQ-035`). It is required (`REQ-016`). The lock goes in the same directory (`REQ-094`). The value that `init` writes by default belongs to the decision on locations.
+
+`execution_schedule` is how often Apothikarios is executed, which the `timer` command turns into a systemd user timer (`REQ-090`, `REQ-091`). It is optional. Its format is the one decided for schedules, and what `timer` does without it belongs to the decision on systemd integration.
+
+```yaml
+api:
+  url: "https://aptly.example.com"
+  # socket: "/run/aptly/aptly.sock" # instead of url
+  credentials: # Optional
+    username: "apothikarios"
+    password: "a-long-random-password"
+
+state_file: "/home/apothikarios/.local/state/apothikarios/state"
+
+execution_schedule: # Optional
+  weekday: "*"
+  hour: "*"
+  minute: 0,15,30,45
+```
 
 ### GPG keys
 
@@ -57,7 +93,7 @@ gpg:
 
 Local repos are declared under `local_repos`, in a map keyed by the name of each repo. Each repo has these fields:
 
-- `packages_folder`: the directory linked to the repo, whose packages Apothikarios adds to it (`REQ-037`). It is required.
+- `packages_folder`: the directory linked to the repo, whose packages Apothikarios adds to it (`REQ-037`). It is read recursively, so packages in its subdirectories count too. It is required.
 - `maintain_sync_with_folder`: when `true`, every execution synchronizes the repo one to one with its directory, removing the packages that are no longer there (`REQ-039`). It is optional and defaults to `false`, in which case missing packages only raise a warning (`REQ-038`).
 - `snapshot_trigger`: when a snapshot of the repo is created. With `snapshot_on_new_packages`, each synchronization that adds packages creates a single snapshot (`REQ-042`). With `snapshot_on_schedule`, snapshots follow `snapshot_schedule`. The two options are exclusive: `check-config` reports as an error a `snapshot_on_schedule` without `snapshot_schedule`, and a `snapshot_on_new_packages` with one.
 - `snapshot_retention`: which snapshots are kept (`REQ-073`). `keep_last` keeps the given number of most recent snapshots, and `keep_days` keeps those younger than the given number of days. With both, a snapshot is kept if either keeps it. Without `snapshot_retention`, every snapshot is kept (`REQ-076`).
@@ -69,7 +105,7 @@ The format of `snapshot_schedule` and `snapshot_clean_schedule` is the one decid
 ```yaml
 local_repos:
   windmaker: # the name of the local repo
-    packages_folder: "/path/local/folder/with/deb/files"
+    packages_folder: "/srv/windmaker/packages"
     maintain_sync_with_folder: false # default option
     snapshot_trigger: "snapshot_on_schedule"
     snapshot_schedule: # follow cron format
@@ -78,13 +114,13 @@ local_repos:
       minute: 10
     snapshot_retention:
       keep_last: 10
-  windmaker2:
-    packages_folder: "/path/local/folder/with/deb/files/2"
+  windmaker-testing:
+    packages_folder: "/srv/windmaker-testing/packages"
     snapshot_trigger: "snapshot_on_new_packages"
     snapshot_retention:
       keep_days: 180
-  windmaker3:
-    packages_folder: "/path/local/folder/with/deb/files/3"
+  windmaker-tools:
+    packages_folder: "/srv/windmaker-tools/packages"
     maintain_sync_with_folder: true
     snapshot_trigger: "snapshot_on_new_packages"
     snapshot_retention:
@@ -190,7 +226,7 @@ Each source, mirror or local repo, chooses which of its snapshots it contributes
 
 The snapshots of a source take its place in the order of `sources`, from the oldest to the newest (`REQ-049`).
 
-`check-config` reports as errors a `last` without a number, a `list` without names, a `last` or `list` field that does not match the value of `snapshots`. When a source contributes its N most recent snapshots, its retention has to keep at least N of them (`REQ-052`), and `check-config` reports it as an error otherwise.
+`check-config` reports as errors a `last` without a number, a `list` without names, and a `last` or `list` field that does not match the value of `snapshots`. When a source contributes its N most recent snapshots, its retention has to keep at least N of them (`REQ-052`), and `check-config` reports it as an error otherwise.
 
 Snapshot names are always written between quotes, so that YAML reads them as text: an unquoted name such as `20261001` would be read as a number. The names in the example are provisional, since how generated snapshots are named is a separate decision.
 
@@ -351,8 +387,31 @@ webhooks:
 
 ## Alternatives considered
 
+- Resources as lists, each entry with a `name` field. Discarded in favour of maps keyed by name: a name is an identifier that must be unique, and a strict YAML decoder already rejects a duplicated map key (`REQ-010`). Lists are kept only where order matters, as in the sources of a merge.
+- Merge sources as a map, or as separate blocks per kind of source, such as `included_mirrors`. Discarded because a YAML map does not keep the order of its keys, and mirrors and local repos have to share a single order (`REQ-054`).
+- Mirror fields at a single level, as in the example of [0001](0001-configuration-file-format.md), with the fields that cannot change only marked in the documentation. Discarded in favour of grouping them in `original_repo`, so that both the user and the comparison with aptly (`REQ-032`, `REQ-047`) see at a glance which fields cannot change.
+- Leaving `download_sources` and `verify_signatures` to the defaults of the aptly server when they are not set. Discarded because the same configuration would then give different mirrors on differently configured aptly servers.
+- Extraordinary merges nested inside the merge they replace. Discarded: an extraordinary merge is a new merge of its own.
+- An `extraordinary: true` field, with one `snapshot` per source. Discarded because an extraordinary merge is just a merge whose sources all fix their snapshots with `snapshots: "list"`, so the existing fields already express it.
+- `latest` as the default `merge_rule`. Discarded because the requirements make aptly's own rule, where the later source wins, the default (`REQ-054`). A `merge update` command, to regenerate a merge that does not regenerate on its own, was not added either, to stay within the requirements.
+- Promotion between publications, such as a PRE publication promoted into a PRO one, whether as two linked publications, as stages inside a publication or as an ordered list of stages, and later as a `promoted_from` field at the publication level. Discarded in favour of promotion between components of the same publication (`REQ-066`): aptly switches several components of one publication in a single operation, so the promoted component and its source never get out of step, while two publications need two separate operations. The cost is that the same files may be published twice (see [Considerations](#considerations)).
+- A single block for every GPG key. Discarded because signing keys and verification keys are handled differently (`REQ-018` to `REQ-024`) and need different fields.
+- 16-character long key IDs. Discarded in favour of full fingerprints, because long IDs can collide.
+- A field on each webhook endpoint to choose which changes it receives. Discarded because webhooks are global and every endpoint receives every change (`REQ-079`).
+- The API socket written as a `unix://` URL in `url`, the way aptly itself takes it in `-listen`. Discarded in favour of a separate `socket` field, so that `url` only ever holds an `http://` or `https://` URL (`REQ-004`). (Part of the pending proposal for [API and global settings](#api-and-global-settings).)
+
 ## Consequences
+
+- Positive: every reference between parts of the configuration is a name, so `check-config` can check all of them before Apothikarios touches aptly (`REQ-027`).
+- Positive: the fields that cannot change are grouped (`original_repo`), so finding a discrepancy in a mirror means comparing that block with aptly.
+- Positive: Apothikarios always sends the mirror options it declares, so the result does not depend on how the aptly server is configured.
+- Negative: many fields come in exclusive pairs or sets, such as `url` and `socket`, `mirror` and `local_repo`, `signing_key` and `sign: false`, `snapshot_trigger` and `snapshot_schedule`, or `snapshots` with `last` and `list`. YAML cannot express that exclusivity, so `check-config` has to check each case and report all the errors it finds (`REQ-012`, `REQ-013`).
+- Negative: when credentials are set, the file holds a password in plain text (`REQ-006`), so who can read the file matters.
+- Negative: promotion between components of the same publication may publish the same files twice (see [Considerations](#considerations)).
+- Conditions: the syntax of schedules, the names of generated snapshots, the webhook payload and the default paths are left to their own decisions. The schedules and snapshot names in the examples are provisional.
 
 ## Considerations
 
 - aptly stores the files of a publication by component (`pool/<component>/...` under the prefix). When `latest` and `main` publish the same packages, each file is published twice, once per component. On a local filesystem aptly can link the files, so the cost is small; on storage such as S3 they are real copies. Two separate publications under the same prefix with the same component names would share those files instead.
+- Since `packages_folder` is read recursively, a repo whose directory contains the directory of another repo also picks up that repo's packages. The example avoids it by giving each repo a directory of its own.
+- Scheduled actions only run when Apothikarios is executed, so `execution_schedule` bounds how punctual they are. With executions every hour on the hour, a snapshot scheduled for 8:10 is created at 9:00 (`REQ-088`).

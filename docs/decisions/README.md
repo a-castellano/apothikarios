@@ -7,8 +7,8 @@ This directory records the design decisions of Apothikarios, one decision per fi
 | Number                                    | Title                     | Status   |
 | ----------------------------------------- | ------------------------- | -------- |
 | [0001](0001-configuration-file-format.md) | Configuration file format | Proposed |
-| [0002](0002-configuration-scheme.md) | Configuration scheme | Proposed |
+| [0002](0002-configuration-schema.md) | Configuration schema | Proposed |
 
 ---
 
-_Decisions in this directory are written by the developer. This index was written by an AI agent (Claude) at the developer's request, and 0001 started from an example written by an AI agent (Claude) that the developer then reworked and adopted. In 0002, the section skeleton, the general rules, the GPG keys section and the description of the local repo and mirror fields, the description and example of the merge fields, and the proposals for publications and webhooks, were written by an AI agent (Claude) from the developer's choices._
+_Decisions in this directory are written by the developer. This index was written by an AI agent (Claude) at the developer's request, and 0001 started from an example written by an AI agent (Claude) that the developer then reworked and adopted. In 0002, the section skeleton, the general rules, the GPG keys section and the description of the local repo and mirror fields, the description and example of the merge fields, the proposals for publications, webhooks and the API and global settings, the context, the alternatives considered and the consequences, were written by an AI agent (Claude) from the developer's choices and the discussions with the developer._
