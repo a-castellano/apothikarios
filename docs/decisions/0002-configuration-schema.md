@@ -62,7 +62,7 @@ Signing keys and verification keys are declared in separate blocks, because the 
 
 Signing keys (`REQ-018`, `REQ-019`) are already on the aptly server; the configuration only names them. Each one has a single key ID, the path of its passphrase file on the aptly server if it has a passphrase, and its keyring and secret keyring when they are not the default ones. Publications refer to a signing key by its name.
 
-Verification keys (`REQ-020` to `REQ-024`) are global and Apothikarios adds them to aptly. Each one is given either by one or more key IDs plus the keyserver to download them from, or by the ASCII-armored key itself; giving both, or neither, is an error. The `report_unmanaged_keys` setting says whether `check-state` warns about keys in aptly that are not in the configuration.
+Verification keys (`REQ-020` to `REQ-024`) are global and Apothikarios adds them to aptly. Each one is given either by one or more key IDs plus the keyserver to download them from, or by the ASCII-armored key itself; giving both, or neither, is an error. The `report_unmanaged_keys` setting says whether `check-state` warns about keys in aptly that are not in the configuration. It is optional and defaults to `true`.
 
 Key IDs are full fingerprints (40 hexadecimal characters), not 16-character long IDs, because long IDs can collide.
 
@@ -76,7 +76,7 @@ gpg:
       secret_keyring: release-secret.gpg
 
   verification_keys:
-    report_unmanaged_keys: true
+    report_unmanaged_keys: true # Optional, true by default
     keys:
       debian-archive:
         key_ids:

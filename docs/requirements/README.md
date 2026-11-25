@@ -4,7 +4,7 @@ The aim of this tool is to improve and automate the management of the repos and 
 
 In order to accomplish this objective, this tool will define an interface that reduces the complexity of aptly's daily usage and management by using simpler commands, and rely on scheduled automations over aptly itself.
 
-This document talks about aptly's own concepts, such as mirrors, local repos, snapshots, publications and components. The reader is expected to be familiar with them, both with the concepts and with how aptly works; the [aptly documentation](https://www.aptly.info/doc/overview/) explains them.
+This document relies on aptly's own concepts, such as mirrors, local repos, snapshots, publications and components. The reader is expected to be familiar with them, both with the concepts and with how aptly works; the [aptly documentation](https://www.aptly.info/doc/overview/) explains them.
 
 The key words MUST, MUST NOT, REQUIRED, SHALL, SHALL NOT, SHOULD, SHOULD NOT, RECOMMENDED, NOT RECOMMENDED, MAY and OPTIONAL in this document are to be interpreted as described in BCP 14 ([RFC 2119](https://www.rfc-editor.org/rfc/rfc2119), [RFC 8174](https://www.rfc-editor.org/rfc/rfc8174)) when, and only when, they appear in all capitals.
 
@@ -15,6 +15,10 @@ Each requirement is identified by `REQ-` followed by a number. An identifier nev
 ### What a resource is
 
 In this document and in the configuration file, a resource is anything that Apothikarios declares in its configuration and manages in aptly: local repos, mirrors, merges and publications. Snapshots are not resources (see [Snapshots](#snapshots)).
+
+### Promotion
+
+A component of a publication can be promoted from another component of the same publication: each time it is updated, it takes the snapshot that the other component had published until then. This way a component, such as `main`, only publishes snapshots that have already been published, and could be tested, in another one, such as `latest`. The rules are in [Publications](#publications).
 
 ## Principles
 
@@ -89,7 +93,7 @@ Interacting with the API allows apothikarios to run remotely, and to be executed
   - its aptly components and, for each one, its origin (mirror, local repo or merge)
   - whether it is updated each time an origin gets a new snapshot, or on a schedule
   - for each component, the specific snapshot it is pinned to, if any
-  - for each component, the publication it is promoted from, if any
+  - for each component, the component of the same publication it is promoted from, if any
   - the GPG key it is signed with, or that it is not signed
 - for each mirror and local repo, its retention: how many snapshots are kept, how old they can be, or both
 - for each mirror and local repo, the schedules for removing older and unused snapshots
@@ -108,7 +112,7 @@ Interacting with the API allows apothikarios to run remotely, and to be executed
 
 `REQ-020` The configuration MAY define the GPG public keys that aptly uses to verify the signatures of mirrored repositories. These keys are global: they are defined once for all mirrors, not per mirror.
 
-`REQ-021` Each key MAY be given either as the ASCII-armored public key itself, or as its key ID together with the keyserver to download it from.
+`REQ-021` Each key MAY be given either as the ASCII-armored public key itself, or as one or more key IDs together with the keyserver to download them from.
 
 `REQ-022` Apothikarios MUST add those keys to aptly through its API, so that a mirror that needs a key never forces the user to add it on the aptly server by hand.
 
@@ -141,7 +145,7 @@ Apothikarios MUST inform about what resources have been created after a run.
 
 `REQ-032` If a resource exists both in the configuration and in aptly, but with different settings, Apothikarios MUST report the discrepancy as an error. For example, mirrors cannot be modified: if the URL of an existing mirror is changed in the configuration, the configuration no longer matches aptly, and that is an error.
 
-Changing the snapshot that a publication publishes is not a discrepancy, whether the publication is pinned, promoted or follows a new snapshot of its origin: that is how publications are updated (see [Publications](#publications)).
+Changing the snapshot that a publication publishes is not a discrepancy, whether a component is pinned, promoted or follows a new snapshot of its origin: that is how publications are updated (see [Publications](#publications)).
 
 ### Resources missing from the configuration
 
@@ -343,7 +347,7 @@ The systemd configuration avoids overlapping executions: systemd does not start 
 
 `REQ-102` The executable MUST let the user list resources and inspect each one, for example with an `inspect` command that shows information such as the snapshots of a mirror or what a publication publishes. That information MUST be read from aptly, not from the state file.
 
-`REQ-103` When inspecting a publication, promoted ones included, Apothikarios MUST be able to show its current state as a fragment of the configuration, with each component pinned to the snapshot that it publishes. The configuration does not store that state: the user copies it into the configuration when needed. For example, if something goes wrong in a `latest` component and is not going to be fixed soon, the user can copy the current state of `main` into a component of its own, such as `safepoint`, pinned to that snapshot, without stopping the promotions.
+`REQ-103` When inspecting a publication, including its promoted components, Apothikarios MUST be able to show its current state as a fragment of the configuration, with each component pinned to the snapshot that it publishes. The configuration does not store that state: the user copies it into the configuration when needed. For example, if something goes wrong in a `latest` component and is not going to be fixed soon, the user can copy the current state of `main` into a component of its own, such as `safepoint`, pinned to that snapshot, without stopping the promotions.
 
 ### Dry runs
 
@@ -371,4 +375,4 @@ Each command is followed, in parentheses, by links to the sections of this docum
 
 ---
 
-_Documents in this directory are written by the developer, and proofread and reorganized into sections by an AI agent (Claude), who also added the requirement identifiers and the two paragraphs on keywords and identifiers in the introduction. The last paragraph of the introduction, the "What a resource is", "How Apothikarios is executed" and "Merges" sections, every paragraph of "Publications" but the first, the first paragraph of "Local repos", every paragraph of "Manage packages in local repos" but the one about substitution, the second and the last two paragraphs of "Mirrors", the paragraphs about single server and minimum version in "API usage", the last paragraph of "Configuration check" and of "Schedules", the paragraphs about scheduled snapshots and snapshot removal in "Snapshots", and the "Connection security", "Resources that differ from the configuration", "State file", "GPG signing keys", "GPG verification keys", "Retention", "Cleaning schedules", "Choosing which snapshots are used", "Webhooks", "Failures", "Concurrent executions", "Inspecting resources" and "Dry runs" sections, were written down by an AI agent (Claude) from the developer's answers._
+_Documents in this directory are written by the developer, and proofread and reorganized into sections by an AI agent (Claude), who also added the requirement identifiers and the two paragraphs on keywords and identifiers in the introduction. The last paragraph of the introduction, the "What a resource is", "Promotion", "How Apothikarios is executed" and "Merges" sections, every paragraph of "Publications" but the first, the first paragraph of "Local repos", every paragraph of "Manage packages in local repos" but the one about substitution, the second and the last two paragraphs of "Mirrors", the paragraphs about single server and minimum version in "API usage", the last paragraph of "Configuration check" and of "Schedules", the paragraphs about scheduled snapshots and snapshot removal in "Snapshots", and the "Connection security", "Resources that differ from the configuration", "State file", "GPG signing keys", "GPG verification keys", "Retention", "Cleaning schedules", "Choosing which snapshots are used", "Webhooks", "Failures", "Concurrent executions", "Inspecting resources" and "Dry runs" sections, were written down by an AI agent (Claude) from the developer's answers._
