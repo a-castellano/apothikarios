@@ -405,10 +405,10 @@ webhooks:
 - Positive: every reference between parts of the configuration is a name, so `check-config` can check all of them before Apothikarios touches aptly (`REQ-027`).
 - Positive: the fields that cannot change are grouped (`original_repo`), so finding a discrepancy in a mirror means comparing that block with aptly.
 - Positive: Apothikarios always sends the mirror options it declares, so the result does not depend on how the aptly server is configured.
-- Negative: many fields come in exclusive pairs or sets, such as `url` and `socket`, `mirror` and `local_repo`, `signing_key` and `sign: false`, `snapshot_trigger` and `snapshot_schedule`, or `snapshots` with `last` and `list`. YAML cannot express that exclusivity, so `check-config` has to check each case and report all the errors it finds (`REQ-012`, `REQ-013`).
+- Negative: many fields come in exclusive pairs or sets, such as `url` and `socket`, `mirror` and `local_repo`, `signing_key` and `sign: false`, `snapshot_trigger` and `snapshot_schedule`, or `snapshots` with `last` and `list`. YAML alone cannot express that exclusivity. A schema for editors can express part of it, but `check-config` has to check every case anyway and report all the errors it finds (`REQ-012`, `REQ-013`).
 - Negative: when credentials are set, the file holds a password in plain text (`REQ-006`), so who can read the file matters.
 - Negative: promotion between components of the same publication may publish the same files twice (see [Considerations](#considerations)).
-- Conditions: the syntax of schedules, the names of generated snapshots, the webhook payload and the default paths are left to their own decisions. The schedules and snapshot names in the examples are provisional.
+- Conditions: the syntax of schedules, the names of generated snapshots, the webhook payload and the default paths are left to their own decisions. The schedules and snapshot names in the examples are provisional. How this schema is written as a machine-readable schema, so that an editor can reject what does not exist in it while the user writes the file, is also its own decision; Apothikarios checks the whole configuration itself in any case (`REQ-026`).
 
 ## Considerations
 
