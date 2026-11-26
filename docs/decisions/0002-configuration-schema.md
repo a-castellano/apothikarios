@@ -11,10 +11,10 @@ Several requirements constrain that schema:
 
 - A single file holds the whole configuration (`REQ-009`): the aptly API location, which is required (`REQ-016`), and the state file location, credentials, GPG keys, resources, schedules, retention, timer frequency and webhooks, which are optional (`REQ-017`).
 - Resources refer to each other: a merge names its sources, a publication names its origins and its signing key. A reference to something that the configuration does not declare is an inconsistency (`REQ-027`), and duplicated content is an error (`REQ-010`).
-- The sources of a merge are ordered, and their order decides which package wins (`REQ-054`).
+- The sources of a merge are ordered, and their order decides which package wins (`REQ-055`).
 - Unknown keys are errors (`REQ-011`), so every key needs a defined meaning.
-- Mirrors and local repos cannot be modified (`REQ-036`, `REQ-047`), and a resource whose settings differ from aptly is an error (`REQ-032`). The schema has to make clear which fields cannot change.
-- Apothikarios writes to the file too (`REQ-083`), and `#` comments are lost when it does (`REQ-014`). The comment that each resource may have (`REQ-015`) therefore has to be a field of the schema.
+- Mirrors and local repos cannot be modified (`REQ-036`, `REQ-048`), and a resource whose settings differ from aptly is an error (`REQ-032`). The schema has to make clear which fields cannot change.
+- Apothikarios writes to the file too (`REQ-084`), and `#` comments are lost when it does (`REQ-014`). The comment that each resource may have (`REQ-015`) therefore has to be a field of the schema.
 
 ## Decision
 
@@ -44,7 +44,7 @@ api:
 
 ### State file
 
-`state_file` is a top-level key with the path of the state file. It is optional: without it, Apothikarios keeps the state file in the standard location for the user that runs it (`REQ-035`), under `/var/lib/apothikarios/` for root and under `$XDG_STATE_HOME/apothikarios/`, which is `~/.local/state/apothikarios/` by default, for any other user. The name of the file inside that directory belongs to the decision on the state file format. The lock goes in the same directory as the state file (`REQ-094`).
+`state_file` is a top-level key with the path of the state file. It is optional: without it, Apothikarios keeps the state file in the standard location for the user that runs it (`REQ-035`), under `/var/lib/apothikarios/` for root and under `$XDG_STATE_HOME/apothikarios/`, which is `~/.local/state/apothikarios/` by default, for any other user. The name of the file inside that directory belongs to the decision on the state file format. The lock goes in the same directory as the state file (`REQ-095`).
 
 ```yaml
 state_file: "/srv/apothikarios/state" # Optional
@@ -52,7 +52,7 @@ state_file: "/srv/apothikarios/state" # Optional
 
 ### Execution schedule
 
-`execution_schedule` is a top-level key that says how often Apothikarios is executed, which the `timer` command turns into a systemd user timer (`REQ-090`, `REQ-091`). It is optional. Its format is the one decided for schedules, and what `timer` does without it belongs to the decision on systemd integration.
+`execution_schedule` is a top-level key that says how often Apothikarios is executed, which the `timer` command turns into a systemd user timer (`REQ-091`, `REQ-092`). It is optional. Its format is the one in [0003](0003-schedule-syntax.md), and what `timer` does without it belongs to the decision on systemd integration.
 
 ```yaml
 execution_schedule: # Optional
@@ -101,11 +101,11 @@ Local repos are declared under `local_repos`, in a map keyed by the name of each
 - `packages_folder`: the directory linked to the repo, whose packages Apothikarios adds to it (`REQ-037`). It is read recursively, so packages in its subdirectories count too. It is required.
 - `maintain_sync_with_folder`: when `true`, every execution synchronizes the repo one to one with its directory, removing the packages that are no longer there (`REQ-039`). It is optional and defaults to `false`, in which case missing packages only raise a warning (`REQ-038`).
 - `snapshot_trigger`: when a snapshot of the repo is created. With `snapshot_on_new_packages`, each synchronization that adds packages creates a single snapshot (`REQ-042`). With `snapshot_on_schedule`, snapshots follow `snapshot_schedule`. The two options are exclusive: `check-config` reports as an error a `snapshot_on_schedule` without `snapshot_schedule`, and a `snapshot_on_new_packages` with one.
-- `snapshot_retention`: which snapshots are kept (`REQ-073`). `keep_last` keeps the given number of most recent snapshots, and `keep_days` keeps those younger than the given number of days. With both, a snapshot is kept if either keeps it. Without `snapshot_retention`, every snapshot is kept (`REQ-076`).
-- `snapshot_clean_schedule`: when the repo is cleaned. It is optional: without it, every execution of `maintain-state` cleans the repo whenever its retention allows it (`REQ-078`).
+- `snapshot_retention`: which snapshots are kept (`REQ-074`). `keep_last` keeps the given number of most recent snapshots, and `keep_days` keeps those younger than the given number of days. With both, a snapshot is kept if either keeps it. Without `snapshot_retention`, every snapshot is kept (`REQ-077`).
+- `snapshot_clean_schedule`: when the repo is cleaned. It is optional: without it, every execution of `maintain-state` cleans the repo whenever its retention allows it (`REQ-079`).
 - `comment`: free text that belongs only to Apothikarios (`REQ-015`). It is optional.
 
-The format of `snapshot_schedule` and `snapshot_clean_schedule` is the one decided for schedules.
+The format of `snapshot_schedule` and `snapshot_clean_schedule` is the one in [0003](0003-schedule-syntax.md).
 
 ```yaml
 local_repos:
@@ -145,7 +145,7 @@ local_repos:
 
 Mirrors are declared under `mirrors`, in a map keyed by the name of each mirror.
 
-The fields that define what is mirrored are grouped in `original_repo`. A mirror cannot be modified (`REQ-047`), so changing any field inside `original_repo` for an existing mirror is a discrepancy that Apothikarios reports as an error. The fields outside `original_repo` say how Apothikarios handles the mirror, and they can change freely.
+The fields that define what is mirrored are grouped in `original_repo`. A mirror cannot be modified (`REQ-048`), so changing any field inside `original_repo` for an existing mirror is a discrepancy that Apothikarios reports as an error. The fields outside `original_repo` say how Apothikarios handles the mirror, and they can change freely.
 
 Inside `original_repo`:
 
@@ -157,13 +157,13 @@ Inside `original_repo`:
 
 Outside `original_repo`:
 
-- `verify_signatures`: whether the signatures of the original repository are verified, with the keys from [GPG keys](#gpg-keys) (`REQ-046`). It is optional and defaults to `true`, so turning verification off always has to be written on purpose. aptly does not store this setting in the mirror, so Apothikarios passes it on every update.
+- `verify_signatures`: whether the signatures of the original repository are verified, with the keys from [GPG keys](#gpg-keys) (`REQ-047`). It is optional and defaults to `true`, so turning verification off always has to be written on purpose. aptly does not store this setting in the mirror, so Apothikarios passes it on every update.
 - `update_schedule`: when the mirror is updated (`REQ-043`). It is optional: without it, Apothikarios never updates the mirror on its own, and the mirror only changes when someone updates it by hand.
-- `snapshot_trigger`, `snapshot_schedule`, `snapshot_retention`, `snapshot_clean_schedule` and `comment`: the same fields, with the same rules, as in [Local repos](#local-repos). With `snapshot_on_new_packages`, a snapshot is created after each update that brings new packages (`REQ-044`).
+- `snapshot_trigger`, `snapshot_schedule`, `snapshot_retention`, `snapshot_clean_schedule` and `comment`: the same fields, with the same rules, as in [Local repos](#local-repos). With `snapshot_on_new_packages`, a snapshot is created after each update that brings new packages (`REQ-045`).
 
 Apothikarios always sends `download_sources` and `verify_signatures` to aptly explicitly, with their defaults when they are not set, because otherwise aptly would apply the defaults of its own configuration (`downloadSourcePackages`, `gpgDisableVerify`) and the result would depend on how the aptly server is set up.
 
-Since a snapshot is only created when something has changed (`REQ-045`), scheduling snapshots more often than updates is useless. In the `nodejs` example below, the mirror is updated at 7:00, so only the 8:00 snapshot finds anything new; the ones at 12:00 and 18:00 are skipped.
+Since a snapshot is only created when something has changed (`REQ-046`), scheduling snapshots more often than updates is useless. In the `nodejs` example below, the mirror is updated at 7:00, so only the 8:00 snapshot finds anything new; the ones at 12:00 and 18:00 are skipped.
 
 ```yaml
 mirrors:
@@ -221,28 +221,28 @@ mirrors:
 
 Merges are declared under `merges`, in a map keyed by the name of each merge.
 
-The sources of a merge are an ordered list, `sources`, because their order decides which package wins when two sources contain one with the same name and architecture (`REQ-054`). A YAML map does not keep the order of its keys, and mirrors and local repos have to share a single order, so a list is used here instead of a map. Each entry names exactly one source, either with `mirror` or with `local_repo`; an entry with both, or with neither, is an error that `check-config` reports.
+The sources of a merge are an ordered list, `sources`, because their order decides which package wins when two sources contain one with the same name and architecture (`REQ-055`). A YAML map does not keep the order of its keys, and mirrors and local repos have to share a single order, so a list is used here instead of a map. Each entry names exactly one source, either with `mirror` or with `local_repo`; an entry with both, or with neither, is an error that `check-config` reports.
 
-Each source, mirror or local repo, chooses which of its snapshots it contributes (`REQ-048`), with the `snapshots` field:
+Each source, mirror or local repo, chooses which of its snapshots it contributes (`REQ-049`), with the `snapshots` field:
 
 - `latest`: its most recent snapshot. It is the default, so an entry without `snapshots` contributes its latest snapshot.
-- `last`: its N most recent snapshots, with N given in `last` (`REQ-050`).
-- `list`: the snapshots named in `list`, which stay fixed when the source gets new snapshots (`REQ-050`).
+- `last`: its N most recent snapshots, with N given in `last` (`REQ-051`).
+- `list`: the snapshots named in `list`, which stay fixed when the source gets new snapshots (`REQ-051`).
 
-The snapshots of a source take its place in the order of `sources`, from the oldest to the newest (`REQ-049`).
+The snapshots of a source take its place in the order of `sources`, from the oldest to the newest (`REQ-050`).
 
-`check-config` reports as errors a `last` without a number, a `list` without names, and a `last` or `list` field that does not match the value of `snapshots`. When a source contributes its N most recent snapshots, its retention has to keep at least N of them (`REQ-052`), and `check-config` reports it as an error otherwise.
+`check-config` reports as errors a `last` without a number, a `list` without names, and a `last` or `list` field that does not match the value of `snapshots`. When a source contributes its N most recent snapshots, its retention has to keep at least N of them (`REQ-053`), and `check-config` reports it as an error otherwise.
 
 Snapshot names are always written between quotes, so that YAML reads them as text: an unquoted name such as `20261001` would be read as a number. The names in the example are provisional, since how generated snapshots are named is a separate decision.
 
 Besides `sources`, a merge has these fields:
 
-- `merge_rule`: what happens when two sources contain a package with the same name and architecture. With `source_order`, the package from the later source in `sources` wins, as aptly does by default (`REQ-054`); with `latest`, the highest version is kept, whatever its source; with `no_remove`, every version is kept (`REQ-055`). It is optional and defaults to `source_order`.
-- `regenerate_on_new_snapshot`: whether a new merge is generated each time one of its sources gets a new snapshot (`REQ-056`). It is optional and defaults to `false`, in which case the merge is generated once, when it is created.
-- `snapshot_retention` and `snapshot_clean_schedule`: the same fields, with the same rules, as in [Local repos](#local-repos) (`REQ-057`).
+- `merge_rule`: what happens when two sources contain a package with the same name and architecture. With `source_order`, the package from the later source in `sources` wins, as aptly does by default (`REQ-055`); with `latest`, the highest version is kept, whatever its source; with `no_remove`, every version is kept (`REQ-056`). It is optional and defaults to `source_order`.
+- `regenerate_on_new_snapshot`: whether a new merge is generated each time one of its sources gets a new snapshot (`REQ-057`). It is optional and defaults to `false`, in which case the merge is generated once, when it is created.
+- `snapshot_retention` and `snapshot_clean_schedule`: the same fields, with the same rules, as in [Local repos](#local-repos) (`REQ-058`).
 - `comment`: free text that belongs only to Apothikarios (`REQ-015`), for example to explain why the sources are in that order.
 
-An extraordinary merge, such as one that replaces a merge containing a faulty package, is an ordinary merge in which every source fixes its snapshots with `snapshots: "list"` (`REQ-058`). Its content never changes, and its name is the one that a publication uses to be pinned to it.
+An extraordinary merge, such as one that replaces a merge containing a faulty package, is an ordinary merge in which every source fixes its snapshots with `snapshots: "list"` (`REQ-059`). Its content never changes, and its name is the one that a publication uses to be pinned to it.
 
 ```yaml
 merges:
@@ -315,24 +315,24 @@ Publications are declared under `publications`, in a map keyed by a name that th
 
 Each publication has these fields:
 
-- `prefix` and `distribution`: they identify the publication in aptly (`REQ-060`). Both are required. The root prefix is written as `.`, as aptly does.
-- `signing_key`: the name of one of the `signing_keys` from [GPG keys](#gpg-keys). Publications are signed by default (`REQ-062`), so it is required unless `sign: false` is set. `check-config` reports as errors a publication without `signing_key` and without `sign: false`, and one with both.
-- `update_trigger`: `update_on_new_snapshot`, so that each new snapshot of an origin updates the publication, or `update_on_schedule`, with the schedule in `update_schedule` (`REQ-064`). It follows the same pattern and the same errors as `snapshot_trigger` in [Local repos](#local-repos).
-- `components`: a map keyed by the aptly component name, such as `main` or `contrib` (`REQ-061`). Each component is described below.
+- `prefix` and `distribution`: they identify the publication in aptly (`REQ-061`). Both are required. The root prefix is written as `.`, as aptly does.
+- `signing_key`: the name of one of the `signing_keys` from [GPG keys](#gpg-keys). Publications are signed by default (`REQ-063`), so it is required unless `sign: false` is set. `check-config` reports as errors a publication without `signing_key` and without `sign: false`, and one with both.
+- `update_trigger`: `update_on_new_snapshot`, so that each new snapshot of an origin updates the publication, or `update_on_schedule`, with the schedule in `update_schedule` (`REQ-065`). It follows the same pattern and the same errors as `snapshot_trigger` in [Local repos](#local-repos).
+- `components`: a map keyed by the aptly component name, such as `main` or `contrib` (`REQ-062`). Each component is described below.
 - `comment`: free text that belongs only to Apothikarios (`REQ-015`).
 
 Each component gives its origin with exactly one of these fields:
 
-- `mirror`, `local_repo` or `merge`: the resource whose snapshots are published (`REQ-059`). By default, the component publishes the latest snapshot of its origin (`REQ-063`).
-- `promoted_from`: the name of another component of the same publication. At each update, the component takes what the other one had published, and Apothikarios switches both in a single operation (`REQ-066`). Chains are allowed, such as `latest`, then `pre`, then `main`. `check-config` reports as errors a `promoted_from` that names a component the publication does not have, and a chain that loops back on itself.
+- `mirror`, `local_repo` or `merge`: the resource whose snapshots are published (`REQ-060`). By default, the component publishes the latest snapshot of its origin (`REQ-064`).
+- `promoted_from`: the name of another component of the same publication. At each update, the component takes what the other one had published, and Apothikarios switches both in a single operation (`REQ-067`). Chains are allowed, such as `latest`, then `pre`, then `main`. `check-config` reports as errors a `promoted_from` that names a component the publication does not have, and a chain that loops back on itself.
 
-A component whose origin is a mirror can also choose which of its snapshots it publishes, with `snapshots`, `last` and `list`, exactly as a merge source does, and how they are combined, with `merge_rule` (`REQ-048`, `REQ-049`). When it uses more than one snapshot, Apothikarios merges them into a new snapshot and publishes it (`REQ-051`). A component whose origin is a local repo or a merge always publishes its latest snapshot, so it does not accept these fields.
+A component whose origin is a mirror can also choose which of its snapshots it publishes, with `snapshots`, `last` and `list`, exactly as a merge source does, and how they are combined, with `merge_rule` (`REQ-049`, `REQ-050`). When it uses more than one snapshot, Apothikarios merges them into a new snapshot and publishes it (`REQ-052`). A component whose origin is a local repo or a merge always publishes its latest snapshot, so it does not accept these fields.
 
-A component whose origin is a mirror, a local repo or a merge can be pinned with `pinned_snapshot`, the name of a snapshot that it publishes regardless of its origin (`REQ-065`). The origin stays in the configuration, so that removing the pin makes the component follow it again. When the user forces a snapshot from the executable, Apothikarios writes it as `pinned_snapshot`.
+A component whose origin is a mirror, a local repo or a merge can be pinned with `pinned_snapshot`, the name of a snapshot that it publishes regardless of its origin (`REQ-066`). The origin stays in the configuration, so that removing the pin makes the component follow it again. When the user forces a snapshot from the executable, Apothikarios writes it as `pinned_snapshot`.
 
-A component with `promoted_from` cannot be pinned: it always follows the component it is promoted from (`REQ-066`). `check-config` reports a `pinned_snapshot` on it as an error, and the executable cannot force a snapshot on it either. To keep a known good state, the user adds a safepoint.
+A component with `promoted_from` cannot be pinned: it always follows the component it is promoted from (`REQ-067`). `check-config` reports a `pinned_snapshot` on it as an error, and the executable cannot force a snapshot on it either. To keep a known good state, the user adds a safepoint.
 
-A component can also act as a safepoint: a component pinned to the snapshot that another one publishes, which keeps a known good state while promotions go on. `inspect` shows the state of a publication ready to copy into the configuration for that purpose (`REQ-103`).
+A component can also act as a safepoint: a component pinned to the snapshot that another one publishes, which keeps a known good state while promotions go on. `inspect` shows the state of a publication ready to copy into the configuration for that purpose (`REQ-104`).
 
 ```yaml
 publications:
@@ -371,11 +371,11 @@ publications:
 
 ### Webhooks
 
-Webhooks are declared under `webhooks`. Since they are global (`REQ-079`), there is no field to choose which changes each one receives: every endpoint receives every change.
+Webhooks are declared under `webhooks`. Since they are global (`REQ-080`), there is no field to choose which changes each one receives: every endpoint receives every change.
 
 - `endpoints`: a map keyed by a name that the user chooses, used only in logs and messages. Each endpoint has a `url`, which is required, and an optional `comment` (`REQ-015`).
-- `retries`: how many times a failed delivery is retried before it is given up and logged (`REQ-081`). It is optional and defaults to `0`, so a failed delivery is only logged.
-- `notify_failed_executions`: whether a webhook is also sent when a scheduled execution fails (`REQ-080`). It is optional and defaults to `false`.
+- `retries`: how many times a failed delivery is retried before it is given up and logged (`REQ-082`). It is optional and defaults to `0`, so a failed delivery is only logged.
+- `notify_failed_executions`: whether a webhook is also sent when a scheduled execution fails (`REQ-081`). It is optional and defaults to `false`.
 
 The webhook payload, the HTTP method, the timeouts and the spacing between retries are not part of the schema: they belong to the decision on webhooks. Webhooks are not signed for now, and they never carry the API credentials (`REQ-007`).
 
@@ -395,16 +395,16 @@ webhooks:
 ## Alternatives considered
 
 - Resources as lists, each entry with a `name` field. Discarded in favour of maps keyed by name: a name is an identifier that must be unique, and a strict YAML decoder already rejects a duplicated map key (`REQ-010`). Lists are kept only where order matters, as in the sources of a merge.
-- Merge sources as a map, or as separate blocks per kind of source, such as `included_mirrors`. Discarded because a YAML map does not keep the order of its keys, and mirrors and local repos have to share a single order (`REQ-054`).
-- Mirror fields at a single level, as in the example of [0001](0001-configuration-file-format.md), with the fields that cannot change only marked in the documentation. Discarded in favour of grouping them in `original_repo`, so that both the user and the comparison with aptly (`REQ-032`, `REQ-047`) see at a glance which fields cannot change.
+- Merge sources as a map, or as separate blocks per kind of source, such as `included_mirrors`. Discarded because a YAML map does not keep the order of its keys, and mirrors and local repos have to share a single order (`REQ-055`).
+- Mirror fields at a single level, as in the example of [0001](0001-configuration-file-format.md), with the fields that cannot change only marked in the documentation. Discarded in favour of grouping them in `original_repo`, so that both the user and the comparison with aptly (`REQ-032`, `REQ-048`) see at a glance which fields cannot change.
 - Leaving `download_sources` and `verify_signatures` to the defaults of the aptly server when they are not set. Discarded because the same configuration would then give different mirrors on differently configured aptly servers.
 - Extraordinary merges nested inside the merge they replace. Discarded: an extraordinary merge is a new merge of its own.
 - An `extraordinary: true` field, with one `snapshot` per source. Discarded because an extraordinary merge is just a merge whose sources all fix their snapshots with `snapshots: "list"`, so the existing fields already express it.
-- `latest` as the default `merge_rule`. Discarded because the requirements make aptly's own rule, where the later source wins, the default (`REQ-054`). A `merge update` command, to regenerate a merge that does not regenerate on its own, was not added either, to stay within the requirements.
-- Promotion between publications, such as a PRE publication promoted into a PRO one, whether as two linked publications, as stages inside a publication or as an ordered list of stages, and later as a `promoted_from` field at the publication level. Discarded in favour of promotion between components of the same publication (`REQ-066`): aptly switches several components of one publication in a single operation, so the promoted component and its source never get out of step, while two publications need two separate operations. The cost is that the same files may be published twice (see [Considerations](#considerations)).
+- `latest` as the default `merge_rule`. Discarded because the requirements make aptly's own rule, where the later source wins, the default (`REQ-055`). A `merge update` command, to regenerate a merge that does not regenerate on its own, was not added either, to stay within the requirements.
+- Promotion between publications, such as a PRE publication promoted into a PRO one, whether as two linked publications, as stages inside a publication or as an ordered list of stages, and later as a `promoted_from` field at the publication level. Discarded in favour of promotion between components of the same publication (`REQ-067`): aptly switches several components of one publication in a single operation, so the promoted component and its source never get out of step, while two publications need two separate operations. The cost is that the same files may be published twice (see [Considerations](#considerations)).
 - A single block for every GPG key. Discarded because signing keys and verification keys are handled differently (`REQ-018` to `REQ-024`) and need different fields.
 - 16-character long key IDs. Discarded in favour of full fingerprints, because long IDs can collide.
-- A field on each webhook endpoint to choose which changes it receives. Discarded because webhooks are global and every endpoint receives every change (`REQ-079`).
+- A field on each webhook endpoint to choose which changes it receives. Discarded because webhooks are global and every endpoint receives every change (`REQ-080`).
 - The API socket written as a `unix://` URL in `url`, the way aptly itself takes it in `-listen`. Discarded in favour of a separate `socket` field, so that `url` only ever holds an `http://` or `https://` URL (`REQ-004`).
 
 ## Consequences
@@ -415,10 +415,10 @@ webhooks:
 - Negative: many fields come in exclusive pairs or sets, such as `url` and `socket`, `mirror` and `local_repo`, `signing_key` and `sign: false`, `snapshot_trigger` and `snapshot_schedule`, or `snapshots` with `last` and `list`. YAML alone cannot express that exclusivity. A schema for editors can express part of it, but `check-config` has to check every case anyway and report all the errors it finds (`REQ-012`, `REQ-013`).
 - Negative: when credentials are set, the file holds a password in plain text (`REQ-006`), so who can read the file matters.
 - Negative: promotion between components of the same publication may publish the same files twice (see [Considerations](#considerations)).
-- Conditions: the syntax of schedules, the names of generated snapshots, the webhook payload and the default paths are left to their own decisions. The schedules and snapshot names in the examples are provisional. How this schema is written as a machine-readable schema, so that an editor can reject what does not exist in it while the user writes the file, is also its own decision; Apothikarios checks the whole configuration itself in any case (`REQ-026`).
+- Conditions: the names of generated snapshots, the webhook payload and the default paths are left to their own decisions. The snapshot names in the examples are provisional. Schedules follow [0003](0003-schedule-syntax.md). How this schema is written as a machine-readable schema, so that an editor can reject what does not exist in it while the user writes the file, is also its own decision; Apothikarios checks the whole configuration itself in any case (`REQ-026`).
 
 ## Considerations
 
 - aptly stores the files of a publication by component (`pool/<component>/...` under the prefix). When `latest` and `main` publish the same packages, each file is published twice, once per component. On a local filesystem aptly can link the files, so the cost is small; on storage such as S3 they are real copies. Two separate publications under the same prefix with the same component names would share those files instead.
 - Since `packages_folder` is read recursively, a repo whose directory contains the directory of another repo also picks up that repo's packages. `check-config` does not report it, because it may be what the user wants; it is the user's responsibility. The example avoids it by giving each repo a directory of its own.
-- Scheduled actions only run when Apothikarios is executed, so `execution_schedule` bounds how punctual they are. With executions every hour on the hour, a snapshot scheduled for 8:10 is created at 9:00 (`REQ-088`).
+- Scheduled actions only run when Apothikarios is executed, so `execution_schedule` bounds how punctual they are. With executions every hour on the hour, a snapshot scheduled for 8:10 is created at 9:00 (`REQ-089`).

@@ -187,169 +187,171 @@ When a local repo is a source of a merge, the merge can choose which of its snap
 
 For each mirror, the configuration declares its archive URL, its distribution, its components, its architectures, and whether source packages are downloaded. Package filters, and the download of `udeb` packages, installer files and AppStream metadata, are out of scope for the first version.
 
-`REQ-044` Apothikarios MUST also let the user specify whether a new snapshot is generated after each update that brings new packages, or the schedule for the mirror's snapshots when there are new packages.
+`REQ-044` When the user creates a mirror from the executable, Apothikarios MUST ask whether to update it right away. Otherwise, as with a mirror created from the configuration, its first update happens at the first occurrence of its update schedule (see [Schedules](#schedules)).
 
-`REQ-045` A new snapshot MUST be generated only if its packages differ from those of the previous snapshot, or if there are no snapshots yet. A user MAY force a new snapshot at any time (see [Snapshots](#snapshots)).
+`REQ-045` Apothikarios MUST also let the user specify whether a new snapshot is generated after each update that brings new packages, or the schedule for the mirror's snapshots when there are new packages.
 
-`REQ-046` The signatures of a mirror are verified with the keys defined in [GPG verification keys](#gpg-verification-keys). A mirror MAY be configured not to verify signatures.
+`REQ-046` A new snapshot MUST be generated only if its packages differ from those of the previous snapshot, or if there are no snapshots yet. A user MAY force a new snapshot at any time (see [Snapshots](#snapshots)).
 
-`REQ-047` Mirrors cannot be modified. If the configuration of an existing mirror changes, Apothikarios MUST report it as an error (see [Resources that differ from the configuration](#resources-that-differ-from-the-configuration)).
+`REQ-047` The signatures of a mirror are verified with the keys defined in [GPG verification keys](#gpg-verification-keys). A mirror MAY be configured not to verify signatures.
+
+`REQ-048` Mirrors cannot be modified. If the configuration of an existing mirror changes, Apothikarios MUST report it as an error (see [Resources that differ from the configuration](#resources-that-differ-from-the-configuration)).
 
 #### Choosing which snapshots are used
 
 When aptly updates a mirror, it replaces the mirror's package list with the one of the original repository: packages removed upstream disappear from the mirror, and only older snapshots of the mirror still hold them.
 
-`REQ-048` Wherever a mirror is used, as the origin of a publication component or as a source of a merge, the configuration MUST let the user choose, at that point, which snapshots of the mirror are used: the latest one, which is the default, its N most recent snapshots, or an explicit list of snapshots. For simplicity, the same choice MUST be available for a local repo used as a source of a merge. As the origin of a publication component, a local repo always uses its latest snapshot: removing old packages from a local repo is always the explicit choice of the user.
+`REQ-049` Wherever a mirror is used, as the origin of a publication component or as a source of a merge, the configuration MUST let the user choose, at that point, which snapshots of the mirror are used: the latest one, which is the default, its N most recent snapshots, or an explicit list of snapshots. For simplicity, the same choice MUST be available for a local repo used as a source of a merge. As the origin of a publication component, a local repo always uses its latest snapshot: removing old packages from a local repo is always the explicit choice of the user.
 
-`REQ-049` When several snapshots of a mirror are used, Apothikarios MUST combine them from the oldest to the newest. With aptly's default rule, the newest package wins when two snapshots contain one with the same name and architecture, so the result is the current state of the mirror plus the packages that the original repository has removed. For a publication component, the user MAY configure aptly's `latest` or `no-remove` option instead of the default rule; inside a merge, the merge's own option applies to all its sources (see [Merges](#merges)).
+`REQ-050` When several snapshots of a mirror are used, Apothikarios MUST combine them from the oldest to the newest. With aptly's default rule, the newest package wins when two snapshots contain one with the same name and architecture, so the result is the current state of the mirror plus the packages that the original repository has removed. For a publication component, the user MAY configure aptly's `latest` or `no-remove` option instead of the default rule; inside a merge, the merge's own option applies to all its sources (see [Merges](#merges)).
 
-`REQ-050` With the N most recent snapshots, the set changes each time the mirror gets a new snapshot, and the merges and publications that use it are updated as usual. With an explicit list, the set is fixed and does not change when the mirror is updated; the user can list the existing snapshots beforehand (see [Inspecting resources](#inspecting-resources)). If the list names a snapshot that does not exist, Apothikarios MUST report it as an error.
+`REQ-051` With the N most recent snapshots, the set changes each time the mirror gets a new snapshot, and the merges and publications that use it are updated as usual. With an explicit list, the set is fixed and does not change when the mirror is updated; the user can list the existing snapshots beforehand (see [Inspecting resources](#inspecting-resources)). If the list names a snapshot that does not exist, Apothikarios MUST report it as an error.
 
-`REQ-051` When a publication component uses several snapshots of a mirror, Apothikarios MUST merge them into a new snapshot and publish that snapshot, since aptly publishes one snapshot per component. Once that snapshot is no longer published, it MUST be removed like any other unused snapshot.
+`REQ-052` When a publication component uses several snapshots of a mirror, Apothikarios MUST merge them into a new snapshot and publish that snapshot, since aptly publishes one snapshot per component. Once that snapshot is no longer published, it MUST be removed like any other unused snapshot.
 
-`REQ-052` The retention of a mirror or a local repo MUST keep at least as many snapshots as the largest N that uses it. A configuration where it keeps fewer is inconsistent (see [Configuration check](#configuration-check)).
+`REQ-053` The retention of a mirror or a local repo MUST keep at least as many snapshots as the largest N that uses it. A configuration where it keeps fewer is inconsistent (see [Configuration check](#configuration-check)).
 
 ### Merges
 
-`REQ-053` Apothikarios MUST allow the user to define merges, if required. A merge combines several local repos or mirrors, which are its sources, as the configuration declares them. The configuration does not name specific snapshots: each merge is built from the latest snapshot of each of its sources, unless a source uses several snapshots or a fixed list (see [Choosing which snapshots are used](#choosing-which-snapshots-are-used)). In that case, those snapshots take the source's place in the order of the sources.
+`REQ-054` Apothikarios MUST allow the user to define merges, if required. A merge combines several local repos or mirrors, which are its sources, as the configuration declares them. The configuration does not name specific snapshots: each merge is built from the latest snapshot of each of its sources, unless a source uses several snapshots or a fixed list (see [Choosing which snapshots are used](#choosing-which-snapshots-are-used)). In that case, those snapshots take the source's place in the order of the sources.
 
-`REQ-054` The sources of a merge are ordered. Apothikarios MUST merge them in the order that the configuration gives, the same way aptly does: aptly merges the sources from left to right, and when two of them contain a package with the same name and architecture, the package from the later source wins.
+`REQ-055` The sources of a merge are ordered. Apothikarios MUST merge them in the order that the configuration gives, the same way aptly does: aptly merges the sources from left to right, and when two of them contain a package with the same name and architecture, the package from the later source wins.
 
-`REQ-055` Apothikarios MUST let the user configure, for each merge, the two aptly options that change that rule: `latest`, which keeps the highest version of each package whatever its source, and `no-remove`, which keeps every version of the packages that clash. aptly does not allow using both in the same merge.
+`REQ-056` Apothikarios MUST let the user configure, for each merge, the two aptly options that change that rule: `latest`, which keeps the highest version of each package whatever its source, and `no-remove`, which keeps every version of the packages that clash. aptly does not allow using both in the same merge.
 
-`REQ-056` As with snapshots, Apothikarios MUST let the user specify whether a new merge is generated each time a new snapshot of one of its sources is created, whether that snapshot was created after an update or by a schedule. If the user configures it, Apothikarios MUST generate that new merge.
+`REQ-057` As with snapshots, Apothikarios MUST let the user specify whether a new merge is generated each time a new snapshot of one of its sources is created, whether that snapshot was created after an update or by a schedule. If the user configures it, Apothikarios MUST generate that new merge.
 
-`REQ-057` As with snapshots, the user MUST be able to configure a retention for each merge.
+`REQ-058` As with snapshots, the user MUST be able to configure a retention for each merge.
 
-`REQ-058` As an extraordinary operation, Apothikarios MUST allow the user to generate a merge from specific snapshots of its sources, for example to replace a merge that contains a faulty package. In that case, the user MUST specify a snapshot for every source of the merge. The user MUST be able to request an extraordinary merge both from the executable, as a one-off operation that does not change the configuration, and by declaring it in the configuration.
+`REQ-059` As an extraordinary operation, Apothikarios MUST allow the user to generate a merge from specific snapshots of its sources, for example to replace a merge that contains a faulty package. In that case, the user MUST specify a snapshot for every source of the merge. The user MUST be able to request an extraordinary merge both from the executable, as a one-off operation that does not change the configuration, and by declaring it in the configuration.
 
 ### Publications
 
-`REQ-059` Apothikarios MUST allow the user to define which publications are managed and their origin (mirror, local repo or merge).
+`REQ-060` Apothikarios MUST allow the user to define which publications are managed and their origin (mirror, local repo or merge).
 
-`REQ-060` Each publication MUST define its prefix and its distribution, which together identify it in aptly. The prefix can be the root.
+`REQ-061` Each publication MUST define its prefix and its distribution, which together identify it in aptly. The prefix can be the root.
 
-`REQ-061` A publication MAY have several aptly components, such as `main` and `contrib`. Each component has its own origin, and everything that this section says about the origin, pins and promotion applies to each component separately. For example, one component of a publication can be pinned while another one follows its origin.
+`REQ-062` A publication MAY have several aptly components, such as `main` and `contrib`. Each component has its own origin, and everything that this section says about the origin, pins and promotion applies to each component separately. For example, one component of a publication can be pinned while another one follows its origin.
 
-`REQ-062` Publications are signed by default: unless a publication is configured not to be signed, it MUST name one of the GPG keys defined in the configuration (see [GPG signing keys](#gpg-signing-keys)).
+`REQ-063` Publications are signed by default: unless a publication is configured not to be signed, it MUST name one of the GPG keys defined in the configuration (see [GPG signing keys](#gpg-signing-keys)).
 
-`REQ-063` Apothikarios MUST always publish snapshots, even when the origin is a local repo, which aptly could publish directly. Unless a component is pinned or promoted, or its origin is a mirror that uses several snapshots (see [Choosing which snapshots are used](#choosing-which-snapshots-are-used)), it publishes the latest snapshot of its origin.
+`REQ-064` Apothikarios MUST always publish snapshots, even when the origin is a local repo, which aptly could publish directly. Unless a component is pinned or promoted, or its origin is a mirror that uses several snapshots (see [Choosing which snapshots are used](#choosing-which-snapshots-are-used)), it publishes the latest snapshot of its origin.
 
-`REQ-064` Apothikarios MUST let the user choose, for each publication, whether it is updated each time its origin gets a new snapshot, or on a schedule, for example weekly. In the first case, updates chain: a mirror is updated, a new snapshot of it is created, that snapshot generates a new merge, and the new merge updates the publication of that merge. All the components of a publication share its update trigger: a different schedule needs a separate publication whose components have the same origins.
+`REQ-065` Apothikarios MUST let the user choose, for each publication, whether it is updated each time its origin gets a new snapshot, or on a schedule, for example weekly. In the first case, updates chain: a mirror is updated, a new snapshot of it is created, that snapshot generates a new merge, and the new merge updates the publication of that merge. All the components of a publication share its update trigger: a different schedule needs a separate publication whose components have the same origins.
 
-`REQ-065` Apothikarios MUST allow the user to pin a publication to a specific snapshot in the configuration. A pinned publication MUST always publish that snapshot: Apothikarios MUST NOT switch it to another one, even though new merges of its origin keep being generated as usual. When the user forces a specific snapshot on a publication from the executable, that change MUST stay in the configuration as a pin until the user removes it.
+`REQ-066` Apothikarios MUST allow the user to pin a publication to a specific snapshot in the configuration. A pinned publication MUST always publish that snapshot: Apothikarios MUST NOT switch it to another one, even though new merges of its origin keep being generated as usual. When the user forces a specific snapshot on a publication from the executable, that change MUST stay in the configuration as a pin until the user removes it.
 
-`REQ-066` Apothikarios MUST allow a component of a publication to be promoted from another component of the same publication. When a promoted component is updated, it takes the snapshot that the other component has published at that moment. If both are updated at the same time, the promoted one goes first, so that it takes what the other had before its own update; since they belong to the same publication, Apothikarios switches both in a single operation. Promotions MAY be chained inside a publication, as long as they do not loop. For example, a `main` component promoted from a `latest` component receives, each time `latest` changes, what `latest` had published until then, so it only ever publishes snapshots that have already been published, and could be tested, in `latest`. A promoted component cannot be pinned: it always follows the component it is promoted from, so pinning it is an inconsistency (see [Configuration check](#configuration-check)). Clients choose the stage they want through the component in their APT sources.
+`REQ-067` Apothikarios MUST allow a component of a publication to be promoted from another component of the same publication. When a promoted component is updated, it takes the snapshot that the other component has published at that moment. If both are updated at the same time, the promoted one goes first, so that it takes what the other had before its own update; since they belong to the same publication, Apothikarios switches both in a single operation. Promotions MAY be chained inside a publication, as long as they do not loop. For example, a `main` component promoted from a `latest` component receives, each time `latest` changes, what `latest` had published until then, so it only ever publishes snapshots that have already been published, and could be tested, in `latest`. A promoted component cannot be pinned: it always follows the component it is promoted from, so pinning it is an inconsistency (see [Configuration check](#configuration-check)). Clients choose the stage they want through the component in their APT sources.
 
 ## Snapshots
 
-`REQ-067` Apothikarios MUST allow creating snapshots of mirrors and repos at any time.
+`REQ-068` Apothikarios MUST allow creating snapshots of mirrors and repos at any time.
 
-`REQ-068` Snapshots are not resources themselves; the configuration file MUST define which resources have snapshots and their snapshot policy and retention.
+`REQ-069` Snapshots are not resources themselves; the configuration file MUST define which resources have snapshots and their snapshot policy and retention.
 
-`REQ-069` A snapshot with a configured schedule MUST be created only when it differs from the previous snapshot of the same resource, for example because there are new packages. Apothikarios MUST allow the user to force the creation of a snapshot even when there is no difference.
+`REQ-070` A snapshot with a configured schedule MUST be created only when it differs from the previous snapshot of the same resource, for example because there are new packages. Apothikarios MUST allow the user to force the creation of a snapshot even when there is no difference.
 
-`REQ-070` When the config allows a snapshot to be removed, it MUST be removed if it is not published. An info message regarding that situation MUST be logged.
+`REQ-071` When the config allows a snapshot to be removed, it MUST be removed if it is not published. An info message regarding that situation MUST be logged.
 
-`REQ-071` A snapshot MUST NOT be removed while a published merge depends on it.
+`REQ-072` A snapshot MUST NOT be removed while a published merge depends on it.
 
-`REQ-072` If aptly does not allow a snapshot to be removed, for example because other snapshots use it as a source, Apothikarios MUST NOT remove it, not even by forcing the removal.
+`REQ-073` If aptly does not allow a snapshot to be removed, for example because other snapshots use it as a source, Apothikarios MUST NOT remove it, not even by forcing the removal.
 
 ### Retention
 
 The retention of a resource says which of its snapshots are kept when a cleaning removes the older ones. It applies to mirrors, local repos and merges.
 
-`REQ-073` The configuration MUST let the user define the retention of each resource by number of snapshots, by age, or by both. With both, a snapshot is kept if it is among the most recent ones or if it is younger than the given age.
+`REQ-074` The configuration MUST let the user define the retention of each resource by number of snapshots, by age, or by both. With both, a snapshot is kept if it is among the most recent ones or if it is younger than the given age.
 
-`REQ-074` Snapshots MUST be ordered by their creation date, as aptly records it, and not by their name.
+`REQ-075` Snapshots MUST be ordered by their creation date, as aptly records it, and not by their name.
 
-`REQ-075` The snapshots that cannot be removed, because they are published, a published merge depends on them, or aptly does not allow it, MUST count within the number of snapshots that the retention keeps.
+`REQ-076` The snapshots that cannot be removed, because they are published, a published merge depends on them, or aptly does not allow it, MUST count within the number of snapshots that the retention keeps.
 
-`REQ-076` There is no default retention: a resource without a configured retention MUST keep all its snapshots.
+`REQ-077` There is no default retention: a resource without a configured retention MUST keep all its snapshots.
 
 ### Cleaning schedules
 
-`REQ-077` The configuration defines cleaning schedules, which say when the older and unused snapshots of each resource are removed (see [What the configuration file defines](#what-the-configuration-file-defines)). Snapshots created by hand count for the retention of their resource like any other, so a scheduled cleaning can remove them. Each time Apothikarios cleans any resource defined in the configuration, it MUST then run an aptly database cleanup, which removes the packages that nothing references any more and frees their disk space.
+`REQ-078` The configuration defines cleaning schedules, which say when the older and unused snapshots of each resource are removed (see [What the configuration file defines](#what-the-configuration-file-defines)). Snapshots created by hand count for the retention of their resource like any other, so a scheduled cleaning can remove them. Each time Apothikarios cleans any resource defined in the configuration, it MUST then run an aptly database cleanup, which removes the packages that nothing references any more and frees their disk space.
 
-`REQ-078` A cleaning schedule is optional. If a resource has none, every execution of `maintain-state` MUST clean it whenever its retention says that some of its snapshots can be removed.
+`REQ-079` A cleaning schedule is optional. If a resource has none, every execution of `maintain-state` MUST clean it whenever its retention says that some of its snapshots can be removed.
 
 ## Webhooks
 
-`REQ-079` Apothikarios MUST allow the user to configure webhooks in the configuration file. Webhooks are global: Apothikarios MUST send every webhook for each change it makes, such as a mirror update, a new snapshot, a new merge or a new publication, with all the information that it has about that change. The receiver decides what to do with that information.
+`REQ-080` Apothikarios MUST allow the user to configure webhooks in the configuration file. Webhooks are global: Apothikarios MUST send every webhook for each change it makes, such as a mirror update, a new snapshot, a new merge or a new publication, with all the information that it has about that change. The receiver decides what to do with that information.
 
 The information available depends on what the configuration makes Apothikarios do. For example, if a mirror is updated and its configuration does not ask for a snapshot after each update, the webhook can only say that the mirror has been updated. If a snapshot is generated, the webhook can also say which packages differ from the previous snapshot.
 
-`REQ-080` If the user configures it, Apothikarios MUST also send a webhook when a scheduled execution fails.
+`REQ-081` If the user configures it, Apothikarios MUST also send a webhook when a scheduled execution fails.
 
-`REQ-081` If a webhook cannot be delivered, Apothikarios MUST retry it as many times as the configuration says. If every attempt fails, Apothikarios MUST log the failure, and nothing else is done about it.
+`REQ-082` If a webhook cannot be delivered, Apothikarios MUST retry it as many times as the configuration says. If every attempt fails, Apothikarios MUST log the failure, and nothing else is done about it.
 
 Signing webhooks is out of scope for now.
 
 ## How Apothikarios is executed
 
-`REQ-082` Apothikarios is run through the `apothikarios` executable. The executable MUST allow the user to perform every operation listed in this section.
+`REQ-083` Apothikarios is run through the `apothikarios` executable. The executable MUST allow the user to perform every operation listed in this section.
 
 ### Defining and modifying resources
 
-`REQ-083` The executable MUST allow the user to define the same resources and settings that the configuration file allows, such as mirrors, snapshot schedules and publications, and to modify merges and publications. Mirrors and local repos cannot be modified (see [Mirrors](#mirrors) and [Local repos](#local-repos)). When the user defines or modifies a resource this way, Apothikarios MUST apply the change both to the configuration file and to aptly.
+`REQ-084` The executable MUST allow the user to define the same resources and settings that the configuration file allows, such as mirrors, snapshot schedules and publications, and to modify merges and publications. Mirrors and local repos cannot be modified (see [Mirrors](#mirrors) and [Local repos](#local-repos)). When the user defines or modifies a resource this way, Apothikarios MUST apply the change both to the configuration file and to aptly.
 
 ### Maintaining aptly's state
 
-`REQ-084` The `maintain-state` command MUST bring aptly to the state that the configuration defines: it creates everything that, according to the configuration, should exist, and runs every scheduled action that is due (see [Schedules](#schedules)).
+`REQ-085` The `maintain-state` command MUST bring aptly to the state that the configuration defines: it creates everything that, according to the configuration, should exist, and runs every scheduled action that is due (see [Schedules](#schedules)).
 
-`REQ-085` `maintain-state` is meant to run frequently. On each execution, it MUST check both the configuration and the current state of aptly to find out whether something new has to be created. For example, a mirror has been updated and has new packages, and the configuration of that mirror says that snapshots are created every 12 hours: if a snapshot is due, `maintain-state` creates it.
+`REQ-086` `maintain-state` is meant to run frequently. On each execution, it MUST check both the configuration and the current state of aptly to find out whether something new has to be created. For example, a mirror has been updated and has new packages, and the configuration of that mirror says that snapshots are created every 12 hours: if a snapshot is due, `maintain-state` creates it.
 
-`REQ-086` Every scheduled execution MUST run `maintain-state`.
+`REQ-087` Every scheduled execution MUST run `maintain-state`.
 
 ### Schedules
 
-`REQ-087` According to the configuration, Apothikarios MUST be executed regularly, as defined by its schedule. During that execution, Apothikarios MUST check the current snapshots and publications in order to find out whether there are new snapshots that must be created according to the snapshot policy of each resource, whether there are publications to be updated or changed, etc.
+`REQ-088` According to the configuration, Apothikarios MUST be executed regularly, as defined by its schedule. During that execution, Apothikarios MUST check the current snapshots and publications in order to find out whether there are new snapshots that must be created according to the snapshot policy of each resource, whether there are publications to be updated or changed, etc.
 
-`REQ-088` Each execution MUST run every scheduled action that has become due since its last successful execution recorded in the [State file](#state-file). For example, if mirrors are updated at 12:00, their last successful update was at 11:00 and it is now 12:30, the execution runs those updates. Since only the last successful execution of each action is known, an action that became due several times since then runs only once: if a mirror should have been updated seven times since its last successful update, it is updated once.
+`REQ-089` Each execution MUST run every scheduled action that has become due since its last successful execution recorded in the [State file](#state-file). For example, if mirrors are updated at 12:00, their last successful update was at 11:00 and it is now 12:30, the execution runs those updates. Since only the last successful execution of each action is known, an action that became due several times since then runs only once: if a mirror should have been updated seven times since its last successful update, it is updated once. A scheduled action with no successful execution recorded yet, such as one of a newly created mirror, does not run until the first occurrence of its schedule.
 
 ### Periodic execution
 
-`REQ-089` Apothikarios MAY be run by a non-administrator user, from a systemd user timer (`systemd --user`).
+`REQ-090` Apothikarios MAY be run by a non-administrator user, from a systemd user timer (`systemd --user`).
 
-`REQ-090` The configuration MAY define how often Apothikarios is executed (see [What the configuration file defines](#what-the-configuration-file-defines)). Apothikarios MUST let the user choose between showing the timer configuration only, so that the user sets it up, and configuring the timer itself in the user's space.
+`REQ-091` The configuration MAY define how often Apothikarios is executed (see [What the configuration file defines](#what-the-configuration-file-defines)). Apothikarios MUST let the user choose between showing the timer configuration only, so that the user sets it up, and configuring the timer itself in the user's space.
 
-`REQ-091` If there is a timer that Apothikarios can configure and the configured frequency changes, for example from every hour to every two hours, the next execution MUST update that timer.
+`REQ-092` If there is a timer that Apothikarios can configure and the configured frequency changes, for example from every hour to every two hours, the next execution MUST update that timer.
 
-`REQ-092` The systemd timer is an option, not an obligation: a user MAY run Apothikarios from a container, such as Docker, or from cron instead.
+`REQ-093` The systemd timer is an option, not an obligation: a user MAY run Apothikarios from a container, such as Docker, or from cron instead.
 
 The systemd configuration avoids overlapping executions: systemd does not start a new execution while the previous one is still running. Whatever an execution misses is done by the next one that the timer starts (see [Schedules](#schedules)).
 
 ### Concurrent executions
 
-`REQ-093` Apothikarios MUST check whether another execution of it is running. If one is, the operations that change aptly MUST NOT be carried out: Apothikarios rejects them and does not wait for the other execution to finish.
+`REQ-094` Apothikarios MUST check whether another execution of it is running. If one is, the operations that change aptly MUST NOT be carried out: Apothikarios rejects them and does not wait for the other execution to finish.
 
-`REQ-094` To know whether another execution is running, Apothikarios MUST create a lock in the directory of the [State file](#state-file) while it runs. Since the lock does not depend on how Apothikarios is launched, it also protects executions started from cron, from a container or by hand.
+`REQ-095` To know whether another execution is running, Apothikarios MUST create a lock in the directory of the [State file](#state-file) while it runs. Since the lock does not depend on how Apothikarios is launched, it also protects executions started from cron, from a container or by hand.
 
-`REQ-095` Apothikarios MUST remove the lock when it finishes, also when it fails. Only a fatal error that stops it before it can finish leaves the lock behind.
+`REQ-096` Apothikarios MUST remove the lock when it finishes, also when it fails. Only a fatal error that stops it before it can finish leaves the lock behind.
 
-`REQ-096` A lock left behind that way MUST be removed by hand. `check-state` MUST warn when it finds a lock that no running execution holds.
+`REQ-097` A lock left behind that way MUST be removed by hand. `check-state` MUST warn when it finds a lock that no running execution holds.
 
-`REQ-097` A scheduled execution rejected because of the lock is not a failure: Apothikarios MUST log it as a warning, and the next execution does whatever was pending (see [Schedules](#schedules)).
+`REQ-098` A scheduled execution rejected because of the lock is not a failure: Apothikarios MUST log it as a warning, and the next execution does whatever was pending (see [Schedules](#schedules)).
 
-`REQ-098` When a command that can create, modify or update a resource, or the resources associated with it, is executed manually and no other execution is running, it MUST mask the systemd timer while it runs, so that a scheduled execution does not interfere with it. This covers, for example, creating a new local repo, updating a mirror, creating a snapshot by hand, or running `maintain-state` by hand.
+`REQ-099` When a command that can create, modify or update a resource, or the resources associated with it, is executed manually and no other execution is running, it MUST mask the systemd timer while it runs, so that a scheduled execution does not interfere with it. This covers, for example, creating a new local repo, updating a mirror, creating a snapshot by hand, or running `maintain-state` by hand.
 
 ### Failures
 
-`REQ-099` An execution MUST do everything it can. If a step fails, for example a merge after its snapshot has been created, Apothikarios MUST stop only the work on that resource, leave it in aptly as it is at that moment, and go on with every other resource. For example, if aptly rejects a package from the directory of a local repo, that local repo is not updated, but the other resources are. Whatever depends on a failed resource MUST NOT be updated in that execution either: a merge with a failed source is not generated, and neither are the publications that come from it. Every error MUST be logged and, if configured, sent as a webhook (see [Webhooks](#webhooks)).
+`REQ-100` An execution MUST do everything it can. If a step fails, for example a merge after its snapshot has been created, Apothikarios MUST stop only the work on that resource, leave it in aptly as it is at that moment, and go on with every other resource. For example, if aptly rejects a package from the directory of a local repo, that local repo is not updated, but the other resources are. Whatever depends on a failed resource MUST NOT be updated in that execution either: a merge with a failed source is not generated, and neither are the publications that come from it. Every error MUST be logged and, if configured, sent as a webhook (see [Webhooks](#webhooks)).
 
-`REQ-100` Apothikarios MUST tell apart aptly refusing or failing an operation from aptly not being available. When aptly answers, but refuses an operation or an asynchronous task ends in `FAILED`, that is a failed step like any other, and Apothikarios goes on with the next one. When aptly cannot be relied on, because it does not respond at any point of the execution, Apothikarios MUST abort the whole execution.
+`REQ-101` Apothikarios MUST tell apart aptly refusing or failing an operation from aptly not being available. When aptly answers, but refuses an operation or an asynchronous task ends in `FAILED`, that is a failed step like any other, and Apothikarios goes on with the next one. When aptly cannot be relied on, because it does not respond at any point of the execution, Apothikarios MUST abort the whole execution.
 
-`REQ-101` A scheduled action that fails MUST NOT update its last successful execution in the [State file](#state-file), so that the next execution tries it again. The actions that succeed in the same execution are recorded as usual.
+`REQ-102` A scheduled action that fails MUST NOT update its last successful execution in the [State file](#state-file), so that the next execution tries it again. The actions that succeed in the same execution are recorded as usual.
 
 ### Inspecting resources
 
-`REQ-102` The executable MUST let the user list resources and inspect each one, for example with an `inspect` command that shows information such as the snapshots of a mirror or what a publication publishes. That information MUST be read from aptly, not from the state file.
+`REQ-103` The executable MUST let the user list resources and inspect each one, for example with an `inspect` command that shows information such as the snapshots of a mirror or what a publication publishes. That information MUST be read from aptly, not from the state file.
 
-`REQ-103` When inspecting a publication, including its promoted components, Apothikarios MUST be able to show its current state as a fragment of the configuration, with each component pinned to the snapshot that it publishes. The configuration does not store that state: the user copies it into the configuration when needed. For example, if something goes wrong in a `latest` component and is not going to be fixed soon, the user can copy the current state of `main` into a component of its own, such as `safepoint`, pinned to that snapshot, without stopping the promotions.
+`REQ-104` When inspecting a publication, including its promoted components, Apothikarios MUST be able to show its current state as a fragment of the configuration, with each component pinned to the snapshot that it publishes. The configuration does not store that state: the user copies it into the configuration when needed. For example, if something goes wrong in a `latest` component and is not going to be fixed soon, the user can copy the current state of `main` into a component of its own, such as `safepoint`, pinned to that snapshot, without stopping the promotions.
 
 ### Dry runs
 
-`REQ-104` Apothikarios MUST allow dry runs: an execution that reports what it would do, without changing aptly or the configuration.
+`REQ-105` Apothikarios MUST allow dry runs: an execution that reports what it would do, without changing aptly or the configuration.
 
 ### Commands
 
@@ -369,8 +371,8 @@ Each command is followed, in parentheses, by links to the sections of this docum
 
 ## Install process
 
-`REQ-105` Apothikarios MUST be installed as an executable following the Filesystem Hierarchy Standard (FHS). The Apothikarios executable MUST allow the user to create the configuration file.
+`REQ-106` Apothikarios MUST be installed as an executable following the Filesystem Hierarchy Standard (FHS). The Apothikarios executable MUST allow the user to create the configuration file.
 
 ---
 
-_Documents in this directory are written by the developer, and proofread and reorganized into sections by an AI agent (Claude), who also added the requirement identifiers and the two paragraphs on keywords and identifiers in the introduction. The last paragraph of the introduction, the "What a resource is", "Promotion", "How Apothikarios is executed" and "Merges" sections, every paragraph of "Publications" but the first, the first paragraph of "Local repos", every paragraph of "Manage packages in local repos" but the one about substitution, the second and the last two paragraphs of "Mirrors", the paragraphs about single server and minimum version in "API usage", the last paragraph of "Configuration check" and of "Schedules", the sentence about logs and telemetry in "Configuration file", the paragraphs about scheduled snapshots and snapshot removal in "Snapshots", and the "Connection security", "Resources that differ from the configuration", "State file", "GPG signing keys", "GPG verification keys", "Retention", "Cleaning schedules", "Choosing which snapshots are used", "Webhooks", "Failures", "Concurrent executions", "Inspecting resources" and "Dry runs" sections, were written down by an AI agent (Claude) from the developer's answers._
+_Documents in this directory are written by the developer, and proofread and reorganized into sections by an AI agent (Claude), who also added the requirement identifiers and the two paragraphs on keywords and identifiers in the introduction. The last paragraph of the introduction, the "What a resource is", "Promotion", "How Apothikarios is executed" and "Merges" sections, every paragraph of "Publications" but the first, the first paragraph of "Local repos", every paragraph of "Manage packages in local repos" but the one about substitution, the second, the third and the last two paragraphs of "Mirrors", the paragraphs about single server and minimum version in "API usage", the last paragraph of "Configuration check" and of "Schedules", the sentence about logs and telemetry in "Configuration file", the paragraphs about scheduled snapshots and snapshot removal in "Snapshots", and the "Connection security", "Resources that differ from the configuration", "State file", "GPG signing keys", "GPG verification keys", "Retention", "Cleaning schedules", "Choosing which snapshots are used", "Webhooks", "Failures", "Concurrent executions", "Inspecting resources" and "Dry runs" sections, were written down by an AI agent (Claude) from the developer's answers._
