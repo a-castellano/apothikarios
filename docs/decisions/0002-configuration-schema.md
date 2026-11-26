@@ -9,7 +9,7 @@ This decision defines how the Apothikarios configuration file is written: which 
 
 Several requirements constrain that schema:
 
-- A single file holds the whole configuration (`REQ-009`): the aptly API location and the state file, which are required (`REQ-016`), and the credentials, GPG keys, resources, schedules, retention, timer frequency and webhooks, which are optional (`REQ-017`).
+- A single file holds the whole configuration (`REQ-009`): the aptly API location, which is required (`REQ-016`), and the state file location, credentials, GPG keys, resources, schedules, retention, timer frequency and webhooks, which are optional (`REQ-017`).
 - Resources refer to each other: a merge names its sources, a publication names its origins and its signing key. A reference to something that the configuration does not declare is an inconsistency (`REQ-027`), and duplicated content is an error (`REQ-010`).
 - The sources of a merge are ordered, and their order decides which package wins (`REQ-054`).
 - Unknown keys are errors (`REQ-011`), so every key needs a defined meaning.
@@ -21,24 +21,17 @@ Several requirements constrain that schema:
 ### General rules
 
 - Every key that the schema defines, such as `signing_keys` or `passphrase_file`, is written in `snake_case`. The names that the user chooses for their own entries, such as `debian-archive`, are not bound by this rule.
+- Logs and telemetry are not part of this schema: they are configured through environment variables (`REQ-009`), such as `SLOG_LEVEL` or `OTEL_EXPORTER_OTLP_ENDPOINT`.
 - The names used as map keys, such as the name of a GPG key or of a mirror, are identifiers. Other parts of the configuration refer to them by that name, and a reference to a name that does not exist is an error that `check-config` reports.
 
-### API and global settings
+### API
 
-> PENDING: proposal written by an AI agent (Claude), awaiting the developer's approval.
-
-The settings that do not belong to any resource are top-level keys.
-
-`api` says how Apothikarios reaches aptly. It is required (`REQ-016`) and has these fields:
+`api` says how Apothikarios reaches aptly. It is a top-level key, it is required (`REQ-016`), and it has these fields:
 
 - `url` or `socket`: where the aptly API is served. Exactly one of them is required; `check-config` reports as errors an `api` with both and one with neither.
   - `url` is the base URL of the aptly server, with `http://` or `https://` (`REQ-004`). It may include a path, for when aptly is behind a reverse proxy under one; Apothikarios adds the API paths, such as `/api/version`, to it. There is no field to disable certificate verification or to add a CA: Apothikarios only trusts the CAs that the system trusts (`REQ-005`).
   - `socket` is the path of the Unix socket on which aptly serves its API (`aptly api serve -listen=unix://...`).
 - `credentials`: the `username` and `password` for basic authentication (`REQ-006`). It is optional (`REQ-017`), but when it is present both fields are required. Apothikarios never shows them (`REQ-007`).
-
-`state_file` is the path of the state file (`REQ-035`). It is required (`REQ-016`). The lock goes in the same directory (`REQ-094`). The value that `init` writes by default belongs to the decision on locations.
-
-`execution_schedule` is how often Apothikarios is executed, which the `timer` command turns into a systemd user timer (`REQ-090`, `REQ-091`). It is optional. Its format is the one decided for schedules, and what `timer` does without it belongs to the decision on systemd integration.
 
 ```yaml
 api:
@@ -47,9 +40,21 @@ api:
   credentials: # Optional
     username: "apothikarios"
     password: "a-long-random-password"
+```
 
-state_file: "/home/apothikarios/.local/state/apothikarios/state"
+### State file
 
+`state_file` is a top-level key with the path of the state file. It is optional: without it, Apothikarios keeps the state file in the standard location for the user that runs it (`REQ-035`), under `/var/lib/apothikarios/` for root and under `$XDG_STATE_HOME/apothikarios/`, which is `~/.local/state/apothikarios/` by default, for any other user. The name of the file inside that directory belongs to the decision on the state file format. The lock goes in the same directory as the state file (`REQ-094`).
+
+```yaml
+state_file: "/srv/apothikarios/state" # Optional
+```
+
+### Execution schedule
+
+`execution_schedule` is a top-level key that says how often Apothikarios is executed, which the `timer` command turns into a systemd user timer (`REQ-090`, `REQ-091`). It is optional. Its format is the one decided for schedules, and what `timer` does without it belongs to the decision on systemd integration.
+
+```yaml
 execution_schedule: # Optional
   weekday: "*"
   hour: "*"
@@ -323,7 +328,9 @@ Each component gives its origin with exactly one of these fields:
 
 A component whose origin is a mirror can also choose which of its snapshots it publishes, with `snapshots`, `last` and `list`, exactly as a merge source does, and how they are combined, with `merge_rule` (`REQ-048`, `REQ-049`). When it uses more than one snapshot, Apothikarios merges them into a new snapshot and publishes it (`REQ-051`). A component whose origin is a local repo or a merge always publishes its latest snapshot, so it does not accept these fields.
 
-Any component can be pinned with `pinned_snapshot`, the name of a snapshot that it publishes regardless of its origin (`REQ-065`). The origin stays in the configuration, so that removing the pin makes the component follow it again. When the user forces a snapshot from the executable, Apothikarios writes it as `pinned_snapshot`.
+A component whose origin is a mirror, a local repo or a merge can be pinned with `pinned_snapshot`, the name of a snapshot that it publishes regardless of its origin (`REQ-065`). The origin stays in the configuration, so that removing the pin makes the component follow it again. When the user forces a snapshot from the executable, Apothikarios writes it as `pinned_snapshot`.
+
+A component with `promoted_from` cannot be pinned: it always follows the component it is promoted from (`REQ-066`). `check-config` reports a `pinned_snapshot` on it as an error, and the executable cannot force a snapshot on it either. To keep a known good state, the user adds a safepoint.
 
 A component can also act as a safepoint: a component pinned to the snapshot that another one publishes, which keeps a known good state while promotions go on. `inspect` shows the state of a publication ready to copy into the configuration for that purpose (`REQ-103`).
 
@@ -398,7 +405,7 @@ webhooks:
 - A single block for every GPG key. Discarded because signing keys and verification keys are handled differently (`REQ-018` to `REQ-024`) and need different fields.
 - 16-character long key IDs. Discarded in favour of full fingerprints, because long IDs can collide.
 - A field on each webhook endpoint to choose which changes it receives. Discarded because webhooks are global and every endpoint receives every change (`REQ-079`).
-- The API socket written as a `unix://` URL in `url`, the way aptly itself takes it in `-listen`. Discarded in favour of a separate `socket` field, so that `url` only ever holds an `http://` or `https://` URL (`REQ-004`). (Part of the pending proposal for [API and global settings](#api-and-global-settings).)
+- The API socket written as a `unix://` URL in `url`, the way aptly itself takes it in `-listen`. Discarded in favour of a separate `socket` field, so that `url` only ever holds an `http://` or `https://` URL (`REQ-004`).
 
 ## Consequences
 
@@ -413,5 +420,5 @@ webhooks:
 ## Considerations
 
 - aptly stores the files of a publication by component (`pool/<component>/...` under the prefix). When `latest` and `main` publish the same packages, each file is published twice, once per component. On a local filesystem aptly can link the files, so the cost is small; on storage such as S3 they are real copies. Two separate publications under the same prefix with the same component names would share those files instead.
-- Since `packages_folder` is read recursively, a repo whose directory contains the directory of another repo also picks up that repo's packages. The example avoids it by giving each repo a directory of its own.
+- Since `packages_folder` is read recursively, a repo whose directory contains the directory of another repo also picks up that repo's packages. `check-config` does not report it, because it may be what the user wants; it is the user's responsibility. The example avoids it by giving each repo a directory of its own.
 - Scheduled actions only run when Apothikarios is executed, so `execution_schedule` bounds how punctual they are. With executions every hour on the hour, a snapshot scheduled for 8:10 is created at 9:00 (`REQ-088`).

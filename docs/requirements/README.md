@@ -50,7 +50,7 @@ Interacting with the API allows apothikarios to run remotely, and to be executed
 
 ### Configuration file
 
-`REQ-009` Apothikarios configuration MUST be stored in a single file.
+`REQ-009` Apothikarios configuration MUST be stored in a single file. Logs and telemetry are not part of that configuration: they are configured through environment variables.
 
 `REQ-010` Any duplication of content or conflict MUST be marked as an error and MUST NOT allow Apothikarios to start.
 
@@ -66,14 +66,12 @@ Interacting with the API allows apothikarios to run remotely, and to be executed
 
 ### What the configuration file defines
 
-`REQ-016` The configuration file MUST contain information about:
-
-- the URL or socket path of the aptly API
-- the location of the state file
+`REQ-016` The configuration file MUST contain the URL or socket path of the aptly API.
 
 `REQ-017` The configuration file MAY contain information about:
 
 - the auth credentials of the API, if required
+- the location of the state file, if it is not the default one
 - what local repos are declared, the directory linked to each one, and whether it always synchronizes one to one
 - what mirrors are managed, and for each one whether its signatures are verified
 - the schedules that define how often mirrors are updated, if those schedules are defined
@@ -155,7 +153,7 @@ Changing the snapshot that a publication publishes is not a discrepancy, whether
 
 `REQ-034` Apothikarios MUST keep a state file. For each resource, the state file records the last successful execution of each of its scheduled actions, such as a mirror update, a snapshot, a cleaning or a publication update, so that an execution knows which scheduled actions have become due since then. It also records the last execution of Apothikarios as a whole, only as information.
 
-`REQ-035` The configuration MUST define where the state file is. When a resource is removed from the configuration, its entries in the state file MUST be removed too.
+`REQ-035` The configuration MAY define where the state file is. If it does not, Apothikarios MUST keep it in the standard location for the user that runs it: under `/var/lib/apothikarios/` for root, and under `$XDG_STATE_HOME/apothikarios/`, which is `~/.local/state/apothikarios/` by default, for any other user, as the XDG Base Directory Specification says. When a resource is removed from the configuration, its entries in the state file MUST be removed too.
 
 Apart from that, Apothikarios won't track how many snapshots have been created or should exist: that is read from aptly.
 
@@ -241,7 +239,7 @@ When aptly updates a mirror, it replaces the mirror's package list with the one 
 
 `REQ-065` Apothikarios MUST allow the user to pin a publication to a specific snapshot in the configuration. A pinned publication MUST always publish that snapshot: Apothikarios MUST NOT switch it to another one, even though new merges of its origin keep being generated as usual. When the user forces a specific snapshot on a publication from the executable, that change MUST stay in the configuration as a pin until the user removes it.
 
-`REQ-066` Apothikarios MUST allow a component of a publication to be promoted from another component of the same publication. When a promoted component is updated, it takes the snapshot that the other component has published at that moment. If both are updated at the same time, the promoted one goes first, so that it takes what the other had before its own update; since they belong to the same publication, Apothikarios switches both in a single operation. Promotions MAY be chained inside a publication, as long as they do not loop. For example, a `main` component promoted from a `latest` component receives, each time `latest` changes, what `latest` had published until then, so it only ever publishes snapshots that have already been published, and could be tested, in `latest`. Clients choose the stage they want through the component in their APT sources.
+`REQ-066` Apothikarios MUST allow a component of a publication to be promoted from another component of the same publication. When a promoted component is updated, it takes the snapshot that the other component has published at that moment. If both are updated at the same time, the promoted one goes first, so that it takes what the other had before its own update; since they belong to the same publication, Apothikarios switches both in a single operation. Promotions MAY be chained inside a publication, as long as they do not loop. For example, a `main` component promoted from a `latest` component receives, each time `latest` changes, what `latest` had published until then, so it only ever publishes snapshots that have already been published, and could be tested, in `latest`. A promoted component cannot be pinned: it always follows the component it is promoted from, so pinning it is an inconsistency (see [Configuration check](#configuration-check)). Clients choose the stage they want through the component in their APT sources.
 
 ## Snapshots
 
@@ -375,4 +373,4 @@ Each command is followed, in parentheses, by links to the sections of this docum
 
 ---
 
-_Documents in this directory are written by the developer, and proofread and reorganized into sections by an AI agent (Claude), who also added the requirement identifiers and the two paragraphs on keywords and identifiers in the introduction. The last paragraph of the introduction, the "What a resource is", "Promotion", "How Apothikarios is executed" and "Merges" sections, every paragraph of "Publications" but the first, the first paragraph of "Local repos", every paragraph of "Manage packages in local repos" but the one about substitution, the second and the last two paragraphs of "Mirrors", the paragraphs about single server and minimum version in "API usage", the last paragraph of "Configuration check" and of "Schedules", the paragraphs about scheduled snapshots and snapshot removal in "Snapshots", and the "Connection security", "Resources that differ from the configuration", "State file", "GPG signing keys", "GPG verification keys", "Retention", "Cleaning schedules", "Choosing which snapshots are used", "Webhooks", "Failures", "Concurrent executions", "Inspecting resources" and "Dry runs" sections, were written down by an AI agent (Claude) from the developer's answers._
+_Documents in this directory are written by the developer, and proofread and reorganized into sections by an AI agent (Claude), who also added the requirement identifiers and the two paragraphs on keywords and identifiers in the introduction. The last paragraph of the introduction, the "What a resource is", "Promotion", "How Apothikarios is executed" and "Merges" sections, every paragraph of "Publications" but the first, the first paragraph of "Local repos", every paragraph of "Manage packages in local repos" but the one about substitution, the second and the last two paragraphs of "Mirrors", the paragraphs about single server and minimum version in "API usage", the last paragraph of "Configuration check" and of "Schedules", the sentence about logs and telemetry in "Configuration file", the paragraphs about scheduled snapshots and snapshot removal in "Snapshots", and the "Connection security", "Resources that differ from the configuration", "State file", "GPG signing keys", "GPG verification keys", "Retention", "Cleaning schedules", "Choosing which snapshots are used", "Webhooks", "Failures", "Concurrent executions", "Inspecting resources" and "Dry runs" sections, were written down by an AI agent (Claude) from the developer's answers._
