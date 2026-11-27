@@ -93,7 +93,7 @@ execution_schedule:
 - Positive: Apothikarios evaluates schedules by itself, in the same way whether it runs from systemd, cron or a container.
 - Positive: the three fields correspond to a five-field cron expression with any day of the month and any month (`minute hour * * weekday`), so the syntax of each field is the well-known one.
 - Negative: inside each field there is still the small language of cron. A machine-readable schema can only check its shape, and `check-config` has to parse it.
-- Conditions: the decision on systemd integration turns `execution_schedule` into a timer, and the decision on validating the configuration with a schema expresses these three fields.
+- Conditions: the decision on systemd integration turns `execution_schedule` into a timer, and the decision on validating the configuration with a schema ([0004](0004-configuration-validation-with-json-schema.md)) expresses these three fields.
 
 ## Considerations
 

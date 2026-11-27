@@ -56,6 +56,8 @@ Interacting with the API allows apothikarios to run remotely, and to be executed
 
 `REQ-011` Apothikarios MUST mark as an error any unrecognized configuration parameter. Those errors MUST NOT allow Apothikarios to start.
 
+`REQ-107` Apothikarios MUST use a JSON Schema to validate the configuration syntax. The schema URL MUST be provided in order to make it easier for users to write configuration files. As the file is checked using the schema, semantic checks become easier to perform and maintain.
+
 `REQ-012` All errors MUST be reported as legible text regarding where and what the configuration problem is.
 
 `REQ-013` Apothikarios SHALL NOT stop at the first reported error; it MUST report all the errors found.
