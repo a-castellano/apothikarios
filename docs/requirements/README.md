@@ -329,9 +329,9 @@ The systemd configuration avoids overlapping executions: systemd does not start 
 
 `REQ-095` To know whether another execution is running, Apothikarios MUST create a lock in the directory of the [State file](#state-file) while it runs. Since the lock does not depend on how Apothikarios is launched, it also protects executions started from cron, from a container or by hand.
 
-`REQ-096` Apothikarios MUST remove the lock when it finishes, also when it fails. Only a fatal error that stops it before it can finish leaves the lock behind.
+`REQ-096` Apothikarios MUST release the lock when it finishes, also when it fails. The lock MUST be released by the operating system if Apothikarios stops without releasing it, so that no lock is ever left behind.
 
-`REQ-097` A lock left behind that way MUST be removed by hand. `check-state` MUST warn when it finds a lock that no running execution holds.
+`REQ-097` `check-state` MUST report whether the lock is held and, if it is, which execution holds it.
 
 `REQ-098` A scheduled execution rejected because of the lock is not a failure: Apothikarios MUST log it as a warning, and the next execution does whatever was pending (see [Schedules](#schedules)).
 
@@ -361,7 +361,7 @@ Each command is followed, in parentheses, by links to the sections of this docum
 
 - `init`: creates the configuration file ([Install process](#install-process)).
 - `check-config`: checks the configuration and reports every issue found; every other command runs it first ([Configuration check](#configuration-check)).
-- `check-state`: checks the communication with aptly and compares aptly with the configuration, reporting the resources that differ from it or are missing from it and the listed mirror snapshots that do not exist, warns about verification keys in aptly that are missing from the configuration, and warns about a lock left behind ([Configuration check](#configuration-check), [Resources that differ from the configuration](#resources-that-differ-from-the-configuration), [Resources missing from the configuration](#resources-missing-from-the-configuration), [Concurrent executions](#concurrent-executions), [GPG verification keys](#gpg-verification-keys)).
+- `check-state`: checks the communication with aptly and compares aptly with the configuration, reporting the resources that differ from it or are missing from it and the listed mirror snapshots that do not exist, warns about verification keys in aptly that are missing from the configuration, and reports whether the lock is held and by which execution ([Configuration check](#configuration-check), [Resources that differ from the configuration](#resources-that-differ-from-the-configuration), [Resources missing from the configuration](#resources-missing-from-the-configuration), [Concurrent executions](#concurrent-executions), [GPG verification keys](#gpg-verification-keys)).
 - `inspect`: lists resources and shows the information of each one, read from aptly, and shows the state of a publication as a fragment of the configuration ([Inspecting resources](#inspecting-resources)).
 - `repo`, `mirror`, `merge` and `publish`: define each kind of resource, and modify merges and publications, both in the configuration file and in aptly ([Defining and modifying resources](#defining-and-modifying-resources)).
 - `package list`: lists the packages of a local repo ([Manage packages in local repos](#manage-packages-in-local-repos)).

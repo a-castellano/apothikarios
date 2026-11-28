@@ -1,6 +1,6 @@
 # 0006. Locations
 
-- Status: Proposed
+- Status: Accepted
 - Date: 2026-11-28
 
 ## Context

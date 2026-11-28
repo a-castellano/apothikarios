@@ -11,8 +11,9 @@ This directory records the design decisions of Apothikarios, one decision per fi
 | [0003](0003-schedule-syntax.md) | Schedule syntax | Accepted |
 | [0004](0004-configuration-validation-with-json-schema.md) | Configuration validation with JSON Schema | Accepted |
 | [0005](0005-snapshot-naming.md) | Snapshot naming | Accepted |
-| [0006](0006-locations.md) | Locations | Proposed |
+| [0006](0006-locations.md) | Locations | Accepted |
+| [0007](0007-state-file-and-lock.md) | State file and lock | Accepted |
 
 ---
 
-_Decisions in this directory are written by the developer. This index was written by an AI agent (Claude) at the developer's request, and 0001 started from an example written by an AI agent (Claude) that the developer then reworked and adopted. In 0002, the section skeleton, the general rules, the GPG keys section and the description of the local repo and mirror fields, the description and example of the merge fields, the proposals for publications, webhooks, the API, the state file and the execution schedule, the context, the alternatives considered and the consequences, were written by an AI agent (Claude) from the developer's choices and the discussions with the developer. 0003, 0004, 0005 and 0006 were written by an AI agent (Claude) from the developer's answers, and the snapshot names in the examples of 0002 were updated by an AI agent (Claude) to follow 0005._
+_Decisions in this directory are written by the developer. This index was written by an AI agent (Claude) at the developer's request, and 0001 started from an example written by an AI agent (Claude) that the developer then reworked and adopted. In 0002, the section skeleton, the general rules, the GPG keys section and the description of the local repo and mirror fields, the description and example of the merge fields, the proposals for publications, webhooks, the API, the state file and the execution schedule, the context, the alternatives considered and the consequences, were written by an AI agent (Claude) from the developer's choices and the discussions with the developer. 0003 to 0007 were written by an AI agent (Claude) from the developer's answers, and the snapshot names in the examples of 0002 were updated by an AI agent (Claude) to follow 0005._
