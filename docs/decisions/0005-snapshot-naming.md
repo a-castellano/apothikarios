@@ -1,6 +1,6 @@
 # 0005. Snapshot naming
 
-- Status: Proposed
+- Status: Accepted
 - Date: 2026-11-28
 
 ## Context
@@ -65,7 +65,6 @@ The date in the name is only informative. Snapshots are still ordered by the cre
 - Positive: the name says, for every snapshot that Apothikarios creates, which resource it belongs to, why it was created and when, without depending on anything that aptly does not return.
 - Positive: Apothikarios can tell its snapshots from the ones created by other means, and never touches the latter.
 - Positive: with the date in UTC, the names of a resource follow the real order of creation and only repeat in the rare case described in [Considerations](#considerations).
-- Negative: `~` is forbidden in every name of the configuration.
 - Negative: names are long, above all for the merges generated for publications.
 - Negative: the sources of older merges are lost when the sources of the merge change in the configuration.
 - Conditions: the snapshot names in the examples of [0002](0002-configuration-schema.md) follow this pattern.
