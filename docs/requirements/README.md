@@ -46,7 +46,7 @@ Interacting with the API allows apothikarios to run remotely, and to be executed
 
 ### Configuration file location
 
-`REQ-008` Apothikarios MUST define a default location for its configuration file, which can be changed using environment variables.
+`REQ-008` Apothikarios MUST define a default location for its configuration file, which can be changed using an environment variable.
 
 ### Configuration file
 
