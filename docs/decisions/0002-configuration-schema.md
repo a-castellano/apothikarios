@@ -22,7 +22,7 @@ Several requirements constrain that schema:
 
 - Every key that the schema defines, such as `signing_keys` or `passphrase_file`, is written in `snake_case`. The names that the user chooses for their own entries, such as `debian-archive`, are not bound by this rule.
 - Logs and telemetry are not part of this schema: they are configured through environment variables (`REQ-009`), such as `SLOG_LEVEL` or `OTEL_EXPORTER_OTLP_ENDPOINT`.
-- The names used as map keys, such as the name of a GPG key or of a mirror, are identifiers. Other parts of the configuration refer to them by that name, and a reference to a name that does not exist is an error that `check-config` reports.
+- The names used as map keys, such as the name of a GPG key or of a mirror, are identifiers. Other parts of the configuration refer to them by that name, and a reference to a name that does not exist is an error that `check-config` reports. No name may contain `~`, which separates the parts of snapshot names ([0005](0005-snapshot-naming.md)).
 
 ### API
 
@@ -233,7 +233,7 @@ The snapshots of a source take its place in the order of `sources`, from the old
 
 `check-config` reports as errors a `last` without a number, a `list` without names, and a `last` or `list` field that does not match the value of `snapshots`. When a source contributes its N most recent snapshots, its retention has to keep at least N of them (`REQ-053`), and `check-config` reports it as an error otherwise.
 
-Snapshot names are always written between quotes, so that YAML reads them as text: an unquoted name such as `20261001` would be read as a number. The names in the example are provisional, since how generated snapshots are named is a separate decision.
+Snapshot names are always written between quotes, so that YAML reads them as text: an unquoted name such as `20261001` would be read as a number. Snapshot names follow [0005](0005-snapshot-naming.md).
 
 Besides `sources`, a merge has these fields:
 
@@ -253,9 +253,9 @@ merges:
       - mirror: resolute-updates
         snapshots: "list"
         list:
-          - "resolute-updates-20261001"
-          - "resolute-updates-20261008"
-          - "resolute-updates-20261015"
+          - "mirror~resolute-updates~snapshot~scheduled~20261001061000"
+          - "mirror~resolute-updates~snapshot~scheduled~20261008061000"
+          - "mirror~resolute-updates~snapshot~scheduled~20261015061000"
       - mirror: resolute-universe
       - mirror: resolute-updates-universe
         snapshots: "last"
@@ -286,27 +286,27 @@ merges:
       - mirror: resolute-main
         snapshots: "list"
         list:
-          - "resolute-main-20261020"
+          - "mirror~resolute-main~snapshot~scheduled~20261020061000"
       - mirror: resolute-updates
         snapshots: "list"
         list:
-          - "resolute-updates-20261015"
+          - "mirror~resolute-updates~snapshot~scheduled~20261015061000"
       - mirror: resolute-universe
         snapshots: "list"
         list:
-          - "resolute-universe-20261020"
+          - "mirror~resolute-universe~snapshot~scheduled~20261020061000"
       - mirror: resolute-updates-universe
         snapshots: "list"
         list:
-          - "resolute-updates-universe-20261015"
+          - "mirror~resolute-updates-universe~snapshot~scheduled~20261015061000"
       - local_repo: windmaker
         snapshots: "list"
         list:
-          - "windmaker-20261101"
+          - "local_repo~windmaker~snapshot~scheduled~20261101071000"
     merge_rule: "latest"
     comment: |
       Replaces ubuntu_resolute while the faulty package from
-      resolute-updates-20261022 is fixed.
+      mirror~resolute-updates~snapshot~scheduled~20261022061000 is fixed.
 ```
 
 ### Publications
@@ -348,7 +348,7 @@ publications:
         promoted_from: latest
       safepoint:
         merge: ubuntu_resolute
-        pinned_snapshot: "ubuntu_resolute-20261101"
+        pinned_snapshot: "merge~ubuntu_resolute~snapshot~managed~20261101060512"
     comment: |
       Clients choose their stage in their APT sources:
       latest for the newest content, main for what latest had before,
@@ -366,7 +366,7 @@ publications:
         merge_rule: "no_remove"
       testing:
         mirror: nodejs
-        pinned_snapshot: "nodejs-20261115"
+        pinned_snapshot: "mirror~nodejs~snapshot~scheduled~20261115071000"
 ```
 
 ### Webhooks
@@ -415,7 +415,7 @@ webhooks:
 - Negative: many fields come in exclusive pairs or sets, such as `url` and `socket`, `mirror` and `local_repo`, `signing_key` and `sign: false`, `snapshot_trigger` and `snapshot_schedule`, or `snapshots` with `last` and `list`. YAML alone cannot express that exclusivity. The JSON Schema of [0004](0004-configuration-validation-with-json-schema.md) expresses it, and Apothikarios applies that schema every time it checks the configuration, reporting all the errors it finds (`REQ-012`, `REQ-013`).
 - Negative: when credentials are set, the file holds a password in plain text (`REQ-006`), so who can read the file matters.
 - Negative: promotion between components of the same publication may publish the same files twice (see [Considerations](#considerations)).
-- Conditions: the names of generated snapshots, the webhook payload and the default paths are left to their own decisions. The snapshot names in the examples are provisional. Schedules follow [0003](0003-schedule-syntax.md). How this schema is written as a machine-readable schema, so that an editor can reject what does not exist in it while the user writes the file, is also its own decision ([0004](0004-configuration-validation-with-json-schema.md)); Apothikarios checks the whole configuration itself in any case (`REQ-026`).
+- Conditions: the webhook payload and the default paths are left to their own decisions. Snapshot names follow [0005](0005-snapshot-naming.md). Schedules follow [0003](0003-schedule-syntax.md). How this schema is written as a machine-readable schema, so that an editor can reject what does not exist in it while the user writes the file, is also its own decision ([0004](0004-configuration-validation-with-json-schema.md)); Apothikarios checks the whole configuration itself in any case (`REQ-026`).
 
 ## Considerations
 
