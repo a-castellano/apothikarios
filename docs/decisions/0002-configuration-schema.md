@@ -1,6 +1,6 @@
 # 0002. Configuration schema
 
-- Status: Proposed
+- Status: Accepted
 - Date: 2026-11-22
 
 ## Context

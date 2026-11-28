@@ -1,6 +1,6 @@
 # 0004. Configuration validation with JSON Schema
 
-- Status: Proposed
+- Status: Accepted
 - Date: 2026-11-27
 
 ## Context
@@ -20,11 +20,11 @@ Several requirements constrain how the file is checked:
 
 ## Decision
 
-The syntax of the configuration file is described by a JSON Schema, following the 2020-12 version of the JSON Schema specification. The schema is written by hand. It is not generated from the Go types that hold the configuration.
+The syntax of the configuration file is described by a JSON Schema, following the 2020-12 version of the JSON Schema specification. The schema is written separately from the Go types that hold the configuration.
 
 The schema checks the syntax: every key, whether it is required, the type and range of every value, the values of enumerated fields, and the fields that exclude each other. It does not allow keys that it does not define, which is how unrecognized parameters become errors (`REQ-011`). The code of Apothikarios checks only the semantics: references between parts of the file, promotion loops, retention against the snapshots that merges take, and duplicated or conflicting content.
 
-Apothikarios validates the configuration against the schema itself, every time it checks the configuration. It uses the copy of the schema embedded in its executable, so the schema it applies is always the one of its own version. Each error names the resource and the property where it is found, for example that the local repo `pepe` has a property `paco` that the schema does not define. Every error found is reported, not just the first one (`REQ-013`).
+Apothikarios validates the configuration against the schema itself, every time it checks the configuration. It uses the copy of the schema embedded in its executable, so the schema it applies is always the one of its own version. Each error names the resource and the property where it is found, for example that the local repo `repo` has a property `nonexistent` that the schema does not define. Every error found is reported, not just the first one (`REQ-013`).
 
 The checks run in order. A file that is not valid YAML is reported with the error of the YAML parser, which gives the line, and nothing else is checked. A valid YAML file is then validated against the schema. The semantic checks run only when the schema finds no error, because they rely on the structure that the schema guarantees.
 
@@ -56,7 +56,6 @@ Editors that use `yaml-language-server` read that line and check the file agains
 - Positive: validation does not need network access, since the program uses its embedded copy.
 - Negative: the schema and the Go types of the configuration are both written by hand and have to be kept in step. A change in the configuration syntax means changing both.
 - Negative: errors point to the resource and the property, not to the line of the file.
-- Negative: if the user removes the `yaml-language-server` line, it comes back the next time Apothikarios writes to the file.
 - Conditions: the installation path of the schema belongs to the decision on locations. The JSON Schema library used by the program belongs to the decisions on the code. The address of the server where the schema is published is not part of this decision.
 
 ## Considerations

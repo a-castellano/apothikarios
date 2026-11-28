@@ -6,10 +6,10 @@ This directory records the design decisions of Apothikarios, one decision per fi
 
 | Number                                    | Title                     | Status   |
 | ----------------------------------------- | ------------------------- | -------- |
-| [0001](0001-configuration-file-format.md) | Configuration file format | Proposed |
-| [0002](0002-configuration-schema.md) | Configuration schema | Proposed |
-| [0003](0003-schedule-syntax.md) | Schedule syntax | Proposed |
-| [0004](0004-configuration-validation-with-json-schema.md) | Configuration validation with JSON Schema | Proposed |
+| [0001](0001-configuration-file-format.md) | Configuration file format | Accepted |
+| [0002](0002-configuration-schema.md) | Configuration schema | Accepted |
+| [0003](0003-schedule-syntax.md) | Schedule syntax | Accepted |
+| [0004](0004-configuration-validation-with-json-schema.md) | Configuration validation with JSON Schema | Accepted |
 | [0005](0005-snapshot-naming.md) | Snapshot naming | Proposed |
 
 ---
