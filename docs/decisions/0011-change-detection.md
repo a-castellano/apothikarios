@@ -1,6 +1,6 @@
 # 0011. Change detection
 
-- Status: Proposed
+- Status: Accepted
 - Date: 2026-11-29
 
 ## Context
@@ -37,7 +37,7 @@ A package of the repo that does not match any file of the directory is warned ab
 
 The name of the file is never used to identify a package, since it can be anything. The SHA256 is computed for every file on every execution.
 
-> PENDING: files that are not `.deb` files are ignored, without a warning. A `.deb` file that cannot be read as a package is reported as an error for that file, and the rest of the directory is handled as usual.
+Files that are not `.deb` files are ignored, without a warning. A `.deb` file that cannot be read as a package is reported as an error for that file, and the rest of the directory is handled as usual.
 
 ### Merges
 

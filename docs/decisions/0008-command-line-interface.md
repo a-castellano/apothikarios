@@ -72,7 +72,7 @@ When a command needs an answer from the user, such as the offer to create a miss
 | `0`  | Everything went well, or a scheduled execution was rejected because another one was running (`REQ-097`). |
 | `1`  | The configuration has errors, so the command did not start.                                              |
 | `2`  | Some resources failed and the execution went on with the others (`REQ-098`).                             |
-| `3`  | aptly was not available and the execution was aborted (`REQ-099`).                                       |
+| `3`  | aptly was not available, or its version is older than 1.6.3 (`REQ-003`), and the execution was aborted (`REQ-099`, [0012](0012-aptly-api-client.md)).                                       |
 | `4`  | A manual execution was rejected because another one was running (`REQ-093`).                             |
 
 An execution counts as scheduled when it runs without a terminal, as it does from a systemd timer, from cron or from a container. Otherwise it counts as manual. This is how Apothikarios tells `0` from `4` when the lock rejects it.
