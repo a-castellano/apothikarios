@@ -1,0 +1,25 @@
+# Design decisions
+
+This directory records the design decisions of Apothikarios, one decision per file, following the Architecture Decision Record (ADR) format. Each decision answers how something will be built, starting from the [requirements](../requirements/), which say what Apothikarios must do.
+
+## Index
+
+| Number                                    | Title                     | Status   |
+| ----------------------------------------- | ------------------------- | -------- |
+| [0001](0001-configuration-file-format.md) | Configuration file format | Accepted |
+| [0002](0002-configuration-schema.md) | Configuration schema | Accepted |
+| [0003](0003-schedule-syntax.md) | Schedule syntax | Accepted |
+| [0004](0004-configuration-validation-with-json-schema.md) | Configuration validation with JSON Schema | Accepted |
+| [0005](0005-snapshot-naming.md) | Snapshot naming | Accepted |
+| [0006](0006-locations.md) | Locations | Accepted |
+| [0007](0007-state-file-and-lock.md) | State file and lock | Accepted |
+| [0008](0008-command-line-interface.md) | Command line interface | Accepted |
+| [0009](0009-systemd-integration.md) | systemd integration | Accepted |
+| [0010](0010-webhooks.md) | Webhooks | Accepted |
+| [0011](0011-change-detection.md) | Change detection | Accepted |
+| [0012](0012-aptly-api-client.md) | aptly API client | Accepted |
+| [0013](0013-code-structure-and-tests.md) | Code structure and tests | Accepted |
+
+---
+
+_Decisions in this directory are written by the developer. This index was written by an AI agent (Claude) at the developer's request, and 0001 started from an example written by an AI agent (Claude) that the developer then reworked and adopted. In 0002, the section skeleton, the general rules, the GPG keys section and the description of the local repo and mirror fields, the description and example of the merge fields, the proposals for publications, webhooks, the API, the state file and the execution schedule, the context, the alternatives considered and the consequences, were written by an AI agent (Claude) from the developer's choices and the discussions with the developer. 0003 to 0013 were written by an AI agent (Claude) from the developer's answers, and the snapshot names in the examples of 0002 were updated by an AI agent (Claude) to follow 0005. The command names, the requirement identifiers and the passages about Apothikarios writing to the configuration file in 0001 to 0007 were updated by an AI agent (Claude) at the developer's request._

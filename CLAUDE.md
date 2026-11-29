@@ -4,6 +4,10 @@
 
 Bold may be used to highlight key concepts when it genuinely aids readability — for example, the first mention of an important term or a name being introduced. Do not bold gratuitously: avoid the default LLM habit of bolding whole phrases or every other sentence, and never use bold as a substitute for structure. Prefer `code spans` for identifiers, variable names, types, file names and commands; reserve bold for conceptual emphasis. Use plain prose, headings, lists, and code spans as the primary way to structure content.
 
+## Wording
+
+Never say that a file, schema, configuration or piece of data "lives" somewhere ("where the schema lives", "dónde vive el schema"). Files are stored or installed somewhere and served from URLs; they do not live anywhere. Write where it is stored, where it is installed, or which URL serves it. This applies to chat replies and to every document Claude writes or edits.
+
 ## Code Reviews: Skip Cosmetic Formatting
 
 When auditing code, do not report purely cosmetic formatting issues (blank lines, spacing, import grouping/ordering, redundant import aliases and similar): the developer's editor auto-formats on save and takes care of them. Focus reviews on correctness, design, idioms and naming — things a formatter cannot fix.
@@ -39,7 +43,22 @@ Its layout is described in `internal-context/README.md`:
 
 - `vision.md` holds the general idea of the project. It is context, never a requirement.
 - `roadmap.md` is a dated log of the work done. Keep it up to date on your own initiative, per commit or per session, without being asked.
+- `open-questions.md` holds what the developer parked or sent to the decisions phase, including reminders to give them when that phase starts.
+- `requirements-review.md` is the checklist of what the requirements still miss. The developer completes the docs instead of answering point by point: on each review, compare the docs against it and mark what is covered.
+- `aptly-api.md` records what the aptly API can and cannot do, per version. Check requirements against it.
+- `requirement-keywords.md` lists the BCP 14 keywords.
+- `plan/` holds working plans for the current phase; `plan/decisions.md` lists the decisions still to write, in dependency order.
 - `milestones/` holds one file per milestone, created only when the developer defines one.
+
+At the start of every session, read `internal-context/README.md`, `vision.md`, `roadmap.md` (starting with its "Where we left off" section), `open-questions.md`, `requirements-review.md` and `plan/decisions.md` before doing any work, so nothing agreed in earlier sessions is lost.
+
+## Git and Working State
+
+The developer manages commits and branches. Do not commit, create branches, or suggest or remind them to commit.
+
+The one exception is a commit title: when the developer asks for AI work on the repository (reordering, reorganizing or similar), propose a title for that commit when reporting the work, in the style they use to mark AI work, such as `Use AI agent to reorganize requirements into sections`.
+
+Before acting on any request, check the current state first: run `git status` and `git log` and read the files involved. The developer may have committed, switched branches or edited files since the last interaction. Do not rely on what you remember from earlier in the session; this also keeps the roadmap in sync with the actual history.
 
 ## Requirements and Design Workflow
 
@@ -47,7 +66,13 @@ Requirements, use cases and design decisions are written and versioned in the re
 
 The developer defines every requirement. Do not invent requirements, use cases or decisions, and do not fill gaps with assumptions: an open question stays open until the developer answers it in the docs.
 
-The developer writes all of these documents. By default Claude's role is proofreading: fixing spelling and grammar without changing the content. Anything beyond that happens only on request: writing down a dictation, reviewing, analysing or critiquing. Do not move from one kind of task to another on your own: fixing spelling does not license rewording content, and writing down a dictation does not license adding to it.
+Requirements use the BCP 14 keywords (RFC 2119, RFC 8174: `MUST`, `SHOULD`, `MAY`… in capitals), and the developer writes them in. When proofreading, flag any requirement statement that lacks a keyword, but do not add one: choosing between `MUST`, `SHOULD` and `MAY` changes the content.
+
+Requirement identifiers are added by Claude, but only once the developer says the requirements are finished, not before. At that point, agree on the numbering scheme with the developer (global `REQ-001` or per area `REQ-API-001`). From then on, an identifier never changes, is never reused, and is never renumbered; a withdrawn requirement keeps its identifier and is marked as withdrawn.
+
+These documents are written for a reader who knows software engineering and programming and knows what aptly is, but knows nothing about this project. Such a reader must be able to read them from top to bottom, in order, and understand them: concepts come before the sections that use them, and each topic lives in one place. When reviewing or reorganizing, judge the structure against that reader.
+
+The developer writes all of these documents. By default Claude's role is proofreading: fixing spelling and grammar without changing the content. Proofreading is ongoing: whenever Claude reads a document that has spelling or grammar mistakes, it fixes them right away, without waiting to be asked, and reports anything beyond a plain typo. Anything beyond that happens only on request: writing down a dictation, reviewing, analysing or critiquing. Do not move from one kind of task to another on your own: fixing spelling does not license rewording content, and writing down a dictation does not license adding to it.
 
 ## Running Go
 

@@ -1,0 +1,95 @@
+# 0008. Command line interface
+
+- Status: Accepted
+- Date: 2026-11-29
+
+## Context
+
+Apothikarios is run through the `apothikarios` executable, which performs every operation of the requirements (`REQ-083`). The requirements list its commands, and this decision fixes how they are written, which options they share, what they print and how they end.
+
+Several requirements constrain the interface:
+
+- Resources are defined only in the configuration file. The executable checks, maintains and inspects them, but does not define or modify them.
+- Every command runs the configuration check before doing anything else (`REQ-029`).
+- The user can list resources and inspect each one, with the information read from aptly (`REQ-101`), and see the state of a publication as a fragment of the configuration (`REQ-102`).
+- The user can force a one-to-one synchronization of a local repo (`REQ-040`), list its packages (`REQ-042`), and force a snapshot even when nothing changed (`REQ-070`).
+- Every command that changes something can run as a dry run, which reports what it would do without changing aptly or the configuration (`REQ-103`).
+- An execution that fails on some resources goes on with the others (`REQ-098`), and one that cannot rely on aptly aborts (`REQ-099`).
+- An execution that finds another one running is rejected (`REQ-093`); when it is a scheduled one, that is not a failure (`REQ-097`).
+- Apothikarios runs from a terminal, from a systemd timer, from cron or from a container (`REQ-092`), so it cannot always ask the user anything ([0006](0006-locations.md)).
+
+## Decision
+
+### Structure
+
+Every command is written as a noun followed by a verb:
+
+```
+apothikarios [global options] <noun> <verb> [arguments] [options]
+```
+
+The nouns for resources are the same words as the keys of the configuration, written with a hyphen instead of an underscore: `mirror`, `local-repo`, `merge` and `publication`.
+
+| Command                                                                        | What it does                                                                                                                                                                     |
+| ------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `config init`                                                                  | Creates the configuration file ([0006](0006-locations.md)).                                                                                                                      |
+| `config check`                                                                 | Checks the configuration and reports every issue found (`REQ-029`).                                                                                                              |
+| `state check`                                                                  | Checks the communication with aptly and compares aptly with the configuration (`REQ-030`).                                                                                       |
+| `state maintain`                                                               | Brings aptly to the state that the configuration defines (`REQ-084`). Scheduled executions run it (`REQ-086`).                                                                   |
+| `mirror list`, `local-repo list`, `merge list`, `publication list`             | List the resources of each kind, read from aptly (`REQ-101`).                                                                                                                    |
+| `mirror inspect`, `local-repo inspect`, `merge inspect`, `publication inspect` | Show the information of one resource, read from aptly (`REQ-101`). `publication inspect` also shows the state of the publication as a fragment of the configuration (`REQ-102`). |
+| `local-repo packages`                                                          | Lists the packages of a local repo (`REQ-042`).                                                                                                                                  |
+| `local-repo sync`                                                              | Forces a one-to-one synchronization of a local repo with its directory (`REQ-040`).                                                                                              |
+| `snapshot create`                                                              | Creates a snapshot of a mirror or a local repo even when nothing changed (`REQ-070`). Its name carries the `custom` origin ([0005](0005-snapshot-naming.md)).                    |
+| `timer show`, `timer install`                                                  | Show the systemd user timer configuration, or configure the timer (`REQ-090`).                                                                                                   |
+
+The commands that work on one resource take its name as an argument, for example `apothikarios mirror inspect nodejs`.
+
+`snapshot create` takes the kind and the name of the resource as arguments, with the same nouns as the commands: `apothikarios snapshot create mirror nodejs` or `apothikarios snapshot create local-repo windmaker`.
+
+### Global options
+
+- `--config <path>`: the path of the configuration file. It takes precedence over `APOTHIKARIOS_CONFIG`, which takes precedence over the default location ([0006](0006-locations.md)).
+- `--dry-run`: reports what the command would do, without changing aptly or the configuration (`REQ-103`). It applies to every command that can change something: `state maintain`, `local-repo sync`, `snapshot create`, `timer install`, and the correction of the schema line that the configuration check makes ([0004](0004-configuration-validation-with-json-schema.md)).
+- `--output <format>`: `text`, the default, or `json`, for scripts. It applies to the commands that report information: `config check`, `state check`, the `list` and `inspect` commands, and `local-repo packages`.
+
+Every command also accepts `--help`, and the executable accepts `--version`, which prints the version of Apothikarios, the same one that the URL of the schema carries ([0004](0004-configuration-validation-with-json-schema.md)).
+
+### Output and logs
+
+Logs go to standard output, as in every project of the developer, and the log level decides what reaches it. What a command reports to the user, its result, is written at the `info` level, and its errors at the `error` level. Every other record that a command writes, such as its internal steps, is written at the `debug` level. With the default level, a command therefore prints only its result and its errors, also with `--output json`, so that a script reads the result without the internal records. Setting `SLOG_LEVEL` to `debug` shows everything.
+
+With `--output json`, the warnings and the errors of the command go inside the JSON result, in fields of their own, instead of as separate log records. A script then finds everything in a single JSON document, and standard output carries nothing else.
+
+### Questions without a terminal
+
+When a command needs an answer from the user, such as the offer to create a missing configuration file ([0006](0006-locations.md)), it only asks in a terminal. Without one, a missing answer is an error and the command stops, without changing anything.
+
+### Exit codes
+
+| Code | Meaning                                                                                                  |
+| ---- | -------------------------------------------------------------------------------------------------------- |
+| `0`  | Everything went well, or a scheduled execution was rejected because another one was running (`REQ-097`). |
+| `1`  | The configuration has errors, so the command did not start.                                              |
+| `2`  | Some resources failed and the execution went on with the others (`REQ-098`).                             |
+| `3`  | aptly was not available, or its version is older than 1.6.3 (`REQ-003`), and the execution was aborted (`REQ-099`, [0012](0012-aptly-api-client.md)).                                       |
+| `4`  | A manual execution was rejected because another one was running (`REQ-093`).                             |
+
+An execution counts as scheduled when it runs without a terminal, as it does from a systemd timer, from cron or from a container. Otherwise it counts as manual. This is how Apothikarios tells `0` from `4` when the lock rejects it.
+
+`state check` exits with `2` when it finds resources that differ from the configuration or are missing from it, so that a script can tell a clean state from one that needs attention.
+
+## Alternatives considered
+
+- A verb followed by a noun, as in `check-config` or `maintain-state`, which the first list of commands mixed with nouns followed by verbs. Discarded in favour of a single style.
+- Short names for the resource commands, such as `repo` and `publish`. Discarded because they differ from the keys of the configuration and from the kinds in snapshot names ([0005](0005-snapshot-naming.md)).
+- Commands that define or modify resources, both in the configuration and in aptly, including a `merge create` for one-off extraordinary merges. Left out of the first version: resources are defined in the configuration only, and an extraordinary merge is declared there ([0002](0002-configuration-schema.md#merges)).
+- Only the `APOTHIKARIOS_CONFIG` variable to choose the configuration file. An option is added too, since it is the usual way in a command line, and it wins over the variable.
+- A single non-zero exit code for every problem. Discarded because a script cannot then tell a configuration error from a partial failure or from aptly being down.
+
+## Consequences
+
+- Positive: commands read as sentences, and their nouns are the words the user already writes in the configuration.
+- Positive: scripts can rely on `--output json` and on the exit codes.
+- Negative: a user cannot add or change a resource without editing the configuration file, at least in the first version of Apothikarios.
+- Conditions: the Go library used to parse the command line belongs to the decision on the structure of the code. The units that `timer show` and `timer install` handle belong to the decision on systemd integration ([0009](0009-systemd-integration.md)).
