@@ -15,7 +15,7 @@ This directory records the design decisions of Apothikarios, one decision per fi
 | [0007](0007-state-file-and-lock.md) | State file and lock | Accepted |
 | [0008](0008-command-line-interface.md) | Command line interface | Accepted |
 | [0009](0009-systemd-integration.md) | systemd integration | Accepted |
-| [0010](0010-webhooks.md) | Webhooks | Proposed |
+| [0010](0010-webhooks.md) | Webhooks | Accepted |
 
 ---
 
