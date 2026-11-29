@@ -18,7 +18,7 @@ This directory records the design decisions of Apothikarios, one decision per fi
 | [0010](0010-webhooks.md) | Webhooks | Accepted |
 | [0011](0011-change-detection.md) | Change detection | Accepted |
 | [0012](0012-aptly-api-client.md) | aptly API client | Accepted |
-| [0013](0013-code-structure-and-tests.md) | Code structure and tests | Proposed |
+| [0013](0013-code-structure-and-tests.md) | Code structure and tests | Accepted |
 
 ---
 

@@ -1,19 +1,21 @@
 # 0013. Code structure and tests
 
-- Status: Proposed
+- Status: Accepted
 - Date: 2026-11-29
 
 ## Context
 
 The previous decisions define what Apothikarios reads, writes and talks to: a YAML configuration validated with a JSON Schema ([0001](0001-configuration-file-format.md), [0004](0004-configuration-validation-with-json-schema.md)), a state file and a lock ([0007](0007-state-file-and-lock.md)), a command line interface ([0008](0008-command-line-interface.md)), systemd units ([0009](0009-systemd-integration.md)), webhooks ([0010](0010-webhooks.md)), `.deb` files ([0011](0011-change-detection.md)) and the aptly API ([0012](0012-aptly-api-client.md)). This decision fixes how the code is organized around them, which libraries it uses, and how it is tested.
 
-Apothikarios is written in Go, on top of the developer's `go-types` and `go-services` libraries. Its layout, tests and tooling follow the other Go projects of the developer, so that they all work the same way. Every Go task runs inside the development container, built from `harbor.windmaker.net/limani/base_golang_1_27`, the same image used in CI and production.
+Apothikarios is written in Go, on top of the developer's `go-types` and `go-services` libraries. Its code follows domain-driven design, and its tests and tooling follow the other Go projects of the developer, so that they all work the same way. Every Go task runs inside the development container, built from `harbor.windmaker.net/limani/base_golang_1_27`, the same image used in CI and production.
 
 ## Decision
 
 ### Packages
 
-The module is `github.com/a-castellano/apothikarios`, organized as the developer's other projects are:
+The code follows domain-driven design. The domain model, in `internal/domain`, is written with the words of the requirements: resource, mirror, local repo, merge, publication, component, snapshot, promotion, retention. It holds the rules of the domain, such as which snapshots a retention keeps, which snapshots a component uses or what a publication should publish, and it depends on no other package of Apothikarios and on no external system. The use cases, in `internal/app`, carry out each command by working with the domain through its ports. The packages of `internal/infra` implement those ports for each external system. Dependencies always point towards the domain.
+
+The module is `github.com/a-castellano/apothikarios`, with these packages:
 
 | Package | Holds |
 | ------- | ----- |
@@ -69,6 +71,7 @@ Apothikarios is packaged as a `.deb` with nfpm, as the developer's other project
 
 ## Alternatives considered
 
+- A layout by technical concern, such as one package for aptly, one for the configuration and one for the commands, without a domain model of its own. Discarded because the rules of Apothikarios, such as retention, promotion and the choice of snapshots, would be spread over the code that talks to aptly or reads the configuration, and could not be tested on their own.
 - The standard `flag` package instead of cobra, dispatching the subcommands by hand. Discarded: cobra is the usual library for commands written as a noun and a verb, and saves code that does not need to be written by hand.
 - A library for reading `.deb` files. Discarded: Apothikarios only needs three fields of the `control` file, and reading the `ar` archive and the `control` file is little code.
 - Testing against a mocked aptly only. Discarded: the behaviour of aptly, such as its tasks, its errors and its locks, is what Apothikarios depends on most, and only a real aptly shows it.
@@ -76,7 +79,8 @@ Apothikarios is packaged as a `.deb` with nfpm, as the developer's other project
 
 ## Consequences
 
-- Positive: Apothikarios works like the developer's other projects: the same layout, the same test tags, the same `Makefile` targets and the same development container.
+- Positive: the rules of the domain are written once, in `internal/domain`, with the words of the requirements, and can be tested without aptly or any other external service.
+- Positive: the tests and the tooling work as in the developer's other projects: the same test tags, the same `Makefile` targets and the same development container.
 - Positive: the use cases can be tested without any external service, through the mocks of the ports.
 - Negative: two images have to be built and kept for the integration tests: aptly and the test repository.
 - Negative: the systemd units are only checked as text; whether systemd accepts them is only seen on a real machine.
