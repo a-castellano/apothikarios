@@ -375,7 +375,7 @@ Webhooks are declared under `webhooks`. Since they are global (`REQ-080`), there
 
 - `endpoints`: a map keyed by a name that the user chooses, used only in logs and messages. Each endpoint has a `url`, which is required, and an optional `comment` (`REQ-016`).
 - `retries`: how many times a failed delivery is retried before it is given up and logged (`REQ-082`). It is optional and defaults to `0`, so a failed delivery is only logged.
-- `notify_failed_executions`: whether a webhook is also sent when a scheduled execution fails (`REQ-081`). It is optional and defaults to `false`.
+- `notify_failed_executions`: whether a webhook is also sent when an execution fails (`REQ-081`). It is optional and defaults to `false`.
 
 The webhook payload, the HTTP method, the timeouts and the spacing between retries are not part of the schema: they belong to the decision on webhooks. Webhooks are not signed for now, and they never carry the API credentials (`REQ-007`).
 

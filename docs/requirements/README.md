@@ -99,7 +99,7 @@ Interacting with the API allows apothikarios to run remotely, and to be executed
 - for each mirror and local repo, the schedules for removing older and unused snapshots
 - for each merge, its retention policy, separate from that of mirrors and local repos
 - the schedule of how often Apothikarios is executed to manage snapshot and publication schedules
-- the webhooks, how many times a failed webhook is retried, and whether a webhook is sent when a scheduled execution fails
+- the webhooks, how many times a failed webhook is retried, and whether a webhook is sent when an execution fails
 - for each resource, an optional comment
 
 ### GPG signing keys
@@ -281,7 +281,7 @@ The retention of a resource says which of its snapshots are kept when a cleaning
 
 The information available depends on what the configuration makes Apothikarios do. For example, if a mirror is updated and its configuration does not ask for a snapshot after each update, the webhook can only say that the mirror has been updated. If a snapshot is generated, the webhook can also say which packages differ from the previous snapshot.
 
-`REQ-081` If the user configures it, Apothikarios MUST also send a webhook when a scheduled execution fails.
+`REQ-081` If the user configures it, Apothikarios MUST also send a webhook when an execution fails.
 
 `REQ-082` If a webhook cannot be delivered, Apothikarios MUST retry it as many times as the configuration says. If every attempt fails, Apothikarios MUST log the failure, and nothing else is done about it.
 
