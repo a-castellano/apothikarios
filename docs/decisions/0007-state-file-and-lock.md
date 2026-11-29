@@ -11,7 +11,7 @@ Several requirements constrain the state file:
 
 - For each resource, it records the last successful execution of each of its scheduled actions, such as a mirror update, a snapshot, a cleaning or a publication update. It also records the last execution of Apothikarios as a whole, only as information (`REQ-035`).
 - Each execution runs every scheduled action that has become due since its last successful execution. An action with no successful execution recorded yet does not run until the first occurrence of its schedule (`REQ-088`).
-- A scheduled action that fails does not update its last successful execution (`REQ-101`).
+- A scheduled action that fails does not update its last successful execution (`REQ-100`).
 - When a resource is removed from the configuration, its entries are removed too (`REQ-036`).
 - Resources of different kinds may share a name, such as a mirror and a local repo both called `windmaker` ([0005](0005-snapshot-naming.md)).
 
@@ -70,7 +70,7 @@ Every date is in UTC, written in RFC 3339 format.
 
 An action is due when its schedule ([0003](0003-schedule-syntax.md)) has an occurrence after `last_success` and not later than the current time. When there is no `last_success` yet, the occurrence has to come after `first_seen`. This is how an action with no successful execution waits for the first occurrence of its schedule (`REQ-088`): an execution that finds a new action records its `first_seen`, and the action runs at the first occurrence after that moment.
 
-Only the execution that holds the lock writes the state file. It writes it after each scheduled action that succeeds, not only at the end, so that the actions already done are not repeated if the execution stops halfway. An action that fails leaves its entry as it was (`REQ-101`). Each write is atomic: Apothikarios writes a temporary file in the same directory and renames it over the state file, so that the file is never left half written and a command that reads it never sees it half written.
+Only the execution that holds the lock writes the state file. It writes it after each scheduled action that succeeds, not only at the end, so that the actions already done are not repeated if the execution stops halfway. An action that fails leaves its entry as it was (`REQ-100`). Each write is atomic: Apothikarios writes a temporary file in the same directory and renames it over the state file, so that the file is never left half written and a command that reads it never sees it half written.
 
 Each execution that holds the lock removes the entries of the resources that are no longer in the configuration (`REQ-036`).
 
@@ -109,7 +109,7 @@ The lock is a lock of the operating system (`flock`) on a file named `state.lock
 - Positive: the state file can be read by hand to see when each action last ran.
 - Negative: a damaged state file stops every execution until someone fixes or removes it. Removing it is safe: every action starts again from a new `first_seen` and waits for its next occurrence, so nothing runs twice.
 - Negative: the directory of the state file should not be on a network file system (see [Considerations](#considerations)).
-- Conditions: how `state check` presents what it reports belongs to the decision on the command line interface. Masking the systemd timer during manual commands (`REQ-098`) belongs to the decision on systemd integration.
+- Conditions: how `state check` presents what it reports belongs to the decision on the command line interface.
 
 ## Considerations
 

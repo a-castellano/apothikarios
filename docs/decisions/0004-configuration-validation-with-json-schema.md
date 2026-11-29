@@ -45,7 +45,7 @@ The line always has to be there, pointing to the schema of the running version. 
 - If the line is missing, Apothikarios inserts it at the start of the file.
 - If it points to the schema of another version, for example after Apothikarios is upgraded, Apothikarios replaces that line with the one of its own version.
 
-Apothikarios changes nothing else in the file, so the comments, the order and the layout of the rest are kept. Each time it adds or replaces the line, it logs a warning. In a dry run it only reports what it would change, since a dry run does not change the configuration (`REQ-104`).
+Apothikarios changes nothing else in the file, so the comments, the order and the layout of the rest are kept. Each time it adds or replaces the line, it logs a warning. In a dry run it only reports what it would change, since a dry run does not change the configuration (`REQ-103`).
 
 Apothikarios has to be able to read and write the configuration file. If the user that runs it cannot write the file, the configuration check reports it as an error and the command stops.
 

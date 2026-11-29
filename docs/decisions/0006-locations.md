@@ -9,7 +9,7 @@ Apothikarios needs to know where its own files are: the executable, the schema t
 
 Several requirements constrain those locations:
 
-- Apothikarios is installed following the Filesystem Hierarchy Standard (FHS), and the executable can create the configuration file (`REQ-105`).
+- Apothikarios is installed following the Filesystem Hierarchy Standard (FHS), and the executable can create the configuration file (`REQ-104`).
 - The configuration file has a default location, which an environment variable can change (`REQ-008`).
 - The state file has a default location for root and another one for any other user, following the XDG Base Directory Specification, unless the configuration says otherwise (`REQ-036`).
 - Apothikarios may be run by a user who is not an administrator, from a systemd user timer (`REQ-089`), and also from cron or from a container (`REQ-092`).

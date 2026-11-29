@@ -332,7 +332,7 @@ A component whose origin is a mirror, a local repo or a merge can be pinned with
 
 A component with `promoted_from` cannot be pinned: it always follows the component it is promoted from (`REQ-067`). `config check` reports a `pinned_snapshot` on it as an error. To keep a known good state, the user adds a safepoint.
 
-A component can also act as a safepoint: a component pinned to the snapshot that another one publishes, which keeps a known good state while promotions go on. `publication inspect` shows the state of a publication ready to copy into the configuration for that purpose (`REQ-103`).
+A component can also act as a safepoint: a component pinned to the snapshot that another one publishes, which keeps a known good state while promotions go on. `publication inspect` shows the state of a publication ready to copy into the configuration for that purpose (`REQ-102`).
 
 ```yaml
 publications:
