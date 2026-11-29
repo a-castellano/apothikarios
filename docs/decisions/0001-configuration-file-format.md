@@ -11,7 +11,7 @@ Several requirements constrain that format:
 
 - The configuration is deeply nested and full of lists: a merge has an ordered list of sources (`REQ-055`), and a publication has several components, each with its own origin, pin and promotion (`REQ-062`).
 - Users write comments in the file, and Apothikarios ignores them (`REQ-015`). The format therefore has to support comments.
-- Apothikarios only writes the file when it creates it (`config init`), so it never rewrites a file that the user has edited. The per-resource comment field is data (`REQ-016`), unlike the comments of the format.
+- Apothikarios only writes the whole file when it creates it (`config init`). Afterwards it only adds or corrects the line that points editors to the schema ([0004](0004-configuration-validation-with-json-schema.md)), so it never rewrites a file that the user has edited. The per-resource comment field is data (`REQ-016`), unlike the comments of the format.
 - Unknown parameters are errors (`REQ-011`), duplicated content is an error (`REQ-010`), and every error must say where the problem is (`REQ-013`) without stopping at the first one (`REQ-014`). The parser has to reject unknown keys and report positions.
 
 ## Decision
@@ -49,4 +49,4 @@ The file is decoded strictly: any key that does not belong to the schema is repo
 
 ## Considerations
 
-- Apothikarios only writes the file when it creates it, so the `#` comments, the order and the layout that the user gives the file are never changed by Apothikarios.
+- Apothikarios only writes the whole file when it creates it, and afterwards only touches the line that points editors to the schema ([0004](0004-configuration-validation-with-json-schema.md)), so the `#` comments, the order and the layout that the user gives the file are never changed by Apothikarios.
