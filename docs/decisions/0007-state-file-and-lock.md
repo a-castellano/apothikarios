@@ -5,21 +5,21 @@
 
 ## Context
 
-Apothikarios keeps a state file and takes a lock while it runs. Their locations are already decided: the state file goes where the configuration says (`state_file`, [0002](0002-configuration-schema.md#state-file)) or, by default, in the directory for the user that runs Apothikarios ([0006](0006-locations.md)), and the lock goes in the same directory as the state file (`REQ-095`). This decision defines what both files hold and how they are used.
+Apothikarios keeps a state file and takes a lock while it runs. Their locations are already decided: the state file goes where the configuration says (`state_file`, [0002](0002-configuration-schema.md#state-file)) or, by default, in the directory for the user that runs Apothikarios ([0006](0006-locations.md)), and the lock goes in the same directory as the state file (`REQ-094`). This decision defines what both files hold and how they are used.
 
 Several requirements constrain the state file:
 
-- For each resource, it records the last successful execution of each of its scheduled actions, such as a mirror update, a snapshot, a cleaning or a publication update. It also records the last execution of Apothikarios as a whole, only as information (`REQ-034`).
-- Each execution runs every scheduled action that has become due since its last successful execution. An action with no successful execution recorded yet does not run until the first occurrence of its schedule (`REQ-089`).
-- A scheduled action that fails does not update its last successful execution (`REQ-102`).
-- When a resource is removed from the configuration, its entries are removed too (`REQ-035`).
+- For each resource, it records the last successful execution of each of its scheduled actions, such as a mirror update, a snapshot, a cleaning or a publication update. It also records the last execution of Apothikarios as a whole, only as information (`REQ-035`).
+- Each execution runs every scheduled action that has become due since its last successful execution. An action with no successful execution recorded yet does not run until the first occurrence of its schedule (`REQ-088`).
+- A scheduled action that fails does not update its last successful execution (`REQ-101`).
+- When a resource is removed from the configuration, its entries are removed too (`REQ-036`).
 - Resources of different kinds may share a name, such as a mirror and a local repo both called `windmaker` ([0005](0005-snapshot-naming.md)).
 
 And several constrain the lock:
 
-- An execution that finds another one running does not change aptly, and does not wait for the other one to finish (`REQ-094`). A scheduled execution rejected this way logs a warning (`REQ-098`).
-- The lock is released when Apothikarios finishes, also when it fails, and the operating system releases it if Apothikarios stops without releasing it, so that no lock is ever left behind (`REQ-096`).
-- `check-state` reports whether the lock is held and which execution holds it (`REQ-097`).
+- An execution that finds another one running does not change aptly, and does not wait for the other one to finish (`REQ-093`). A scheduled execution rejected this way logs a warning (`REQ-097`).
+- The lock is released when Apothikarios finishes, also when it fails, and the operating system releases it if Apothikarios stops without releasing it, so that no lock is ever left behind (`REQ-095`).
+- `state check` reports whether the lock is held and which execution holds it (`REQ-096`).
 
 ## Decision
 
@@ -68,11 +68,11 @@ It holds the version of its format, the last execution of Apothikarios and, for 
 
 Every date is in UTC, written in RFC 3339 format.
 
-An action is due when its schedule ([0003](0003-schedule-syntax.md)) has an occurrence after `last_success` and not later than the current time. When there is no `last_success` yet, the occurrence has to come after `first_seen`. This is how an action with no successful execution waits for the first occurrence of its schedule (`REQ-089`): an execution that finds a new action records its `first_seen`, and the action runs at the first occurrence after that moment.
+An action is due when its schedule ([0003](0003-schedule-syntax.md)) has an occurrence after `last_success` and not later than the current time. When there is no `last_success` yet, the occurrence has to come after `first_seen`. This is how an action with no successful execution waits for the first occurrence of its schedule (`REQ-088`): an execution that finds a new action records its `first_seen`, and the action runs at the first occurrence after that moment.
 
-Only the execution that holds the lock writes the state file. It writes it after each scheduled action that succeeds, not only at the end, so that the actions already done are not repeated if the execution stops halfway. An action that fails leaves its entry as it was (`REQ-102`). Each write is atomic: Apothikarios writes a temporary file in the same directory and renames it over the state file, so that the file is never left half written and a command that reads it never sees it half written.
+Only the execution that holds the lock writes the state file. It writes it after each scheduled action that succeeds, not only at the end, so that the actions already done are not repeated if the execution stops halfway. An action that fails leaves its entry as it was (`REQ-101`). Each write is atomic: Apothikarios writes a temporary file in the same directory and renames it over the state file, so that the file is never left half written and a command that reads it never sees it half written.
 
-Each execution that holds the lock removes the entries of the resources that are no longer in the configuration (`REQ-035`).
+Each execution that holds the lock removes the entries of the resources that are no longer in the configuration (`REQ-036`).
 
 The entry of an action whose schedule is removed from a resource that is still in the configuration, such as a local repo that loses its `snapshot_schedule`, is removed too, so that adding the schedule again later starts from a new `first_seen`.
 
@@ -86,12 +86,12 @@ The state file holds a `version` field with the version of its format, starting 
 
 The lock is a lock of the operating system (`flock`) on a file named `state.lock`, in the same directory as the state file.
 
-- To start an execution that may change aptly, Apothikarios opens the file, creating it if it does not exist, and asks for an exclusive lock without waiting. If another execution holds the lock, the request fails at once, and Apothikarios rejects the operation (`REQ-094`), with a warning if it was a scheduled execution (`REQ-098`).
-- Once it holds the lock, Apothikarios writes into the file its process ID, the name of the machine and the time it started, as JSON. This content is only information: it lets `check-state` and the warning of a rejected execution say which execution holds the lock and since when.
-- When it finishes, also when it fails, Apothikarios releases the lock and closes the file. If it stops without doing so, the operating system releases the lock when the process ends (`REQ-096`).
+- To start an execution that may change aptly, Apothikarios opens the file, creating it if it does not exist, and asks for an exclusive lock without waiting. If another execution holds the lock, the request fails at once, and Apothikarios rejects the operation (`REQ-093`), with a warning if it was a scheduled execution (`REQ-097`).
+- Once it holds the lock, Apothikarios writes into the file its process ID, the name of the machine and the time it started, as JSON. This content is only information: it lets `state check` and the warning of a rejected execution say which execution holds the lock and since when.
+- When it finishes, also when it fails, Apothikarios releases the lock and closes the file. If it stops without doing so, the operating system releases the lock when the process ends (`REQ-095`).
 - The file is never removed. Removing it while another execution has just opened it would let two executions each hold a lock on a different file, and run at the same time.
 
-`check-state` asks for the lock without waiting. If it gets it, no execution holds it, and it releases it right away. If it does not, it reports that the lock is held, with the content of the file (`REQ-097`).
+`state check` asks for the lock without waiting. If it gets it, no execution holds it, and it releases it right away. If it does not, it reports that the lock is held, with the content of the file (`REQ-096`).
 
 ## Alternatives considered
 
@@ -109,11 +109,11 @@ The lock is a lock of the operating system (`flock`) on a file named `state.lock
 - Positive: the state file can be read by hand to see when each action last ran.
 - Negative: a damaged state file stops every execution until someone fixes or removes it. Removing it is safe: every action starts again from a new `first_seen` and waits for its next occurrence, so nothing runs twice.
 - Negative: the directory of the state file should not be on a network file system (see [Considerations](#considerations)).
-- Conditions: how `check-state` presents what it reports belongs to the decision on the command line interface. Masking the systemd timer during manual commands (`REQ-099`) belongs to the decision on systemd integration.
+- Conditions: how `state check` presents what it reports belongs to the decision on the command line interface. Masking the systemd timer during manual commands (`REQ-098`) belongs to the decision on systemd integration.
 
 ## Considerations
 
 - `flock` works among processes of the same machine, including containers that share a volume of the same host. On NFS version 4, including 4.2, Linux turns it into a lock that the server knows about, so it also works between machines; with older versions or other network file systems it may not. In any case, keeping the state file and the lock on a network file system is not recommended.
-- While `check-state` holds the lock for an instant to test it, an execution that starts at that same moment is rejected. It is harmless: a rejected scheduled execution is not a failure, and the next one does what was pending (`REQ-098`).
+- While `state check` holds the lock for an instant to test it, an execution that starts at that same moment is rejected. It is harmless: a rejected scheduled execution is not a failure, and the next one does what was pending (`REQ-097`).
 - When the lock is not held, the content of its file describes the last execution that held it.
 - When the schedule of an action changes, its entry stays: the action is due at the first occurrence of the new schedule after `last_success`, or after `first_seen` if it never succeeded.

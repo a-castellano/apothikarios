@@ -9,10 +9,10 @@ Apothikarios needs to know where its own files are: the executable, the schema t
 
 Several requirements constrain those locations:
 
-- Apothikarios is installed following the Filesystem Hierarchy Standard (FHS), and the executable can create the configuration file (`REQ-106`).
+- Apothikarios is installed following the Filesystem Hierarchy Standard (FHS), and the executable can create the configuration file (`REQ-105`).
 - The configuration file has a default location, which an environment variable can change (`REQ-008`).
-- The state file has a default location for root and another one for any other user, following the XDG Base Directory Specification, unless the configuration says otherwise (`REQ-035`).
-- Apothikarios may be run by a user who is not an administrator, from a systemd user timer (`REQ-090`), and also from cron or from a container (`REQ-093`).
+- The state file has a default location for root and another one for any other user, following the XDG Base Directory Specification, unless the configuration says otherwise (`REQ-036`).
+- Apothikarios may be run by a user who is not an administrator, from a systemd user timer (`REQ-089`), and also from cron or from a container (`REQ-092`).
 - The configuration file may hold the API credentials (`REQ-006`).
 
 ## Decision
@@ -24,7 +24,7 @@ Apothikarios is installed with a system package. A container image that includes
 
 The package does not create any configuration file or directory.
 
-The configuration file is named `config.yaml`. Its default location depends on the user that runs Apothikarios, in the same way as the state file (`REQ-035`):
+The configuration file is named `config.yaml`. Its default location depends on the user that runs Apothikarios, in the same way as the state file (`REQ-036`):
 
 | User         | Configuration file                         | State file directory              |
 | ------------ | ------------------------------------------ | --------------------------------- |
@@ -40,9 +40,9 @@ When the configuration file does not exist at the path that applies, the default
 - In a terminal, it offers the user to create the file at that path.
 - Without a terminal, as when it runs from a timer, from cron or from a container, there is nobody to answer. Apothikarios reports the error and stops, without creating anything.
 
-When the executable creates the configuration file, whether through `init` or because the user accepted the offer, it also creates the directories of the path that do not exist. The file and those directories belong to the user that runs Apothikarios, and only that user can access them: the directories are created with mode `0700` and the file with mode `0600`.
+When the executable creates the configuration file, whether through `config init` or because the user accepted the offer, it also creates the directories of the path that do not exist. The file and those directories belong to the user that runs Apothikarios, and only that user can access them: the directories are created with mode `0700` and the file with mode `0600`.
 
-The units of the systemd timer are not part of this decision: they belong to the decision on systemd integration. Apothikarios creates the timer only when the configuration asks for it (`REQ-091`).
+The units of the systemd timer are not part of this decision: they belong to the decision on systemd integration. Apothikarios creates the timer only when the configuration asks for it (`REQ-090`).
 
 ## Alternatives considered
 

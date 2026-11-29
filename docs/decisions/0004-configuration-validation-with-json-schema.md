@@ -8,15 +8,14 @@
 The [configuration schema](0002-configuration-schema.md) defines which keys the configuration file has, how each resource is declared and which values each field accepts. Whether a file follows those rules has to be checked somewhere, and the rules fall into two groups:
 
 - Syntax: which keys exist, which are required, the type and range of each value, which values an enumerated field accepts, and which fields exclude each other, such as `url` and `socket`, or `mirror`, `local_repo`, `merge` and `promoted_from` in a publication component. Schedules have their own field syntax ([0003](0003-schedule-syntax.md)).
-- Semantics: whether the parts of the file agree with each other. A merge that uses a mirror that is not declared (`REQ-027`), a promotion loop, a retention that keeps fewer snapshots than a merge source takes (`REQ-053`), or duplicated or conflicting content (`REQ-010`).
+- Semantics: whether the parts of the file agree with each other. A merge that uses a mirror that is not declared (`REQ-028`), a promotion loop, a retention that keeps fewer snapshots than a merge source takes (`REQ-053`), or duplicated or conflicting content (`REQ-010`).
 
 Several requirements constrain how the file is checked:
 
-- A JSON Schema validates the configuration syntax, and its URL is provided so that users can write the file with help from their editor (`REQ-107`).
+- A JSON Schema validates the configuration syntax, and its URL is provided so that users can write the file with help from their editor (`REQ-012`).
 - Any unrecognized parameter is an error (`REQ-011`).
-- Errors say where and what the problem is (`REQ-012`), and all of them are reported, not just the first one (`REQ-013`).
-- The configuration is checked before any action (`REQ-026`), and the user can check it on demand (`REQ-025`).
-- Apothikarios writes to the configuration file too, and comments are lost when it does (`REQ-014`).
+- Errors say where and what the problem is (`REQ-013`), and all of them are reported, not just the first one (`REQ-014`).
+- The configuration is checked before any action (`REQ-027`), and the user can check it on demand (`REQ-026`).
 
 ## Decision
 
@@ -24,7 +23,7 @@ The syntax of the configuration file is described by a JSON Schema, following th
 
 The schema checks the syntax: every key, whether it is required, the type and range of every value, the values of enumerated fields, and the fields that exclude each other. It does not allow keys that it does not define, which is how unrecognized parameters become errors (`REQ-011`). The code of Apothikarios checks only the semantics: references between parts of the file, promotion loops, retention against the snapshots that merges take, and duplicated or conflicting content.
 
-Apothikarios validates the configuration against the schema itself, every time it checks the configuration. It uses the copy of the schema embedded in its executable, so the schema it applies is always the one of its own version. Each error names the resource and the property where it is found, for example that the local repo `repo` has a property `nonexistent` that the schema does not define. Every error found is reported, not just the first one (`REQ-013`).
+Apothikarios validates the configuration against the schema itself, every time it checks the configuration. It uses the copy of the schema embedded in its executable, so the schema it applies is always the one of its own version. Each error names the resource and the property where it is found, for example that the local repo `repo` has a property `nonexistent` that the schema does not define. Every error found is reported, not just the first one (`REQ-014`).
 
 The checks run in order. A file that is not valid YAML is reported with the error of the YAML parser, which gives the line, and nothing else is checked. A valid YAML file is then validated against the schema. The semantic checks run only when the schema finds no error, because they rely on the structure that the schema guarantees.
 
@@ -33,13 +32,13 @@ The schema is distributed in two ways besides the executable:
 - It is installed with the other files of the package.
 - The developer publishes it at a public URL. The URL carries the version of Apothikarios, the same one as the program, so each version of the schema stays available and a configuration is never checked in the editor against the schema of another version.
 
-`init` writes the following line at the start of the configuration file it creates, with the URL of the schema of the running version:
+`config init` writes the following line at the start of the configuration file it creates, with the URL of the schema of the running version:
 
 ```yaml
 # yaml-language-server: $schema=<URL of the schema of this version>
 ```
 
-Editors that use `yaml-language-server` read that line and check the file against the schema while the user writes it. Comments are lost when Apothikarios writes to the configuration file (`REQ-014`), so Apothikarios writes this line again at the start of the file every time it writes to it.
+Editors that use `yaml-language-server` read that line and check the file against the schema while the user writes it.
 
 ## Alternatives considered
 
@@ -52,7 +51,7 @@ Editors that use `yaml-language-server` read that line and check the file agains
 ## Consequences
 
 - Positive: the syntax rules are written once, in the schema, and the same schema helps the user in the editor and checks the file in the program.
-- Positive: the code of the configuration check only deals with the semantics, which makes it easier to write and to maintain (`REQ-107`).
+- Positive: the code of the configuration check only deals with the semantics, which makes it easier to write and to maintain (`REQ-012`).
 - Positive: validation does not need network access, since the program uses its embedded copy.
 - Negative: the schema and the Go types of the configuration are both written by hand and have to be kept in step. A change in the configuration syntax means changing both.
 - Negative: errors point to the resource and the property, not to the line of the file.
