@@ -12,6 +12,16 @@ The first code of the project is the domain (`internal/domain`, [0013](../decisi
 - This code already carries traces and logs, using the [`go-types`](https://git.windmaker.net/a-castellano/go-types) and [`go-services`](https://git.windmaker.net/a-castellano/go-services) libraries. The code of the following milestones adds them by default.
 - Tests are written to validate the behaviour that the code defines.
 
+### Schedules
+
+The domain handles the schedules of [0003](../decisions/0003-schedule-syntax.md):
+
+- The domain parses the syntax of each field, such as `1-5,0`.
+- It decides which scheduled actions are due (`REQ-088`), following [0007](../decisions/0007-state-file-and-lock.md).
+- The current time is received as a parameter.
+- Whether a schedule has an occurrence between two moments is found without walking through every minute between them.
+- Schedules are evaluated by Apothikarios' own code, not by a cron library. It only covers what [0003](../decisions/0003-schedule-syntax.md) defines, weekday, hour and minute: the day of the month and the month are not handled.
+
 ### Requirements and decisions covered
 
 > PENDING: list proposed by an AI agent (Claude), to be reviewed by the developer. It follows the split of [0013](../decisions/0013-code-structure-and-tests.md): the domain holds the rules and depends on no external system; whatever talks to aptly, the disk or the network belongs to `internal/infra`, and whatever carries out a command belongs to `internal/app`.
@@ -27,10 +37,10 @@ Included:
 - Retention and cleaning: `REQ-074` to `REQ-077`, and `REQ-079` (without a cleaning schedule, a resource is cleaned whenever its retention allows it).
 - Packages of local repos, as a comparison between the directory and the repo: `REQ-038` (what has to be added), `REQ-039` (warning), `REQ-040` (what a one-to-one synchronization removes), `REQ-041` (same name, version and architecture with different content).
 - Comparison between the configuration and aptly: `REQ-033` (discrepancies) and `REQ-034` (resources missing from the configuration).
+- Schedules: which actions are due (`REQ-088`), as described in [Schedules](#schedules).
 
 To be decided by the developer:
 
-- Schedules: which actions are due (`REQ-088`), with the syntax of [0003](../decisions/0003-schedule-syntax.md).
 - Semantic checks of the configuration (`REQ-028`, `REQ-053`, promotion loops and pinned promoted components in `REQ-067`, the extraordinary merge of `REQ-059`): domain rules, or part of the configuration infrastructure ([0004](../decisions/0004-configuration-validation-with-json-schema.md))?
 - Dependencies between resources when something fails (`REQ-098`: a merge with a failed source is not generated, and neither are the publications that come from it).
 - GPG signing and verification keys (`REQ-019` to `REQ-025`, signing by default in `REQ-063`).
