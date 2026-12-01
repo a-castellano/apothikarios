@@ -1,0 +1,46 @@
+# Domain definition
+
+- Order: 2
+- Status: Not started
+
+## Goal
+
+The first code of the project is the domain (`internal/domain`, [0013](../decisions/0013-code-structure-and-tests.md)): the logic that manages repos, snapshots, merges and publications, as the requirements and the decisions describe it.
+
+## Scope
+
+- This code already carries traces and logs, using the `go-types` and `go-services` libraries. The code of the following milestones adds them by default.
+- Tests are written to validate the behaviour that the code defines.
+
+### Requirements and decisions covered
+
+> PENDING: list proposed by an AI agent (Claude), to be reviewed by the developer. It follows the split of [0013](../decisions/0013-code-structure-and-tests.md): the domain holds the rules and depends on no external system; whatever talks to aptly, the disk or the network belongs to `internal/infra`, and whatever carries out a command belongs to `internal/app`.
+
+Included:
+
+- Resource model: `REQ-016` (the comment is not a discrepancy), `REQ-037` (local repos cannot be modified), `REQ-044` (what a mirror declares), `REQ-047` (signature verification per mirror), `REQ-048` (mirrors cannot be modified), `REQ-069` (snapshots are not resources). Model: [0002](../decisions/0002-configuration-schema.md).
+- Merges: `REQ-054` to `REQ-059`.
+- Publications: `REQ-060` to `REQ-067`, including promotion and pinning.
+- Choosing which snapshots are used: `REQ-049` to `REQ-053`.
+- Creating snapshots: `REQ-043` (one snapshot per synchronization), `REQ-046` and `REQ-070` (only when it differs from the previous one, or when forced). Names: [0005](../decisions/0005-snapshot-naming.md). Change detection: [0011](../decisions/0011-change-detection.md).
+- Removing snapshots: `REQ-071` to `REQ-073`.
+- Retention and cleaning: `REQ-074` to `REQ-077`, and `REQ-079` (without a cleaning schedule, a resource is cleaned whenever its retention allows it).
+- Packages of local repos, as a comparison between the directory and the repo: `REQ-038` (what has to be added), `REQ-039` (warning), `REQ-040` (what a one-to-one synchronization removes), `REQ-041` (same name, version and architecture with different content).
+- Comparison between the configuration and aptly: `REQ-033` (discrepancies) and `REQ-034` (resources missing from the configuration).
+
+To be decided by the developer:
+
+- Schedules: which actions are due (`REQ-088`), with the syntax of [0003](../decisions/0003-schedule-syntax.md).
+- Semantic checks of the configuration (`REQ-028`, `REQ-053`, promotion loops and pinned promoted components in `REQ-067`, the extraordinary merge of `REQ-059`): domain rules, or part of the configuration infrastructure ([0004](../decisions/0004-configuration-validation-with-json-schema.md))?
+- Dependencies between resources when something fails (`REQ-098`: a merge with a failed source is not generated, and neither are the publications that come from it).
+- GPG signing and verification keys (`REQ-019` to `REQ-025`, signing by default in `REQ-063`).
+- Content of the webhooks: which change is notified and with which package diff (`REQ-080`, [0010](../decisions/0010-webhooks.md)).
+- The ports (interfaces) of the domain used by the use cases ([0013](../decisions/0013-code-structure-and-tests.md)): defined in this milestone, or with each infrastructure package?
+
+Left to other milestones: the configuration and its validation (`REQ-001` to `REQ-015`, `REQ-017`, `REQ-018`, `REQ-026`, `REQ-027`, `REQ-029` to `REQ-032`), the state file and the lock (`REQ-035`, `REQ-036`, `REQ-093` to `REQ-097`), commands and execution (`REQ-042`, `REQ-068`, `REQ-083` to `REQ-087`, `REQ-089` to `REQ-092`, `REQ-101` to `REQ-104`), the database cleanup of `REQ-078`, webhook delivery (`REQ-081`, `REQ-082`) and the classification of aptly responses (`REQ-099`, `REQ-100`).
+
+## Acceptance criteria
+
+- [ ] All code has explicit comments: what each function does, the definition of each type, struct and interface and of each of their fields, and detailed explanations of the complex parts of functions.
+- [ ] All tests pass.
+- [ ] Coverage is very high. It does not need to reach 100% when that would require checking impossible cases, or cases that are very complex to validate.
