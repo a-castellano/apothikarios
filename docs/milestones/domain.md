@@ -31,6 +31,20 @@ The semantic checks of the configuration ([0004](../decisions/0004-configuration
 - Errors have a type of their own, which carries where the error is, the resource and the property, and what it is (`REQ-013`).
 - If building the domain model fails, the check ends there: the semantic checks do not run.
 
+### Failures and dependencies
+
+`REQ-098` is split in two. The execution policy, which stops the work on the failed resource, goes on with the others, logs every error and sends it as a webhook, belongs to `internal/app`. The domain provides, from the `Configuration`:
+
+- The dependencies between resources: a merge depends on its sources, each component of a publication on its origin, and a promoted component on the component it is promoted from.
+- The order in which resources are processed: sources first, then merges, then publications (`REQ-065`).
+- Given the resources that failed, which other resources are blocked, directly or through others.
+
+The rules for what fails and what is blocked:
+
+- The files of the directory of a local repo are handled as [0011](../decisions/0011-change-detection.md#the-directory-of-a-local-repo) says: a `.deb` file with an error is reported and not uploaded, and the rest of the directory is handled as usual.
+- A failed action blocks the resources that depend on it only when it changes what they use: a failed cleaning of snapshots does not block them.
+- A publication with any blocked component is not touched.
+
 ### Requirements and decisions covered
 
 > PENDING: list proposed by an AI agent (Claude), to be reviewed by the developer. It follows the split of [0013](../decisions/0013-code-structure-and-tests.md): the domain holds the rules and depends on no external system; whatever talks to aptly, the disk or the network belongs to `internal/infra`, and whatever carries out a command belongs to `internal/app`.
@@ -48,15 +62,15 @@ Included:
 - Comparison between the configuration and aptly: `REQ-033` (discrepancies) and `REQ-034` (resources missing from the configuration).
 - Schedules: which actions are due (`REQ-088`), as described in [Schedules](#schedules).
 - Semantic checks of the configuration and their errors: `REQ-010`, `REQ-013`, `REQ-014`, `REQ-028`, `REQ-053` and `REQ-067`, as described in [Configuration checks](#configuration-checks).
+- Dependencies between resources when something fails (`REQ-098`), as described in [Failures and dependencies](#failures-and-dependencies).
 
 To be decided by the developer:
 
-- Dependencies between resources when something fails (`REQ-098`: a merge with a failed source is not generated, and neither are the publications that come from it).
 - GPG signing and verification keys (`REQ-019` to `REQ-025`, signing by default in `REQ-063`).
 - Content of the webhooks: which change is notified and with which package diff (`REQ-080`, [0010](../decisions/0010-webhooks.md)).
 - The ports (interfaces) of the domain used by the use cases ([0013](../decisions/0013-code-structure-and-tests.md)): defined in this milestone, or with each infrastructure package?
 
-Left to other milestones: the configuration and its validation (`REQ-001` to `REQ-009`, `REQ-011`, `REQ-012`, `REQ-015`, `REQ-017`, `REQ-018`, `REQ-026`, `REQ-027`, `REQ-029` to `REQ-032`, and `REQ-013` and `REQ-014` for the errors of the YAML and of the schema), the state file and the lock (`REQ-035`, `REQ-036`, `REQ-093` to `REQ-097`), commands and execution (`REQ-042`, `REQ-068`, `REQ-083` to `REQ-087`, `REQ-089` to `REQ-092`, `REQ-101` to `REQ-104`), the database cleanup of `REQ-078`, webhook delivery (`REQ-081`, `REQ-082`) and the classification of aptly responses (`REQ-099`, `REQ-100`).
+Left to other milestones: the configuration and its validation (`REQ-001` to `REQ-009`, `REQ-011`, `REQ-012`, `REQ-015`, `REQ-017`, `REQ-018`, `REQ-026`, `REQ-027`, `REQ-029` to `REQ-032`, and `REQ-013` and `REQ-014` for the errors of the YAML and of the schema), the state file and the lock (`REQ-035`, `REQ-036`, `REQ-093` to `REQ-097`), commands and execution (the execution policy of `REQ-098`, `REQ-042`, `REQ-068`, `REQ-083` to `REQ-087`, `REQ-089` to `REQ-092`, `REQ-101` to `REQ-104`), the database cleanup of `REQ-078`, webhook delivery (`REQ-081`, `REQ-082`) and the classification of aptly responses (`REQ-099`, `REQ-100`).
 
 ## Acceptance criteria
 
