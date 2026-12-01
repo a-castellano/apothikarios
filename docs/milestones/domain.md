@@ -45,6 +45,13 @@ The rules for what fails and what is blocked:
 - A failed action blocks the resources that depend on it only when it changes what they use: a failed cleaning of snapshots does not block them.
 - A publication with any blocked component is not touched.
 
+### GPG keys
+
+- The domain models the signing keys (`REQ-019`, `REQ-020`), the verification keys (`REQ-021`, `REQ-022`) and the signing of each publication, which is either a signing key or no signing (`REQ-063`). Turning them into requests of the aptly API belongs to `internal/infra/aptly`.
+- The domain compares the verification keys of the configuration with those in aptly: which keys have to be added (`REQ-023`), and which keys in aptly are missing from the configuration (`REQ-024`, `REQ-025`).
+- Every verification key has its key IDs in the configuration, including one given as an ASCII-armored key ([0002](../decisions/0002-configuration-schema.md#gpg-keys)). They are compared by their last 16 characters with the `KeyID` that aptly lists, because the `Fingerprint` that aptly 1.6.3 lists for a key with subkeys is that of its last subkey, not of the key.
+- A verification key that fails to be added blocks no other resource.
+
 ### Requirements and decisions covered
 
 > PENDING: list proposed by an AI agent (Claude), to be reviewed by the developer. It follows the split of [0013](../decisions/0013-code-structure-and-tests.md): the domain holds the rules and depends on no external system; whatever talks to aptly, the disk or the network belongs to `internal/infra`, and whatever carries out a command belongs to `internal/app`.
@@ -63,10 +70,10 @@ Included:
 - Schedules: which actions are due (`REQ-088`), as described in [Schedules](#schedules).
 - Semantic checks of the configuration and their errors: `REQ-010`, `REQ-013`, `REQ-014`, `REQ-028`, `REQ-053` and `REQ-067`, as described in [Configuration checks](#configuration-checks).
 - Dependencies between resources when something fails (`REQ-098`), as described in [Failures and dependencies](#failures-and-dependencies).
+- GPG signing and verification keys: `REQ-019` to `REQ-025` and `REQ-063`, as described in [GPG keys](#gpg-keys).
 
 To be decided by the developer:
 
-- GPG signing and verification keys (`REQ-019` to `REQ-025`, signing by default in `REQ-063`).
 - Content of the webhooks: which change is notified and with which package diff (`REQ-080`, [0010](../decisions/0010-webhooks.md)).
 - The ports (interfaces) of the domain used by the use cases ([0013](../decisions/0013-code-structure-and-tests.md)): defined in this milestone, or with each infrastructure package?
 

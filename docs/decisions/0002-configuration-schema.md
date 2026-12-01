@@ -67,7 +67,7 @@ Signing keys and verification keys are declared in separate blocks, because the 
 
 Signing keys (`REQ-019`, `REQ-020`) are already on the aptly server; the configuration only names them. Each one has a single key ID, the path of its passphrase file on the aptly server if it has a passphrase, and its keyring and secret keyring when they are not the default ones. Publications refer to a signing key by its name.
 
-Verification keys (`REQ-021` to `REQ-025`) are global and Apothikarios adds them to aptly. Each one is given either by one or more key IDs plus the keyserver to download them from, or by the ASCII-armored key itself; giving both, or neither, is an error. The `report_unmanaged_keys` setting says whether `state check` warns about keys in aptly that are not in the configuration. It is optional and defaults to `true`.
+Verification keys (`REQ-021` to `REQ-025`) are global and Apothikarios adds them to aptly. Each one is given by one or more key IDs and either the keyserver to download them from or the ASCII-armored key itself; giving both a keyserver and an armored key, or neither, is an error. An armored key also needs its key IDs, because aptly does not say which keys an import added, and Apothikarios needs them to compare the keys of the configuration with those in aptly. The `report_unmanaged_keys` setting says whether `state check` warns about keys in aptly that are not in the configuration. It is optional and defaults to `true`.
 
 Key IDs are full fingerprints (40 hexadecimal characters), not 16-character long IDs, because long IDs can collide.
 
@@ -88,6 +88,8 @@ gpg:
           - 4CB50190207B4758A3F73A2C6ED0E7B82643E131
         keyserver: hkp://keyserver.ubuntu.com:80
       internal-repo:
+        key_ids:
+          - 89ABCDEF0123456789ABCDEF0123456789ABCDEF
         armored_key: |
           -----BEGIN PGP PUBLIC KEY BLOCK-----
           ...
