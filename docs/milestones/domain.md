@@ -9,7 +9,7 @@ The first code of the project is the domain (`internal/domain`, [0013](../decisi
 
 ## Scope
 
-- This code already carries traces and logs, using the `go-types` and `go-services` libraries. The code of the following milestones adds them by default.
+- This code already carries traces and logs, using the [`go-types`](https://git.windmaker.net/a-castellano/go-types) and [`go-services`](https://git.windmaker.net/a-castellano/go-services) libraries. The code of the following milestones adds them by default.
 - Tests are written to validate the behaviour that the code defines.
 
 ### Requirements and decisions covered

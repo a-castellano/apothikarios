@@ -18,7 +18,7 @@ Set up the development environment so that every Go task can be run in it: unit 
 - [ ] `go.mod` declares the module `github.com/a-castellano/apothikarios` and Go 1.27.
 - [ ] `development/docker-compose.yml` starts the `golang` container from `base_golang_1_27`, with the project mounted and the Go module cache kept in `development/.gomodcache/`.
 - [ ] `.gitignore` excludes `development/.gomodcache/` and the coverage reports (`cover/`, `coverage.html`).
-- [ ] The `Makefile` has, as in `home-ip-monitor`: `lint` (`go vet`), `test` (`unit_tests`), `test_integration` (`integration_tests`), the per-package targets (`test_<package>`, `test_<package>_unit`), `race`, `coverage`, `coverhtml` and `help`.
+- [ ] The `Makefile` has, as in `apothikarios`: `lint` (`go vet`), `test` (`unit_tests`), `test_integration` (`integration_tests`), the per-package targets (`test_<package>`, `test_<package>_unit`), `race`, `coverage`, `coverhtml` and `help`.
 - [ ] `make lint`, `make test`, `make test_integration` and `make coverage` finish without errors inside the container, run through `podman compose -f development/docker-compose.yml exec golang ...`.
-- [ ] `.gitlab-ci.yml` uses `base_golang_1_27` and has the lint, unit test, coverage and SonarQube analysis stages (`development/sonar-project.properties`), as in `home-ip-monitor`.
+- [ ] `.gitlab-ci.yml` uses `base_golang_1_27` and has the lint, unit test, coverage and SonarQube analysis stages (`development/sonar-project.properties`), as in `apothikarios`.
 - [ ] The pipeline passes on GitLab and SonarQube receives the coverage.
