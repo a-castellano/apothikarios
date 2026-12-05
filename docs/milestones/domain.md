@@ -28,13 +28,10 @@ Included:
 - Retention and cleaning: `REQ-074` to `REQ-077`, and `REQ-079` (without a cleaning schedule, a resource is cleaned whenever its retention allows it).
 - Packages of local repos, as a comparison between the directory and the repo: `REQ-038` (what has to be added), `REQ-039` (warning), `REQ-040` (what a one-to-one synchronization removes), `REQ-041` (same name, version and architecture with different content).
 - Comparison between the configuration and aptly: `REQ-033` (discrepancies) and `REQ-034` (resources missing from the configuration).
+- The package diff of the webhooks: which packages a change added and which it removed (`REQ-080`, [0011](../decisions/0011-change-detection.md#packages-in-webhooks)). How that information is sent, that is, the content and the delivery of the webhooks ([0010](../decisions/0010-webhooks.md)), belongs to `internal/infra`.
+- The ports (interfaces) of the domain that the use cases depend on ([0013](../decisions/0013-code-structure-and-tests.md)).
 
-To be decided by the developer:
-
-- Content of the webhooks: which change is notified and with which package diff (`REQ-080`, [0010](../decisions/0010-webhooks.md)).
-- The ports (interfaces) of the domain used by the use cases ([0013](../decisions/0013-code-structure-and-tests.md)): defined in this milestone, or with each infrastructure package?
-
-Left to other milestones: the configuration and its validation (`REQ-001` to `REQ-009`, `REQ-011`, `REQ-012`, `REQ-015`, `REQ-017`, `REQ-018`, `REQ-026`, `REQ-027`, `REQ-029` to `REQ-032`, and `REQ-013` and `REQ-014` for the errors of the YAML and of the schema), the state file and the lock (`REQ-035`, `REQ-036`, `REQ-093` to `REQ-097`), commands and execution (the execution policy of `REQ-098`, `REQ-042`, `REQ-068`, `REQ-083` to `REQ-087`, `REQ-089` to `REQ-092`, `REQ-101` to `REQ-104`), the database cleanup of `REQ-078`, webhook delivery (`REQ-081`, `REQ-082`) and the classification of aptly responses (`REQ-099`, `REQ-100`).
+Left to other milestones: the configuration and its validation (`REQ-001` to `REQ-009`, `REQ-011`, `REQ-012`, `REQ-015`, `REQ-017`, `REQ-018`, `REQ-026`, `REQ-027`, `REQ-029` to `REQ-032`, and `REQ-013` and `REQ-014` for the errors of the YAML and of the schema), the state file and the lock (`REQ-035`, `REQ-036`, `REQ-093` to `REQ-097`), commands and execution (the execution policy of `REQ-098`, `REQ-042`, `REQ-068`, `REQ-083` to `REQ-087`, `REQ-089` to `REQ-092`, `REQ-101` to `REQ-104`), the database cleanup of `REQ-078`, the content and the delivery of the webhooks (`REQ-081`, `REQ-082`, [0010](../decisions/0010-webhooks.md)) and the classification of aptly responses (`REQ-099`, `REQ-100`).
 
 ## Acceptance criteria
 

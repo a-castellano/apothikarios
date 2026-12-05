@@ -18,6 +18,7 @@ Add to the domain the dependencies between resources, so that a failure only sto
 The rules for what fails and what is blocked:
 
 - The files of the directory of a local repo are handled as [0011](../decisions/0011-change-detection.md#the-directory-of-a-local-repo) says: a `.deb` file with an error is reported and not uploaded, and the rest of the directory is handled as usual.
+- A local repo with a package that cannot be uploaded is a failed resource, as `REQ-098` says: whatever depends on it is not updated in that execution.
 - A failed action blocks the resources that depend on it only when it changes what they use: a failed cleaning of snapshots does not block them.
 - A publication with any blocked component is not touched.
 

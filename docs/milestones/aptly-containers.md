@@ -14,6 +14,13 @@ Two images, which the developer builds in `limani` (`harbor.windmaker.net/limani
 - An aptly image with the service running (`aptly api serve`), against which the integration tests run.
 - An image with the test repository, used as the original repository of the mirrors, so that the tests never depend on the internet.
 
+The environment also covers every way of reaching the aptly API:
+
+- A proxy in front of aptly, to test basic authentication (`REQ-006`, `REQ-007`).
+- A Unix socket shared with the Go container, to test the connection through a socket ([0012](../decisions/0012-aptly-api-client.md)).
+
+Connections over `https://` (`REQ-004`, `REQ-005`) are not tested: Go's standard library makes them, not Apothikarios, and testing them would need a test CA and containers that trust it.
+
 ## Acceptance criteria
 
 aptly image:
@@ -36,4 +43,8 @@ Integration in the project:
 - [ ] An integration test checks, from the Go container, that aptly answers on `/api/version` with version 1.6.3.
 - [ ] The CI runs the integration tests (`make test_integration`) with both images as services, and they pass.
 
-> PENDING: testing basic authentication and `https://` needs a proxy in front of aptly (`REQ-004` to `REQ-007`), and testing the Unix socket needs a socket shared with the Go container ([0012](../decisions/0012-aptly-api-client.md)). Do they belong to this milestone, or to the one that tests the connection with aptly?
+> PENDING: criteria for the proxy and the socket, proposed by an AI agent (Claude), to be reviewed by the developer:
+>
+> - [ ] `development/docker-compose.yml` starts a proxy in front of aptly that asks for basic authentication.
+> - [ ] The aptly API can be reached from the Go container through a Unix socket.
+> - [ ] An integration test checks `/api/version` through the proxy, with valid credentials, and through the socket.
