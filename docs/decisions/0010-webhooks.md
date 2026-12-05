@@ -60,6 +60,7 @@ The events are the changes that Apothikarios makes in aptly:
 | Event | When |
 | ----- | ---- |
 | `mirror.created`, `local_repo.created`, `publication.created` | A resource of the configuration is created in aptly. |
+| `mirror.removed`, `local_repo.removed`, `publication.removed` | A resource missing from the configuration is removed from aptly, after the user accepts it in `state maintain` (`REQ-034`, [0008](0008-command-line-interface.md#questions-without-a-terminal)). |
 | `mirror.updated` | A mirror is updated. |
 | `local_repo.updated` | Packages are added to a local repo, or removed from it by a synchronization. |
 | `snapshot.created`, `snapshot.removed` | A snapshot of a resource is created, or removed by a cleaning. |

@@ -17,15 +17,25 @@ Milestones are listed in the order in which they are carried out.
 | 5 | [Configuration checks](configuration-checks.md) | Not started |
 | 6 | [Failures and dependencies](failures-and-dependencies.md) | Not started |
 | 7 | [GPG keys](gpg-keys.md) | Not started |
-| 8 | Configuration schema | To be written |
-| 9 | Configuration infrastructure | To be written |
+| 8 | [Configuration schema](configuration-schema.md) | Not started |
+| 9 | Schema publication | To be written |
+| 10 | [Configuration infrastructure](configuration-infrastructure.md) | Not started |
+| 11 | [State file and lock](state-file-and-lock.md) | Not started |
+| 12 | [Reading .deb files](deb-files.md) | Not started |
+| 13 | [aptly API client](aptly-api-client.md) | Not started |
+| 14 | [Webhooks](webhooks.md) | Not started |
+| 15 | [systemd units](systemd-units.md) | Not started |
+| 16 | [Use cases](use-cases.md) | Not started |
+| 17 | [Command line](command-line.md) | Not started |
+| 18 | [Packaging](packaging.md) | Not started |
 
 ## Rules for every milestone
 
 - The code is written for Go 1.27, the version of the `harbor.windmaker.net/limani/base_golang_1_27` image used in development, CI and production ([0013](../decisions/0013-code-structure-and-tests.md)).
 - From the domain milestone on, all code carries logs and traces by default, using the developer's [`go-types`](https://git.windmaker.net/a-castellano/go-types) and [`go-services`](https://git.windmaker.net/a-castellano/go-services) libraries.
 - Every operation that takes time is traced; a very simple function does not get a span of its own.
+- For now, the CI pipeline runs every job on every branch. Conditions, such as running some tests only on some branches or building packages only for new versions, will be defined later.
 
 ---
 
-_Milestones in this directory are defined by the developer and written down by an AI agent (Claude) from the developer's dictation. The acceptance criteria of the CI and aptly milestones, and the list of requirements of the domain milestone, were proposed by an AI agent (Claude) at the developer's request. The domain milestone was split into the schedules, configuration checks, failures and dependencies, and GPG keys milestones by an AI agent (Claude) at the developer's request, which also wrote their goals from their scope. This index was written by an AI agent (Claude) at the developer's request, and the links to `go-types` and `go-services` were added by an AI agent (Claude) at the developer's request._
+_Milestones in this directory are defined by the developer and written down by an AI agent (Claude) from the developer's dictation. The acceptance criteria of the CI and aptly milestones, and the list of requirements of the domain milestone, were proposed by an AI agent (Claude) at the developer's request. The domain milestone was split into the schedules, configuration checks, failures and dependencies, and GPG keys milestones by an AI agent (Claude) at the developer's request, which also wrote their goals from their scope. Milestones 8 and 10 to 18 were written by an AI agent (Claude) at the developer's request, from the requirements and the decisions, to be reviewed by the developer. This index was written by an AI agent (Claude) at the developer's request, and the links to `go-types` and `go-services` were added by an AI agent (Claude) at the developer's request._

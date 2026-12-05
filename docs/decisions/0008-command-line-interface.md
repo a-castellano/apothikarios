@@ -65,6 +65,8 @@ With `--output json`, the warnings and the errors of the command go inside the J
 
 When a command needs an answer from the user, such as the offer to create a missing configuration file ([0006](0006-locations.md)), it only asks in a terminal. Without one, a missing answer is an error and the command stops, without changing anything.
 
+There is one exception. `state maintain` asks whether to remove each resource that is in aptly but missing from the configuration (`REQ-034`). Without a terminal, it only warns about those resources and goes on, so that a scheduled execution does not fail because of them. `state check` never removes anything: it only reports those resources, as part of its comparison with the configuration.
+
 ### Exit codes
 
 | Code | Meaning                                                                                                  |
