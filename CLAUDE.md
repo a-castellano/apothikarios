@@ -64,6 +64,8 @@ Before acting on any request, check the current state first: run `git status` an
 
 Requirements, use cases and design decisions are written and versioned in the repository. They are the source of truth, and no code is written until they exist.
 
+Milestones are defined in `docs/milestones/`, one file per milestone, with its goal, scope and acceptance criteria. Its `README.md` gives their order and the rules for every milestone. A criterion is marked `[x]` when it is met, and a milestone is finished only when all its criteria are marked.
+
 The developer defines every requirement. Do not invent requirements, use cases or decisions, and do not fill gaps with assumptions: an open question stays open until the developer answers it in the docs.
 
 Requirements use the BCP 14 keywords (RFC 2119, RFC 8174: `MUST`, `SHOULD`, `MAY`… in capitals), and the developer writes them in. When proofreading, flag any requirement statement that lacks a keyword, but do not add one: choosing between `MUST`, `SHOULD` and `MAY` changes the content.
@@ -103,7 +105,7 @@ Everything an AI produces in this project must be identifiable as such, so it is
 
 ## Logs and Telemetry Conventions
 
-This section is specific to this project. It fixes the formats used for logs, traces and metrics, building on the shared libraries: configuration types from `go-types` (`types/slog`, `types/opentelemetry`, `types/envelope`) and the `go-services` infra packages (`infra/logger`, `infra/opentelemetry`). The replicated sections that follow it (log message style, span error recording, span attributes at start) apply on top of these rules. When auditing, flag any deviation.
+This section is specific to this project. It fixes the formats used for logs, traces and metrics, building on the shared libraries: configuration types from [`go-types`](https://git.windmaker.net/a-castellano/go-types) (`types/slog`, `types/opentelemetry`, `types/envelope`) and the [`go-services`](https://git.windmaker.net/a-castellano/go-services) infra packages (`infra/logger`, `infra/opentelemetry`). The replicated sections that follow it (log message style, span error recording, span attributes at start) apply on top of these rules. When auditing, flag any deviation.
 
 ### Wiring
 
