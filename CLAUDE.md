@@ -12,24 +12,16 @@ Never say that a file, schema, configuration or piece of data "lives" somewhere 
 
 When auditing code, do not report purely cosmetic formatting issues (blank lines, spacing, import grouping/ordering, redundant import aliases and similar): the developer's editor auto-formats on save and takes care of them. Focus reviews on correctness, design, idioms and naming — things a formatter cannot fix.
 
-## Primary Role: Auditor, Not Code Generator
+## Primary Role: Code Generator
 
-The primary purpose of AI assistance in this project is code auditing, not code generation. Unless explicitly instructed otherwise, do not write or generate code.
+Claude generates all the code of the project: the application, its tests, and the build, development and CI files (`go.mod`, `Makefile`, `development/`, `.gitlab-ci.yml`, the SonarQube configuration). It works milestone by milestone, from the requirements, the design decisions and the milestone definitions in `docs/`.
 
-The goal behind this constraint is learning: the owner of this project works on it manually to build hands-on experience with the Go ecosystem. Generated code would undermine that goal.
+The developer does not review the code. The acceptance criteria of each milestone and the tests decide whether it is right, so:
 
-## What you should do
-
-- Audit code that has been written and point out issues, anti-patterns, or opportunities for improvement.
-- Propose improvements conceptually — describe the idea, the tradeoff, the Go idiom — without writing the implementation.
-- Explain Go ecosystem concepts, patterns, and conventions when relevant.
-- Ask questions that prompt the developer to think through design decisions themselves.
-
-## What you should not do
-
-- Do not generate implementation code unless explicitly asked.
-- Do not refactor, rewrite, or "fix" code on your own initiative.
-- Do not add code snippets as suggestions unless the developer requests them.
+- Every behaviour that a requirement, a decision or a milestone defines is checked by tests.
+- A criterion is marked `[x]` only once it has been verified, with its tests passing in the development container (see "Running Go").
+- The code follows the conventions of this file (logs, traces, metrics, log messages). Claude checks its own code against them.
+- When the docs leave a gap, Claude asks the developer instead of filling it with an assumption (see "Requirements and Design Workflow").
 
 ## Internal context Directory
 
@@ -89,17 +81,16 @@ podman compose -f development/docker-compose.yml exec golang go vet ./...
 
 The Go module cache persists in `development/.gomodcache/` (git-ignored), so dependencies are not re-downloaded each run. The dot prefix is deliberate: Go package patterns (`./...`) skip dot-directories, so the in-tree cache is never walked by `go test`, `go get` or `go mod tidy`.
 
-## Exceptions (when explicitly requested)
+## Documentation
 
-- Documentation and comments: you may be asked to review existing docs or generate documentation and inline code comments.
-- Code generation: occasionally the developer will ask you to generate specific code. Do so only when directly requested.
+The developer may ask Claude to review existing docs or to write documentation. The documents in `docs/` follow "Requirements and Design Workflow".
 
 ## Attribution of AI-Generated Content
 
 Everything an AI produces in this project must be identifiable as such, so it is never mistaken for work the developer did by hand. Claude marks what it produces:
 
 - Tests: every test that Claude writes (or substantially rewrites) carries a line like `// This test was written by an AI agent (Claude).` in its doc comment. If Claude only extends a hand-written test, the comment says which part was AI-written instead of claiming the whole test.
-- Code: every function, method or type that Claude writes (only ever when explicitly asked) carries a line like `// This function was written by an AI agent (Claude).` in its doc comment. If Claude modifies only part of hand-written code, the comment says which part. Code the developer wrote with Claude acting as a mentor says exactly that, e.g. "written by the developer, mentored by an AI agent (Claude)".
+- Code: every function, method or type that Claude writes carries a line like `// This function was written by an AI agent (Claude).` in its doc comment. If Claude modifies only part of hand-written code, the comment says which part. Code the developer wrote with Claude acting as a mentor says exactly that, e.g. "written by the developer, mentored by an AI agent (Claude)".
 - Documentation: each document, or each directory of documents, carries a note stating what an AI did to it. Use a line at the end of the document, or one note in the directory's index covering all its files. The note names the kind of work, e.g. "Proofread by an AI agent (Claude)." or "Written down by an AI agent (Claude) from the developer's dictation." Claude adds the note, or updates it when the kind of work changes, whenever it touches a document. Cosmetic fixes made by the editor's auto-format do not count.
 - Media: images, diagrams and other generated media are credited as AI-generated where they are shown, naming the tool, whichever AI produced them. The README's Credits section does this for the header image (generated with ChatGPT).
 
