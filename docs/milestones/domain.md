@@ -15,7 +15,7 @@ The first code of the project is the domain (`internal/domain`, [0013](../decisi
 
 ### Requirements and decisions covered
 
-> PENDING: list proposed by an AI agent (Claude), to be reviewed by the developer. It follows the split of [0013](../decisions/0013-code-structure-and-tests.md): the domain holds the rules and depends on no external system; whatever talks to aptly, the disk or the network belongs to `internal/infra`, and whatever carries out a command belongs to `internal/app`.
+It follows the split of [0013](../decisions/0013-code-structure-and-tests.md): the domain holds the rules and depends on no external system; whatever talks to aptly, the disk or the network belongs to `internal/infra`, and whatever carries out a command belongs to `internal/app`.
 
 Included:
 

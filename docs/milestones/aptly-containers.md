@@ -1,6 +1,6 @@
 # aptly container environment
 
-- Order: to be decided, after the domain milestone and the configuration milestones
+- Order: 3
 - Status: Not started
 
 ## Goal
@@ -17,7 +17,7 @@ Two images, which the developer builds in `limani` (`harbor.windmaker.net/limani
 The environment also covers every way of reaching the aptly API:
 
 - A proxy in front of aptly, to test basic authentication (`REQ-006`, `REQ-007`).
-- A Unix socket shared with the Go container, to test the connection through a socket ([0012](../decisions/0012-aptly-api-client.md)).
+- A Unix socket, to test the connection through a socket ([0012](../decisions/0012-aptly-api-client.md)). Sharing a socket between containers is hard to set up in the local environment, so the socket is checked only in a CI job of its own.
 
 Connections over `https://` (`REQ-004`, `REQ-005`) are not tested: Go's standard library makes them, not Apothikarios, and testing them would need a test CA and containers that trust it.
 
@@ -42,9 +42,6 @@ Integration in the project:
 - [ ] `development/docker-compose.yml` starts both images next to the Go container; the aptly API can be reached from the Go container, and the test repository from aptly.
 - [ ] An integration test checks, from the Go container, that aptly answers on `/api/version` with version 1.6.3.
 - [ ] The CI runs the integration tests (`make test_integration`) with both images as services, and they pass.
-
-> PENDING: criteria for the proxy and the socket, proposed by an AI agent (Claude), to be reviewed by the developer:
->
-> - [ ] `development/docker-compose.yml` starts a proxy in front of aptly that asks for basic authentication.
-> - [ ] The aptly API can be reached from the Go container through a Unix socket.
-> - [ ] An integration test checks `/api/version` through the proxy, with valid credentials, and through the socket.
+- [ ] `development/docker-compose.yml` starts a proxy in front of aptly that asks for basic authentication.
+- [ ] An integration test checks `/api/version` through the proxy, with valid credentials.
+- [ ] A CI job of its own checks that aptly answers on `/api/version` through a Unix socket.

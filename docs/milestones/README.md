@@ -12,13 +12,13 @@ Milestones are listed in the order in which they are carried out.
 | ----- | --------- | ------ |
 | 1 | [CI and development environment setup](ci-and-development-environment.md) | Not started |
 | 2 | [Domain definition](domain.md) | Not started |
-| 3 | [Schedules](schedules.md) | Not started |
-| 4 | [Configuration checks](configuration-checks.md) | Not started |
-| 5 | [Failures and dependencies](failures-and-dependencies.md) | Not started |
-| 6 | [GPG keys](gpg-keys.md) | Not started |
-| 7 | Configuration schema | To be written |
-| 8 | Configuration infrastructure | To be written |
-| To be decided | [aptly container environment](aptly-containers.md) | Not started |
+| 3 | [aptly container environment](aptly-containers.md) | Not started |
+| 4 | [Schedules](schedules.md) | Not started |
+| 5 | [Configuration checks](configuration-checks.md) | Not started |
+| 6 | [Failures and dependencies](failures-and-dependencies.md) | Not started |
+| 7 | [GPG keys](gpg-keys.md) | Not started |
+| 8 | Configuration schema | To be written |
+| 9 | Configuration infrastructure | To be written |
 
 ## Rules for every milestone
 

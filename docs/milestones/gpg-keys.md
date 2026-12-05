@@ -1,6 +1,6 @@
 # GPG keys
 
-- Order: 6
+- Order: 7
 - Status: Not started
 
 ## Goal

@@ -1,6 +1,6 @@
 # Configuration checks
 
-- Order: 4
+- Order: 5
 - Status: Not started
 
 ## Goal
