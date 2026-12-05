@@ -19,7 +19,7 @@ Read, validate, create and keep the configuration file (`internal/infra/config`,
 - A file that the user cannot write is an error ([0004](../decisions/0004-configuration-validation-with-json-schema.md)).
 - Creating the file (`config init`, or the offer of [0006](../decisions/0006-locations.md)): it creates the missing directories with mode `0700` and the file with mode `0600`, owned by the user, with the schema line at the start followed by an example configuration, commented out, so that nothing is created in aptly until the user edits it. It never changes the permissions of a directory or file that already exists.
 
-The URL of the schema line is the one where the schema is published, which the schema publication milestone defines.
+The URL of the schema line is the one where the schema is published, which the [schema publication](schema-publication.md) milestone defines.
 
 ## Acceptance criteria
 

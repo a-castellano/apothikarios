@@ -16,7 +16,7 @@ Build the `.deb` package of Apothikarios with nfpm, as [0013](../decisions/0013-
 - A `Makefile` target builds the executable and the package.
 - The CI pipeline builds the package, as [0013](../decisions/0013-code-structure-and-tests.md) says, on every branch, like every other job for now ([index](README.md#rules-for-every-milestone)).
 - For now the package is only built: it is not uploaded anywhere.
-- Publishing the schema at its versioned URL ([0004](../decisions/0004-configuration-validation-with-json-schema.md)) belongs to the schema publication milestone. The rest of the release pipeline will be defined once there is a first working version.
+- Publishing the schema at its versioned URL ([0004](../decisions/0004-configuration-validation-with-json-schema.md)) belongs to the [schema publication](schema-publication.md) milestone. The rest of the release pipeline will be defined once there is a first working version.
 
 ## Acceptance criteria
 
