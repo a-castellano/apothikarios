@@ -1,0 +1,18 @@
+# Development environment of Apothikarios.
+# Every Go task (tests, vet, coverage, builds) runs inside the golang
+# container, built from the same image used in CI and production.
+# Written by an AI agent (Claude).
+
+# A project name of its own, so that the containers never clash with those of
+# other projects whose compose file is also stored in a "development" directory.
+name: apothikarios
+
+services:
+  # Go development container with the project code mounted.
+  golang:
+    image: harbor.windmaker.net/limani/base_golang_1_27
+    volumes:
+      - ..:/app # Mount the project directory into the container
+      - ./.gomodcache:/root/go/pkg/mod # Persist the Go module cache locally (dot-prefixed so Go package patterns like ./... never walk into it)
+    working_dir: /app
+    command: tail -f /dev/null # Keep the container running
