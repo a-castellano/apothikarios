@@ -1,7 +1,7 @@
 # Domain definition
 
 - Order: 2
-- Status: Not started
+- Status: In progress
 
 ## Goal
 
