@@ -3,8 +3,6 @@
 - Order: 12
 - Status: Not started
 
-> PENDING: written by an AI agent (Claude) at the developer's request, to be reviewed by the developer.
-
 ## Goal
 
 Read the packages of the directory of a local repo: the name, the version and the architecture of each `.deb` file, and its SHA256 (`internal/infra/debfile`, [0011](../decisions/0011-change-detection.md), [0013](../decisions/0013-code-structure-and-tests.md)).

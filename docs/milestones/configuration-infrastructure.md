@@ -3,8 +3,6 @@
 - Order: 10
 - Status: Not started
 
-> PENDING: written by an AI agent (Claude) at the developer's request, to be reviewed by the developer.
-
 ## Goal
 
 Read, validate and create the configuration file (`internal/infra/config`, [0013](../decisions/0013-code-structure-and-tests.md)), and turn it into the `Configuration` of the domain.

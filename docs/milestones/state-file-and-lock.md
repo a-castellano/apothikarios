@@ -3,8 +3,6 @@
 - Order: 11
 - Status: Not started
 
-> PENDING: written by an AI agent (Claude) at the developer's request, to be reviewed by the developer.
-
 ## Goal
 
 Keep the state file and the lock of [0007](../decisions/0007-state-file-and-lock.md) (`internal/infra/state`, [0013](../decisions/0013-code-structure-and-tests.md)).
