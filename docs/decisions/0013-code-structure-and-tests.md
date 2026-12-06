@@ -38,6 +38,7 @@ The use cases only see the ports of `internal/domain`; each package of `internal
 - `github.com/spf13/cobra`, for the commands and their options.
 - `go.yaml.in/yaml/v3`, the maintained continuation of `gopkg.in/yaml.v3`, for the configuration.
 - `github.com/santhosh-tekuri/jsonschema/v6`, for validating the configuration against the JSON Schema 2020-12 of [0004](0004-configuration-validation-with-json-schema.md).
+- `encoding/json/v2`, from the standard library of Go 1.27, wherever the code of Apothikarios reads or writes JSON, such as the state file and the lock ([0007](0007-state-file-and-lock.md)), the JSON output ([0008](0008-command-line-interface.md)), the webhooks ([0010](0010-webhooks.md)) and the aptly API ([0012](0012-aptly-api-client.md)). The code does not use `encoding/json`.
 - No library for `.deb` files: Apothikarios reads the `ar` archive and the `control` file of each package by itself.
 
 The `control` file is inside a compressed archive (`control.tar.gz`, `control.tar.xz` or `control.tar.zst`). The Go standard library only reads gzip, and Debian and Ubuntu packages usually use xz or zstd, so reading them needs `github.com/ulikunitz/xz` and `github.com/klauspost/compress/zstd`. The `ar` archive, the `tar` archive and the `control` file are still read by Apothikarios itself.
