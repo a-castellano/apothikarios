@@ -17,6 +17,7 @@ Read the packages of the directory of a local repo: the name, the version and th
 - The name of the file is never used to identify a package.
 - A `.deb` file that cannot be read as a package is an error for that file. What that error does to the local repo belongs to the [failures and dependencies](failures-and-dependencies.md) milestone.
 - Comparing the files with the packages of the repo is domain work ([domain](domain.md)).
+- The test `.deb` files, including duplicated, corrupt and broken ones, are provided by the developer from a web resource ([rules for every milestone](README.md#rules-for-every-milestone)).
 
 ## Acceptance criteria
 
