@@ -12,6 +12,7 @@ The project is in its definition phase. Requirements and design decisions are wr
 
 - [Requirements](docs/requirements/)
 - [Design decisions](docs/decisions/)
+- [Milestones](docs/milestones/)
 
 ## Credits
 

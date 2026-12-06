@@ -40,12 +40,7 @@ The schema is distributed in two ways besides the executable:
 
 Editors that use `yaml-language-server` read that line and check the file against the schema while the user writes it.
 
-The line always has to be there, pointing to the schema of the running version. The configuration check, which every command runs first (`REQ-029`), makes sure of it:
-
-- If the line is missing, Apothikarios inserts it at the start of the file.
-- If it points to the schema of another version, for example after Apothikarios is upgraded, Apothikarios replaces that line with the one of its own version.
-
-Apothikarios changes nothing else in the file, so the comments, the order and the layout of the rest are kept. Each time it adds or replaces the line, it logs a warning. In a dry run it only reports what it would change, since a dry run does not change the configuration (`REQ-103`).
+Apothikarios writes the line only when it creates the file. It does not add the line to a file that lacks it, nor correct a line that points to the schema of another version, for example after Apothikarios is upgraded. The documentation of Apothikarios recommends having the line at the start of the file, pointing to the schema of the version in use.
 
 Apothikarios has to be able to read and write the configuration file. If the user that runs it cannot write the file, the configuration check reports it as an error and the command stops.
 
@@ -56,6 +51,7 @@ Apothikarios has to be able to read and write the configuration file. If the use
 - Earlier versions of JSON Schema, such as draft-07, which older editors support better. Discarded: current `yaml-language-server` supports 2020-12.
 - Reading the schema installed with the package at run time. Discarded because a file that was changed, or that belongs to another version, would make the program check the configuration against the wrong rules.
 - A URL with a version of the schema of its own, which would change only when the configuration syntax changes. Discarded in favour of the version of the program, which needs no table of which program version uses which schema.
+- Making sure on every configuration check that the line is there and points to the schema of the running version, inserting it when it is missing and replacing it when it points to another version. Discarded: a recommendation in the documentation is enough, and the file does not need to change on every execution.
 
 ## Consequences
 
@@ -64,6 +60,7 @@ Apothikarios has to be able to read and write the configuration file. If the use
 - Positive: validation does not need network access, since the program uses its embedded copy.
 - Negative: the schema and the Go types of the configuration are both written by hand and have to be kept in step. A change in the configuration syntax means changing both.
 - Negative: errors point to the resource and the property, not to the line of the file.
+- Negative: a file written by hand without the line, or one kept after an upgrade, gives the editor no schema or the schema of another version until the user adds or updates the line.
 - Conditions: the installation path of the schema belongs to the decision on locations. The JSON Schema library used by the program belongs to the decisions on the code. The address of the server where the schema is published is not part of this decision.
 
 ## Considerations

@@ -12,24 +12,16 @@ Never say that a file, schema, configuration or piece of data "lives" somewhere 
 
 When auditing code, do not report purely cosmetic formatting issues (blank lines, spacing, import grouping/ordering, redundant import aliases and similar): the developer's editor auto-formats on save and takes care of them. Focus reviews on correctness, design, idioms and naming — things a formatter cannot fix.
 
-## Primary Role: Auditor, Not Code Generator
+## Primary Role: Code Generator
 
-The primary purpose of AI assistance in this project is code auditing, not code generation. Unless explicitly instructed otherwise, do not write or generate code.
+Claude generates all the code of the project: the application, its tests, and the build, development and CI files (`go.mod`, `Makefile`, `development/`, `.gitlab-ci.yml`, the SonarQube configuration). It works milestone by milestone, from the requirements, the design decisions and the milestone definitions in `docs/`.
 
-The goal behind this constraint is learning: the owner of this project works on it manually to build hands-on experience with the Go ecosystem. Generated code would undermine that goal.
+The developer does not review the code. The acceptance criteria of each milestone and the tests decide whether it is right, so:
 
-## What you should do
-
-- Audit code that has been written and point out issues, anti-patterns, or opportunities for improvement.
-- Propose improvements conceptually — describe the idea, the tradeoff, the Go idiom — without writing the implementation.
-- Explain Go ecosystem concepts, patterns, and conventions when relevant.
-- Ask questions that prompt the developer to think through design decisions themselves.
-
-## What you should not do
-
-- Do not generate implementation code unless explicitly asked.
-- Do not refactor, rewrite, or "fix" code on your own initiative.
-- Do not add code snippets as suggestions unless the developer requests them.
+- Every behaviour that a requirement, a decision or a milestone defines is checked by tests.
+- A criterion is marked `[x]` only once it has been verified, with its tests passing in the development container (see "Running Go").
+- The code follows the conventions of this file (logs, traces, metrics, log messages). Claude checks its own code against them.
+- When the docs leave a gap, Claude asks the developer instead of filling it with an assumption (see "Requirements and Design Workflow").
 
 ## Internal context Directory
 
@@ -54,7 +46,11 @@ At the start of every session, read `internal-context/README.md`, `vision.md`, `
 
 ## Git and Working State
 
-The developer manages commits and branches. Do not commit, create branches, or suggest or remind them to commit.
+The developer manages branches. `develop` is the default branch, and the developer creates a branch for each milestone. Claude never creates branches and never commits on `develop` or `main`.
+
+On the branch of a milestone, Claude commits and pushes often, so that the GitLab CI checks each step: the developer prefers small, frequent commits. Their titles follow the developer's style for AI work (`Use AI agent to ...`). Claude follows the pipelines and reads the logs of failed jobs with `glab`, and can add `rules:` to the pipeline so that only the jobs that the milestone needs run on its branch (`docs/milestones/README.md`).
+
+Outside the branch of a milestone, for example while working on requirements, decisions or milestone definitions, the developer commits: do not commit, and do not suggest or remind them to commit.
 
 The one exception is a commit title: when the developer asks for AI work on the repository (reordering, reorganizing or similar), propose a title for that commit when reporting the work, in the style they use to mark AI work, such as `Use AI agent to reorganize requirements into sections`.
 
@@ -63,6 +59,8 @@ Before acting on any request, check the current state first: run `git status` an
 ## Requirements and Design Workflow
 
 Requirements, use cases and design decisions are written and versioned in the repository. They are the source of truth, and no code is written until they exist.
+
+Milestones are defined in `docs/milestones/`, one file per milestone, with its goal, scope and acceptance criteria. Its `README.md` gives their order and the rules for every milestone. A criterion is marked `[x]` when it is met, and a milestone is finished only when all its criteria are marked.
 
 The developer defines every requirement. Do not invent requirements, use cases or decisions, and do not fill gaps with assumptions: an open question stays open until the developer answers it in the docs.
 
@@ -87,23 +85,22 @@ podman compose -f development/docker-compose.yml exec golang go vet ./...
 
 The Go module cache persists in `development/.gomodcache/` (git-ignored), so dependencies are not re-downloaded each run. The dot prefix is deliberate: Go package patterns (`./...`) skip dot-directories, so the in-tree cache is never walked by `go test`, `go get` or `go mod tidy`.
 
-## Exceptions (when explicitly requested)
+## Documentation
 
-- Documentation and comments: you may be asked to review existing docs or generate documentation and inline code comments.
-- Code generation: occasionally the developer will ask you to generate specific code. Do so only when directly requested.
+The developer may ask Claude to review existing docs or to write documentation. The documents in `docs/` follow "Requirements and Design Workflow".
 
 ## Attribution of AI-Generated Content
 
 Everything an AI produces in this project must be identifiable as such, so it is never mistaken for work the developer did by hand. Claude marks what it produces:
 
 - Tests: every test that Claude writes (or substantially rewrites) carries a line like `// This test was written by an AI agent (Claude).` in its doc comment. If Claude only extends a hand-written test, the comment says which part was AI-written instead of claiming the whole test.
-- Code: every function, method or type that Claude writes (only ever when explicitly asked) carries a line like `// This function was written by an AI agent (Claude).` in its doc comment. If Claude modifies only part of hand-written code, the comment says which part. Code the developer wrote with Claude acting as a mentor says exactly that, e.g. "written by the developer, mentored by an AI agent (Claude)".
+- Code: every function, method or type that Claude writes carries a line like `// This function was written by an AI agent (Claude).` in its doc comment. If Claude modifies only part of hand-written code, the comment says which part. Code the developer wrote with Claude acting as a mentor says exactly that, e.g. "written by the developer, mentored by an AI agent (Claude)".
 - Documentation: each document, or each directory of documents, carries a note stating what an AI did to it. Use a line at the end of the document, or one note in the directory's index covering all its files. The note names the kind of work, e.g. "Proofread by an AI agent (Claude)." or "Written down by an AI agent (Claude) from the developer's dictation." Claude adds the note, or updates it when the kind of work changes, whenever it touches a document. Cosmetic fixes made by the editor's auto-format do not count.
 - Media: images, diagrams and other generated media are credited as AI-generated where they are shown, naming the tool, whichever AI produced them. The README's Credits section does this for the header image (generated with ChatGPT).
 
 ## Logs and Telemetry Conventions
 
-This section is specific to this project. It fixes the formats used for logs, traces and metrics, building on the shared libraries: configuration types from `go-types` (`types/slog`, `types/opentelemetry`, `types/envelope`) and the `go-services` infra packages (`infra/logger`, `infra/opentelemetry`). The replicated sections that follow it (log message style, span error recording, span attributes at start) apply on top of these rules. When auditing, flag any deviation.
+This section is specific to this project. It fixes the formats used for logs, traces and metrics, building on the shared libraries: configuration types from [`go-types`](https://git.windmaker.net/a-castellano/go-types) (`types/slog`, `types/opentelemetry`, `types/envelope`) and the [`go-services`](https://git.windmaker.net/a-castellano/go-services) infra packages (`infra/logger`, `infra/opentelemetry`). The replicated sections that follow it (log message style, span error recording, span attributes at start) apply on top of these rules. When auditing, flag any deviation.
 
 ### Wiring
 

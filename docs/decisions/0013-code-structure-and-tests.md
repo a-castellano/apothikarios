@@ -7,7 +7,7 @@
 
 The previous decisions define what Apothikarios reads, writes and talks to: a YAML configuration validated with a JSON Schema ([0001](0001-configuration-file-format.md), [0004](0004-configuration-validation-with-json-schema.md)), a state file and a lock ([0007](0007-state-file-and-lock.md)), a command line interface ([0008](0008-command-line-interface.md)), systemd units ([0009](0009-systemd-integration.md)), webhooks ([0010](0010-webhooks.md)), `.deb` files ([0011](0011-change-detection.md)) and the aptly API ([0012](0012-aptly-api-client.md)). This decision fixes how the code is organized around them, which libraries it uses, and how it is tested.
 
-Apothikarios is written in Go, on top of the developer's `go-types` and `go-services` libraries. Its code follows domain-driven design, and its tests and tooling follow the other Go projects of the developer, so that they all work the same way. Every Go task runs inside the development container, built from `harbor.windmaker.net/limani/base_golang_1_27`, the same image used in CI and production.
+Apothikarios is written in Go, on top of the developer's [`go-types`](https://git.windmaker.net/a-castellano/go-types) and [`go-services`](https://git.windmaker.net/a-castellano/go-services) libraries. Its code follows domain-driven design, and its tests and tooling follow the other Go projects of the developer, so that they all work the same way. Every Go task runs inside the development container, built from `harbor.windmaker.net/limani/base_golang_1_27`, the same image used in CI and production.
 
 ## Decision
 
@@ -23,7 +23,7 @@ The module is `github.com/a-castellano/apothikarios`, with these packages:
 | `internal/cli` | The commands of [0008](0008-command-line-interface.md), their options and their output. |
 | `internal/app` | One use case per command, such as maintaining the state or checking the configuration. |
 | `internal/domain` | Resources, snapshots and their rules, and the ports (interfaces) that the use cases depend on. |
-| `internal/infra/config` | Reading the configuration, validating it with the embedded schema, and keeping the schema line ([0004](0004-configuration-validation-with-json-schema.md)). |
+| `internal/infra/config` | Reading the configuration, validating it with the embedded schema, and creating it with the schema line ([0004](0004-configuration-validation-with-json-schema.md)). |
 | `internal/infra/state` | The state file and the lock ([0007](0007-state-file-and-lock.md)). |
 | `internal/infra/aptly` | The aptly API client ([0012](0012-aptly-api-client.md)). |
 | `internal/infra/debfile` | Reading the name, version and architecture of a `.deb` file and computing its SHA256 ([0011](0011-change-detection.md)). |
@@ -34,10 +34,11 @@ The use cases only see the ports of `internal/domain`; each package of `internal
 
 ### Libraries
 
-- From `go-services`: `infra/logger` and `infra/opentelemetry`, for logs, traces and metrics. From `go-types`: the configuration types of logs and telemetry (`types/slog`, `types/opentelemetry`), read from environment variables. Nothing else from those libraries is used for now.
+- From [`go-services`](https://git.windmaker.net/a-castellano/go-services): `infra/logger` and `infra/opentelemetry`, for logs, traces and metrics. From [`go-types`](https://git.windmaker.net/a-castellano/go-types): the configuration types of logs and telemetry (`types/slog`, `types/opentelemetry`), read from environment variables. Nothing else from those libraries is used for now.
 - `github.com/spf13/cobra`, for the commands and their options.
 - `go.yaml.in/yaml/v3`, the maintained continuation of `gopkg.in/yaml.v3`, for the configuration.
 - `github.com/santhosh-tekuri/jsonschema/v6`, for validating the configuration against the JSON Schema 2020-12 of [0004](0004-configuration-validation-with-json-schema.md).
+- `encoding/json/v2`, from the standard library of Go 1.27, wherever the code of Apothikarios reads or writes JSON, such as the state file and the lock ([0007](0007-state-file-and-lock.md)), the JSON output ([0008](0008-command-line-interface.md)), the webhooks ([0010](0010-webhooks.md)) and the aptly API ([0012](0012-aptly-api-client.md)). The code does not use `encoding/json`.
 - No library for `.deb` files: Apothikarios reads the `ar` archive and the `control` file of each package by itself.
 
 The `control` file is inside a compressed archive (`control.tar.gz`, `control.tar.xz` or `control.tar.zst`). The Go standard library only reads gzip, and Debian and Ubuntu packages usually use xz or zstd, so reading them needs `github.com/ulikunitz/xz` and `github.com/klauspost/compress/zstd`. The `ar` archive, the `tar` archive and the `control` file are still read by Apothikarios itself.
