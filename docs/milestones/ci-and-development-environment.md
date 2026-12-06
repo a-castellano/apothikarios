@@ -23,5 +23,5 @@ Set up the development environment so that every Go task can be run in it: unit 
 - [x] `make lint`, `make test`, `make test_integration` and `make coverage` finish without errors inside the container, run through `podman compose -f development/docker-compose.yml exec golang ...`.
 - [ ] Tests that depend on a time zone import `time/tzdata`, so that they pass inside the container whatever time zone data the image has.
 - [x] `.gitlab-ci.yml` uses `base_golang_1_27` and has the lint, unit test, coverage and SonarQube analysis stages (`development/sonar-project.properties`).
-- [ ] The pipeline passes on GitLab and SonarQube receives the coverage.
+- [x] The pipeline passes on GitLab and SonarQube receives the coverage.
 - [x] Claude can read, with `glab`, the status of the pipelines of the milestone branch and the logs of their jobs.
