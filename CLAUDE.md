@@ -46,7 +46,11 @@ At the start of every session, read `internal-context/README.md`, `vision.md`, `
 
 ## Git and Working State
 
-The developer manages commits and branches. Do not commit, create branches, or suggest or remind them to commit.
+The developer manages branches. `develop` is the default branch, and the developer creates a branch for each milestone. Claude never creates branches and never commits on `develop` or `main`.
+
+On the branch of a milestone, Claude commits and pushes often, so that the GitLab CI checks each step: the developer prefers small, frequent commits. Their titles follow the developer's style for AI work (`Use AI agent to ...`). Claude follows the pipelines and reads the logs of failed jobs with `glab`, and can add `rules:` to the pipeline so that only the jobs that the milestone needs run on its branch (`docs/milestones/README.md`).
+
+Outside the branch of a milestone, for example while working on requirements, decisions or milestone definitions, the developer commits: do not commit, and do not suggest or remind them to commit.
 
 The one exception is a commit title: when the developer asks for AI work on the repository (reordering, reorganizing or similar), propose a title for that commit when reporting the work, in the style they use to mark AI work, such as `Use AI agent to reorganize requirements into sections`.
 
