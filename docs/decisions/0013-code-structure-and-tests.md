@@ -23,7 +23,7 @@ The module is `github.com/a-castellano/apothikarios`, with these packages:
 | `internal/cli` | The commands of [0008](0008-command-line-interface.md), their options and their output. |
 | `internal/app` | One use case per command, such as maintaining the state or checking the configuration. |
 | `internal/domain` | Resources, snapshots and their rules, and the ports (interfaces) that the use cases depend on. |
-| `internal/infra/config` | Reading the configuration, validating it with the embedded schema, and keeping the schema line ([0004](0004-configuration-validation-with-json-schema.md)). |
+| `internal/infra/config` | Reading the configuration, validating it with the embedded schema, and creating it with the schema line ([0004](0004-configuration-validation-with-json-schema.md)). |
 | `internal/infra/state` | The state file and the lock ([0007](0007-state-file-and-lock.md)). |
 | `internal/infra/aptly` | The aptly API client ([0012](0012-aptly-api-client.md)). |
 | `internal/infra/debfile` | Reading the name, version and architecture of a `.deb` file and computing its SHA256 ([0011](0011-change-detection.md)). |

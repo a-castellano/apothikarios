@@ -50,7 +50,7 @@ The commands that work on one resource take its name as an argument, for example
 ### Global options
 
 - `--config <path>`: the path of the configuration file. It takes precedence over `APOTHIKARIOS_CONFIG`, which takes precedence over the default location ([0006](0006-locations.md)).
-- `--dry-run`: reports what the command would do, without changing aptly or the configuration (`REQ-103`). It applies to every command that can change something: `state maintain`, `local-repo sync`, `snapshot create`, `timer install`, and the correction of the schema line that the configuration check makes ([0004](0004-configuration-validation-with-json-schema.md)).
+- `--dry-run`: reports what the command would do, without changing aptly or the configuration (`REQ-103`). It applies to every command that can change something: `state maintain`, `local-repo sync`, `snapshot create` and `timer install`.
 - `--output <format>`: `text`, the default, or `json`, for scripts. It applies to the commands that report information: `config check`, `state check`, the `list` and `inspect` commands, and `local-repo packages`.
 
 Every command also accepts `--help`, and the executable accepts `--version`, which prints the version of Apothikarios, the same one that the URL of the schema carries ([0004](0004-configuration-validation-with-json-schema.md)).
