@@ -3,8 +3,6 @@
 - Order: 14
 - Status: Not started
 
-> PENDING: written by an AI agent (Claude) at the developer's request, to be reviewed by the developer.
-
 ## Goal
 
 Build and deliver the webhooks of [0010](../decisions/0010-webhooks.md) (`internal/infra/webhook`, [0013](../decisions/0013-code-structure-and-tests.md)).

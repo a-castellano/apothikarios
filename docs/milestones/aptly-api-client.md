@@ -3,8 +3,6 @@
 - Order: 13
 - Status: Not started
 
-> PENDING: written by an AI agent (Claude) at the developer's request, to be reviewed by the developer.
-
 ## Goal
 
 Talk to the aptly API with the client of [0012](../decisions/0012-aptly-api-client.md) (`internal/infra/aptly`, [0013](../decisions/0013-code-structure-and-tests.md)), implementing the ports of the domain that need aptly.

@@ -3,8 +3,6 @@
 - Order: 15
 - Status: Not started
 
-> PENDING: written by an AI agent (Claude) at the developer's request, to be reviewed by the developer.
-
 ## Goal
 
 Write, install and keep up to date the systemd units of [0009](../decisions/0009-systemd-integration.md) (`internal/infra/systemd`, [0013](../decisions/0013-code-structure-and-tests.md)).

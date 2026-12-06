@@ -3,8 +3,6 @@
 - Order: 8
 - Status: Not started
 
-> PENDING: written by an AI agent (Claude) at the developer's request, to be reviewed by the developer.
-
 ## Goal
 
 Write the JSON Schema of the configuration file, which the program embeds to validate the syntax and which editors use while the user writes the file (`REQ-012`).

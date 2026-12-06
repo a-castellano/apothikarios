@@ -3,8 +3,6 @@
 - Order: 18
 - Status: Not started
 
-> PENDING: written by an AI agent (Claude) at the developer's request, to be reviewed by the developer.
-
 ## Goal
 
 Build the `.deb` package of Apothikarios with nfpm, as [0013](../decisions/0013-code-structure-and-tests.md) says, and add it to the CI pipeline.

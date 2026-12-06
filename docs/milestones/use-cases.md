@@ -3,8 +3,6 @@
 - Order: 16
 - Status: Not started
 
-> PENDING: written by an AI agent (Claude) at the developer's request, to be reviewed by the developer.
-
 ## Goal
 
 Carry out each command of [0008](../decisions/0008-command-line-interface.md) as a use case (`internal/app`, [0013](../decisions/0013-code-structure-and-tests.md)), working with the domain through its ports.

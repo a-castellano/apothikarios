@@ -3,8 +3,6 @@
 - Order: 17
 - Status: Not started
 
-> PENDING: written by an AI agent (Claude) at the developer's request, to be reviewed by the developer.
-
 ## Goal
 
 Give access to every use case through the `apothikarios` executable, as [0008](../decisions/0008-command-line-interface.md) describes it (`internal/cli` and `cmd/apothikarios`, [0013](../decisions/0013-code-structure-and-tests.md)), so that every operation can be run from it (`REQ-083`).
