@@ -14,6 +14,10 @@ Two images, which the developer builds in `limani` (`harbor.windmaker.net/limani
 - An aptly image with the service running (`aptly api serve`), against which the integration tests run.
 - An image with the test repository, used as the original repository of the mirrors, so that the tests never depend on the internet.
 
+If the tests need it, which the developer expects, the aptly image, or another of the test images, can come with repositories already created in aptly.
+
+Test packages and mirrors that the tests need besides the images are downloaded and never added to this repository ([rules for every milestone](README.md#rules-for-every-milestone)).
+
 The environment also covers every way of reaching the aptly API:
 
 - A proxy in front of aptly, to test basic authentication (`REQ-006`, `REQ-007`).
