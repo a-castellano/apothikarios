@@ -112,55 +112,9 @@ func CompareWithAptly(ctx context.Context, desired Resources, actual AptlyResour
 	defer span.End()
 
 	var result Comparison
-
-	aptlyMirrors := map[string]AptlyMirror{}
-	for _, mirror := range actual.Mirrors {
-		aptlyMirrors[mirror.Name] = mirror
-	}
-	for _, mirror := range desired.Mirrors {
-		existing, ok := aptlyMirrors[mirror.Name]
-		if !ok {
-			result.ToCreate = append(result.ToCreate, mirror.Ref())
-			continue
-		}
-		delete(aptlyMirrors, mirror.Name)
-		result.Discrepancies = append(result.Discrepancies, mirrorDiscrepancies(mirror, existing)...)
-	}
-	for name := range aptlyMirrors {
-		result.Unmanaged = append(result.Unmanaged, UnmanagedResource{Kind: KindMirror, Name: name})
-	}
-
-	aptlyRepos := map[string]bool{}
-	for _, repo := range actual.LocalRepos {
-		aptlyRepos[repo.Name] = true
-	}
-	for _, repo := range desired.LocalRepos {
-		if !aptlyRepos[repo.Name] {
-			result.ToCreate = append(result.ToCreate, repo.Ref())
-			continue
-		}
-		delete(aptlyRepos, repo.Name)
-	}
-	for name := range aptlyRepos {
-		result.Unmanaged = append(result.Unmanaged, UnmanagedResource{Kind: KindLocalRepo, Name: name})
-	}
-
-	aptlyPublications := map[PublicationKey]AptlyPublication{}
-	for _, publication := range actual.Publications {
-		aptlyPublications[publication.Key()] = publication
-	}
-	for _, publication := range desired.Publications {
-		existing, ok := aptlyPublications[publication.Key()]
-		if !ok {
-			result.ToCreate = append(result.ToCreate, publication.Ref())
-			continue
-		}
-		delete(aptlyPublications, publication.Key())
-		result.Discrepancies = append(result.Discrepancies, publicationDiscrepancies(publication, existing)...)
-	}
-	for key := range aptlyPublications {
-		result.Unmanaged = append(result.Unmanaged, UnmanagedResource{Kind: KindPublication, Name: key.String()})
-	}
+	compareMirrors(desired.Mirrors, actual.Mirrors, &result)
+	compareLocalRepos(desired.LocalRepos, actual.LocalRepos, &result)
+	comparePublications(desired.Publications, actual.Publications, &result)
 
 	slices.SortFunc(result.Unmanaged, func(a, b UnmanagedResource) int {
 		if c := strings.Compare(string(a.Kind), string(b.Kind)); c != 0 {
@@ -171,6 +125,74 @@ func CompareWithAptly(ctx context.Context, desired Resources, actual AptlyResour
 	span.SetAttributes(attribute.Int(attributeDiscrepancies, len(result.Discrepancies)))
 	log.DebugContext(ctx, "configuration compared with aptly", logKeyCount, len(result.Discrepancies))
 	return result
+}
+
+// compareMirrors adds to the result the mirrors to create, their
+// discrepancies, and the mirrors of aptly missing from the configuration.
+//
+// This function was written by an AI agent (Claude).
+func compareMirrors(desired []Mirror, actual []AptlyMirror, result *Comparison) {
+	inAptly := map[string]AptlyMirror{}
+	for _, mirror := range actual {
+		inAptly[mirror.Name] = mirror
+	}
+	for _, mirror := range desired {
+		existing, ok := inAptly[mirror.Name]
+		if !ok {
+			result.ToCreate = append(result.ToCreate, mirror.Ref())
+			continue
+		}
+		delete(inAptly, mirror.Name)
+		result.Discrepancies = append(result.Discrepancies, mirrorDiscrepancies(mirror, existing)...)
+	}
+	for name := range inAptly {
+		result.Unmanaged = append(result.Unmanaged, UnmanagedResource{Kind: KindMirror, Name: name})
+	}
+}
+
+// compareLocalRepos adds to the result the local repos to create and the
+// local repos of aptly missing from the configuration.
+//
+// This function was written by an AI agent (Claude).
+func compareLocalRepos(desired []LocalRepo, actual []AptlyLocalRepo, result *Comparison) {
+	inAptly := map[string]bool{}
+	for _, repo := range actual {
+		inAptly[repo.Name] = true
+	}
+	for _, repo := range desired {
+		if !inAptly[repo.Name] {
+			result.ToCreate = append(result.ToCreate, repo.Ref())
+			continue
+		}
+		delete(inAptly, repo.Name)
+	}
+	for name := range inAptly {
+		result.Unmanaged = append(result.Unmanaged, UnmanagedResource{Kind: KindLocalRepo, Name: name})
+	}
+}
+
+// comparePublications adds to the result the publications to create, their
+// discrepancies, and the publications of aptly missing from the
+// configuration, named by prefix and distribution.
+//
+// This function was written by an AI agent (Claude).
+func comparePublications(desired []Publication, actual []AptlyPublication, result *Comparison) {
+	inAptly := map[PublicationKey]AptlyPublication{}
+	for _, publication := range actual {
+		inAptly[publication.Key()] = publication
+	}
+	for _, publication := range desired {
+		existing, ok := inAptly[publication.Key()]
+		if !ok {
+			result.ToCreate = append(result.ToCreate, publication.Ref())
+			continue
+		}
+		delete(inAptly, publication.Key())
+		result.Discrepancies = append(result.Discrepancies, publicationDiscrepancies(publication, existing)...)
+	}
+	for key := range inAptly {
+		result.Unmanaged = append(result.Unmanaged, UnmanagedResource{Kind: KindPublication, Name: key.String()})
+	}
 }
 
 // mirrorDiscrepancies returns the settings of a mirror that differ from

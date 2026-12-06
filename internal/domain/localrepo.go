@@ -141,27 +141,7 @@ func CompareLocalRepo(ctx context.Context, repo LocalRepo, files []PackageFile, 
 
 	var result LocalRepoComparison
 	inDirectory := map[packageIdentity]bool{}
-	adding := map[packageIdentity]PackageFile{}
-	for _, file := range ordered {
-		id := packageIdentity{file.Name, file.Version, file.Architecture}
-		inDirectory[id] = true
-		if repoPackages, found := inRepo[id]; found {
-			position := slices.IndexFunc(repoPackages, func(p Package) bool { return strings.EqualFold(p.SHA256, file.SHA256) })
-			if position < 0 {
-				conflicting := repoPackages[0]
-				result.Conflicts = append(result.Conflicts, PackageConflict{File: file, InRepo: &conflicting})
-			}
-			continue
-		}
-		if other, found := adding[id]; found {
-			if !strings.EqualFold(other.SHA256, file.SHA256) {
-				result.Conflicts = append(result.Conflicts, PackageConflict{File: file, OtherFile: &other})
-			}
-			continue
-		}
-		adding[id] = file
-		result.ToAdd = append(result.ToAdd, file)
-	}
+	result.ToAdd, result.Conflicts = classifyFiles(ordered, inRepo, inDirectory)
 
 	for _, pkg := range packages {
 		if !inDirectory[packageIdentity{pkg.Name, pkg.Version, pkg.Architecture}] {
@@ -180,4 +160,37 @@ func CompareLocalRepo(ctx context.Context, repo LocalRepo, files []PackageFile, 
 		attribute.Int(attributePackagesConflicts, len(result.Conflicts)))
 	log.DebugContext(ctx, "local repo compared with its directory", logKeyResource, repo.Name, logKeyCount, len(result.ToAdd))
 	return result
+}
+
+// classifyFiles walks the files of the directory, in order, and returns the
+// files to add and the conflicts. It also marks in inDirectory every package
+// that a file holds. A file is added when its package is neither in the repo
+// nor already being added; it conflicts when the same name, version and
+// architecture are in the repo, or being added, with another SHA256.
+//
+// This function was written by an AI agent (Claude).
+func classifyFiles(files []PackageFile, inRepo map[packageIdentity][]Package, inDirectory map[packageIdentity]bool) ([]PackageFile, []PackageConflict) {
+	var toAdd []PackageFile
+	var conflicts []PackageConflict
+	adding := map[packageIdentity]PackageFile{}
+	for _, file := range files {
+		id := packageIdentity{file.Name, file.Version, file.Architecture}
+		inDirectory[id] = true
+		if repoPackages, found := inRepo[id]; found {
+			if !slices.ContainsFunc(repoPackages, func(p Package) bool { return strings.EqualFold(p.SHA256, file.SHA256) }) {
+				conflicting := repoPackages[0]
+				conflicts = append(conflicts, PackageConflict{File: file, InRepo: &conflicting})
+			}
+			continue
+		}
+		if other, found := adding[id]; found {
+			if !strings.EqualFold(other.SHA256, file.SHA256) {
+				conflicts = append(conflicts, PackageConflict{File: file, OtherFile: &other})
+			}
+			continue
+		}
+		adding[id] = file
+		toAdd = append(toAdd, file)
+	}
+	return toAdd, conflicts
 }

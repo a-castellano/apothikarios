@@ -170,94 +170,145 @@ func PlanPublication(ctx context.Context, publication Publication, index Snapsho
 	ctx, span, log := startSpan(ctx, "PlanPublication", resourceAttributes(publication.Ref())...)
 	defer span.End()
 
-	plan := PublicationPlan{Publication: publication.Name, Create: current == nil, Targets: map[string]string{}}
-	currentOf := func(component string) (string, bool) {
-		if current == nil {
-			return "", false
-		}
-		snapshot, ok := current.Sources[component]
-		return snapshot, ok
-	}
+	planner := publicationPlanner{publication: publication, current: current, targets: map[string]string{}, resolving: map[string]bool{}}
 
 	// Components that are not promoted first: their target only depends
 	// on their pin or their origin.
-	for _, component := range publication.Components {
-		if component.PromotedFrom != "" {
-			continue
-		}
-		target, ok, err := baseTarget(ctx, publication, component, index)
-		if err != nil {
-			// SelectSnapshots already recorded the error event.
-			markSpanFailed(ctx, span, log, "cannot work out what a publication component publishes", err)
-			return PublicationPlan{}, err
-		}
-		if !ok {
-			target, ok = currentOf(component.Name)
-		}
-		if ok {
-			plan.Targets[component.Name] = target
-		}
+	if err := planner.planBaseTargets(ctx, index); err != nil {
+		// SelectSnapshots already recorded the error event.
+		markSpanFailed(ctx, span, log, "cannot work out what a publication component publishes", err)
+		return PublicationPlan{}, err
 	}
-
 	// Promoted components next, each after the component it is promoted
 	// from, following the chains of promotions.
-	resolving := map[string]bool{}
-	var resolve func(component Component) error
-	resolve = func(component Component) error {
-		if _, done := plan.Targets[component.Name]; done || component.PromotedFrom == "" {
-			return nil
-		}
-		if resolving[component.Name] {
-			return &PromotionError{Publication: publication.Name, Component: component.Name, Reason: "its promotions loop back on itself"}
-		}
-		source, ok := publication.Component(component.PromotedFrom)
-		if !ok {
-			return &PromotionError{Publication: publication.Name, Component: component.Name, Reason: "it is promoted from a component that does not exist"}
-		}
-		resolving[component.Name] = true
-		if err := resolve(source); err != nil {
-			return err
-		}
-		delete(resolving, component.Name)
-
-		sourceTarget, sourceHasTarget := plan.Targets[source.Name]
-		sourceCurrent, sourceIsPublished := currentOf(source.Name)
-		ownCurrent, ownIsPublished := currentOf(component.Name)
-		switch {
-		case !ownIsPublished || !sourceIsPublished:
-			// Nothing published yet: start with what the source starts with.
-			if sourceHasTarget {
-				plan.Targets[component.Name] = sourceTarget
-			}
-		case sourceHasTarget && sourceTarget != sourceCurrent:
-			plan.Targets[component.Name] = sourceCurrent
-		default:
-			plan.Targets[component.Name] = ownCurrent
-		}
-		return nil
-	}
 	for _, component := range publication.Components {
-		if err := resolve(component); err != nil {
+		if err := planner.planPromotion(component); err != nil {
 			failSpan(ctx, span, log, "cannot follow the promotions of a publication", err)
 			return PublicationPlan{}, err
 		}
 	}
 
-	for _, component := range publication.Components {
-		target, ok := plan.Targets[component.Name]
+	plan := planner.plan()
+	span.SetAttributes(attribute.Bool(attributePublicationChanged, plan.Changed))
+	log.DebugContext(ctx, "publication planned", logKeyResource, publication.Name, logKeyCount, len(plan.Targets))
+	return plan, nil
+}
+
+// publicationPlanner holds the work in progress of PlanPublication.
+//
+// This type was written by an AI agent (Claude).
+type publicationPlanner struct {
+	// publication is the publication of the configuration.
+	publication Publication
+	// current is what aptly publishes now, or nil for a new publication.
+	current *AptlyPublication
+	// targets holds the components whose target is already known.
+	targets map[string]string
+	// resolving holds the promoted components being resolved, to detect
+	// loops of promotions.
+	resolving map[string]bool
+}
+
+// published returns the snapshot that a component publishes now in aptly,
+// and whether it publishes one.
+//
+// This function was written by an AI agent (Claude).
+func (p *publicationPlanner) published(component string) (string, bool) {
+	if p.current == nil {
+		return "", false
+	}
+	snapshot, ok := p.current.Sources[component]
+	return snapshot, ok
+}
+
+// planBaseTargets sets the target of every component that is not promoted:
+// what baseTarget gives or, when it gives nothing, what it publishes now.
+//
+// This function was written by an AI agent (Claude).
+func (p *publicationPlanner) planBaseTargets(ctx context.Context, index SnapshotIndex) error {
+	for _, component := range p.publication.Components {
+		if component.PromotedFrom != "" {
+			continue
+		}
+		target, ok, err := baseTarget(ctx, p.publication, component, index)
+		if err != nil {
+			return err
+		}
+		if !ok {
+			target, ok = p.published(component.Name)
+		}
+		if ok {
+			p.targets[component.Name] = target
+		}
+	}
+	return nil
+}
+
+// planPromotion sets the target of a promoted component, after resolving the
+// component it is promoted from, recursively along the chain:
+//
+//   - When either of them is not published yet, the promoted component
+//     starts with what its source starts with.
+//   - When the source changes, the promoted component takes what the source
+//     publishes now.
+//   - Otherwise it keeps what it publishes now.
+//
+// A component that is already resolved, or that is not promoted, is left as
+// it is.
+//
+// This function was written by an AI agent (Claude).
+func (p *publicationPlanner) planPromotion(component Component) error {
+	if _, done := p.targets[component.Name]; done || component.PromotedFrom == "" {
+		return nil
+	}
+	if p.resolving[component.Name] {
+		return &PromotionError{Publication: p.publication.Name, Component: component.Name, Reason: "its promotions loop back on itself"}
+	}
+	source, ok := p.publication.Component(component.PromotedFrom)
+	if !ok {
+		return &PromotionError{Publication: p.publication.Name, Component: component.Name, Reason: "it is promoted from a component that does not exist"}
+	}
+	p.resolving[component.Name] = true
+	if err := p.planPromotion(source); err != nil {
+		return err
+	}
+	delete(p.resolving, component.Name)
+
+	sourceTarget, sourceHasTarget := p.targets[source.Name]
+	sourceNow, sourceIsPublished := p.published(source.Name)
+	ownNow, ownIsPublished := p.published(component.Name)
+	switch {
+	case !ownIsPublished || !sourceIsPublished:
+		if sourceHasTarget {
+			p.targets[component.Name] = sourceTarget
+		}
+	case sourceHasTarget && sourceTarget != sourceNow:
+		p.targets[component.Name] = sourceNow
+	default:
+		p.targets[component.Name] = ownNow
+	}
+	return nil
+}
+
+// plan returns the plan from the targets: the components that wait, whether
+// any component changes, and whether the publication is ready.
+//
+// This function was written by an AI agent (Claude).
+func (p *publicationPlanner) plan() PublicationPlan {
+	plan := PublicationPlan{Publication: p.publication.Name, Create: p.current == nil, Targets: p.targets}
+	for _, component := range p.publication.Components {
+		target, ok := p.targets[component.Name]
 		if !ok {
 			plan.Waiting = append(plan.Waiting, component.Name)
 			continue
 		}
-		if now, published := currentOf(component.Name); !published || now != target {
+		if now, published := p.published(component.Name); !published || now != target {
 			plan.Changed = true
 		}
 	}
 	slices.Sort(plan.Waiting)
 	plan.Ready = len(plan.Waiting) == 0
-	span.SetAttributes(attribute.Bool(attributePublicationChanged, plan.Changed))
-	log.DebugContext(ctx, "publication planned", logKeyResource, publication.Name, logKeyCount, len(plan.Targets))
-	return plan, nil
+	return plan
 }
 
 // baseTarget returns the snapshot that a component that is not promoted
