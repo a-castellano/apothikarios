@@ -1,7 +1,7 @@
 # CI and development environment setup
 
 - Order: 1
-- Status: Not started
+- Status: In progress
 
 ## Goal
 
@@ -16,12 +16,12 @@ Set up the development environment so that every Go task can be run in it: unit 
 
 ## Acceptance criteria
 
-- [ ] `go.mod` declares the module `github.com/a-castellano/apothikarios` and Go 1.27.
-- [ ] `development/docker-compose.yml` starts the `golang` container from `base_golang_1_27`, with the project mounted and the Go module cache kept in `development/.gomodcache/`.
-- [ ] `.gitignore` excludes `development/.gomodcache/` and the coverage reports (`cover/`, `coverage.html`).
-- [ ] The `Makefile` has: `lint` (`go vet`), `test` (`unit_tests`), `test_integration` (`integration_tests`), the per-package targets (`test_<package>`, `test_<package>_unit`), `race`, `coverage`, `coverhtml` and `help`.
-- [ ] `make lint`, `make test`, `make test_integration` and `make coverage` finish without errors inside the container, run through `podman compose -f development/docker-compose.yml exec golang ...`.
+- [x] `go.mod` declares the module `github.com/a-castellano/apothikarios` and Go 1.27.
+- [x] `development/docker-compose.yml` starts the `golang` container from `base_golang_1_27`, with the project mounted and the Go module cache kept in `development/.gomodcache/`.
+- [x] `.gitignore` excludes `development/.gomodcache/` and the coverage reports (`cover/`, `coverage.html`).
+- [x] The `Makefile` has: `lint` (`go vet`), `test` (`unit_tests`), `test_integration` (`integration_tests`), the per-package targets (`test_<package>`, `test_<package>_unit`), `race`, `coverage`, `coverhtml` and `help`.
+- [x] `make lint`, `make test`, `make test_integration` and `make coverage` finish without errors inside the container, run through `podman compose -f development/docker-compose.yml exec golang ...`.
 - [ ] Tests that depend on a time zone import `time/tzdata`, so that they pass inside the container whatever time zone data the image has.
-- [ ] `.gitlab-ci.yml` uses `base_golang_1_27` and has the lint, unit test, coverage and SonarQube analysis stages (`development/sonar-project.properties`).
+- [x] `.gitlab-ci.yml` uses `base_golang_1_27` and has the lint, unit test, coverage and SonarQube analysis stages (`development/sonar-project.properties`).
 - [ ] The pipeline passes on GitLab and SonarQube receives the coverage.
-- [ ] Claude can read, with `glab`, the status of the pipelines of the milestone branch and the logs of their jobs.
+- [x] Claude can read, with `glab`, the status of the pipelines of the milestone branch and the logs of their jobs.
