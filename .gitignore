@@ -29,3 +29,6 @@ coverage.html
 development/.gomodcache/
 
 internal-context/*
+
+# Executable built from cmd/apothikarios (added by an AI agent, Claude)
+/apothikarios

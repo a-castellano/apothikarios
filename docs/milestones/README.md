@@ -10,7 +10,7 @@ Milestones are listed in the order in which they are carried out.
 
 | Order | Milestone | Status |
 | ----- | --------- | ------ |
-| 1 | [CI and development environment setup](ci-and-development-environment.md) | Not started |
+| 1 | [CI and development environment setup](ci-and-development-environment.md) | In progress |
 | 2 | [Domain definition](domain.md) | Not started |
 | 3 | [aptly container environment](aptly-containers.md) | Not started |
 | 4 | [Schedules](schedules.md) | Not started |
