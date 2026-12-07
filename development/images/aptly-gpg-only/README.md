@@ -85,8 +85,6 @@ podman push harbor.windmaker.net/apothikariosdev/aptly-gpg-only:1.6.3
 
 The tag follows the aptly version of the base image.
 
-With podman 6.2.1, `podman build` and `podman commit` on top of the base image fail with `unsupported MIME type for compression: "application/vnd.docker.image.rootfs.diff.tar.gzip"`, even with a freshly pulled base image. The cause is the manifest of the base image in the registry (`skopeo inspect --raw docker://harbor.windmaker.net/services/aptly:1.6.3`): it is an OCI manifest, but its last two layers, the ones added by the build of the base image, have the Docker media type, while the layers of `limani/base` have the OCI one. podman refuses to build on a manifest that mixes both, and `skopeo copy --format v2s2` cannot convert it either (`Unknown media type during manifest conversion`).
-
 ## Checking the image
 
 Start it with the API published on the local machine:
@@ -148,7 +146,7 @@ done
 podman stop aptly-gpg-only
 ```
 
-These checks were run on 2026-12-07 against a container of the base image with the same steps as the `Dockerfile`, not against the built image, because the build fails as described above.
+These checks were run on 2026-12-07 against the published image.
 
 ---
 
