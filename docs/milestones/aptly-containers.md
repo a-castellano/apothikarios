@@ -1,7 +1,7 @@
 # aptly container environment
 
 - Order: 3
-- Status: In progress
+- Status: Done
 
 ## Goal
 
@@ -9,10 +9,11 @@ Create the aptly test containers, which the local environment and the project's 
 
 ## Scope
 
-Two images, which the developer builds in `apothikariosdev` (`harbor.windmaker.net/apothikariosdev`), outside this repository ([0013](../decisions/0013-code-structure-and-tests.md)):
+Three images, prepared by hand. Their files (`Dockerfile`, configuration, test keys and the scripts that create their content) are stored in this repository, in [`development/images/`](../../development/images/README.md), and the developer builds them and publishes them in `apothikariosdev` (`harbor.windmaker.net/apothikariosdev`) ([0013](../decisions/0013-code-structure-and-tests.md)):
 
 - An aptly image with the service running (`aptly api serve`), against which the integration tests run.
 - An image with the test repository, used as the original repository of the mirrors, so that the tests never depend on the internet.
+- An image with the basic authentication proxy described below.
 
 If the tests need it, which the developer expects, the aptly image, or another of the test images, can come with repositories already created in aptly.
 
