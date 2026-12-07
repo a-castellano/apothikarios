@@ -1,6 +1,6 @@
-# aptly test image
+# aptly-gpg-only test image
 
-Image: `harbor.windmaker.net/apothikariosdev/aptly:1.6.3`.
+Image: `harbor.windmaker.net/apothikariosdev/aptly-gpg-only:1.6.3`.
 
 The aptly server that the integration tests run against. It is the base aptly image, `harbor.windmaker.net/services/aptly:1.6.3`, plus two GPG signing keys with fixed fingerprints, so that the tests can sign publications (`REQ-019`). It has nothing else: no repositories, snapshots or publications, which the tests create themselves, and an empty `trustedkeys.gpg`, so that the tests check that Apothikarios adds the verification keys (`REQ-023`).
 
@@ -78,9 +78,9 @@ The loop prints each fingerprint; the key ID is its last 16 characters. The expo
 From this directory:
 
 ```bash
-podman build -t harbor.windmaker.net/apothikariosdev/aptly:1.6.3 .
+podman build -t harbor.windmaker.net/apothikariosdev/aptly-gpg-only:1.6.3 .
 podman login harbor.windmaker.net
-podman push harbor.windmaker.net/apothikariosdev/aptly:1.6.3
+podman push harbor.windmaker.net/apothikariosdev/aptly-gpg-only:1.6.3
 ```
 
 The tag follows the aptly version of the base image.
@@ -92,8 +92,8 @@ With podman 6.2.1, `podman build` and `podman commit` on top of the base image m
 Start it with the API published on the local machine:
 
 ```bash
-podman run -d --rm --name aptly-test -p 127.0.0.1:8081:8081 \
-    harbor.windmaker.net/apothikariosdev/aptly:1.6.3
+podman run -d --rm --name aptly-gpg-only -p 127.0.0.1:8081:8081 \
+    harbor.windmaker.net/apothikariosdev/aptly-gpg-only:1.6.3
 ```
 
 aptly answers with version 1.6.3, and there is no verification key:
@@ -106,7 +106,7 @@ curl -s localhost:8081/api/gpg/keys  # {"Keys":null}
 Both private keys are in the default keyring:
 
 ```bash
-podman exec aptly-test gpg -K --keyid-format long
+podman exec aptly-gpg-only gpg -K --keyid-format long
 ```
 
 Create an empty local repo and a snapshot of it, to publish:
@@ -142,10 +142,10 @@ The signatures are valid and made with the expected keys:
 
 ```bash
 for p in nopass pass; do
-    podman exec aptly-test gpg --verify \
+    podman exec aptly-gpg-only gpg --verify \
         /var/lib/aptly/public/$p/dists/check/Release.gpg /var/lib/aptly/public/$p/dists/check/Release
 done
-podman stop aptly-test
+podman stop aptly-gpg-only
 ```
 
 These checks were run on 2026-12-07 against a container of the base image with the same steps as the `Dockerfile`, not against the built image, because the build failed locally as described above.

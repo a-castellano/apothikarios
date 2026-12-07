@@ -1,4 +1,4 @@
-# aptly test image for the Apothikarios integration tests: the base aptly
+# aptly-gpg-only, the aptly test image for the Apothikarios integration tests: the base aptly
 # image plus two fixed GPG signing keys. See README.md in this directory.
 # Written by an AI agent (Claude).
 FROM harbor.windmaker.net/services/aptly:1.6.3
