@@ -40,6 +40,10 @@ const (
 	attributePackagesConflicts = "packages.conflicts"
 	// attributeDiscrepancies is how many discrepancies a comparison found.
 	attributeDiscrepancies = "comparison.discrepancies"
+	// attributeActionsCount is how many scheduled actions a span looks at.
+	attributeActionsCount = "actions.count"
+	// attributeActionsDue is how many scheduled actions are due.
+	attributeActionsDue = "actions.due"
 )
 
 // Log keys of this package. They are camelCase and are never used as span
@@ -55,6 +59,9 @@ const (
 	logKeyCount = "count"
 	// logKeyError is the key of an error.
 	logKeyError = "error"
+	// logKeyAction is the key of a scheduled action, named by the
+	// configuration field of its schedule.
+	logKeyAction = "action"
 )
 
 // startSpan starts an internal span named after the operation, with the

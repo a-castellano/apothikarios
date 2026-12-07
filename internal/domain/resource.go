@@ -58,8 +58,7 @@ func (r ResourceRef) String() string {
 
 // Schedule is a schedule of the configuration, with the weekday, hour and
 // minute fields of decision 0003, each one kept as the text the user wrote.
-// Parsing those fields and deciding when a schedule is due belong to the
-// schedules milestone, which extends this type.
+// Parse turns it into a ParsedSchedule, which finds its occurrences.
 //
 // This type was written by an AI agent (Claude).
 type Schedule struct {
