@@ -4,8 +4,7 @@ Images that the integration tests use, in the local environment and in the CI ([
 
 - [`aptly-gpg-only/`](aptly-gpg-only/README.md): the aptly server with two GPG signing keys and nothing else.
 - [`test-repository/`](test-repository/README.md): the original repository of the mirrors, signed, with two states of its content and its public key.
-
-The proxy image will be added here when it is prepared.
+- [`aptly-proxy/`](aptly-proxy/README.md): a proxy in front of the aptly API that asks for basic authentication.
 
 ---
 
