@@ -47,6 +47,10 @@ const (
 	// attributeConfigurationErrors is how many errors a configuration check
 	// found.
 	attributeConfigurationErrors = "configuration.errors"
+	// attributeFailuresCount is how many failed steps a span looks at.
+	attributeFailuresCount = "failures.count"
+	// attributeBlockedCount is how many resources are blocked by failures.
+	attributeBlockedCount = "resources.blocked"
 )
 
 // Log keys of this package. They are camelCase and are never used as span
