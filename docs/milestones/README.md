@@ -17,7 +17,7 @@ Milestones are listed in the order in which they are carried out.
 | 5 | [Configuration checks](configuration-checks.md) | Done |
 | 6 | [Failures and dependencies](failures-and-dependencies.md) | Done |
 | 7 | [GPG keys](gpg-keys.md) | Done |
-| 8 | [Configuration schema](configuration-schema.md) | Not started |
+| 8 | [Configuration schema](configuration-schema.md) | Done |
 | 9 | [Schema publication](schema-publication.md) | Not started |
 | 10 | [Configuration infrastructure](configuration-infrastructure.md) | Not started |
 | 11 | [State file and lock](state-file-and-lock.md) | Not started |

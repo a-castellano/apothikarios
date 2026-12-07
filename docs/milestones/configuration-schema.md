@@ -1,7 +1,7 @@
 # Configuration schema
 
 - Order: 8
-- Status: Not started
+- Status: Done
 
 ## Goal
 
@@ -27,11 +27,11 @@ The developer settled what the schema accepts where [0002](../decisions/0002-con
 
 ## Acceptance criteria
 
-- [ ] The schema declares JSON Schema 2020-12 and is valid against its metaschema.
-- [ ] Every example of [0002](../decisions/0002-configuration-schema.md) and [0003](../decisions/0003-schedule-syntax.md) passes the schema, checked by a test.
-- [ ] Tests check that the schema rejects, for every kind of resource, an unknown key, a missing required key, a value of the wrong type or out of range, and a pair of fields that exclude each other.
-- [ ] A test checks that a resource name with `~` is rejected.
-- [ ] The schema is embedded in the executable, and a test checks that the embedded copy is the file of the repository.
-- [ ] All code has explicit comments: what each function does, the definition of each type, struct and interface and of each of their fields, and detailed explanations of the complex parts of functions.
-- [ ] All tests pass.
-- [ ] Coverage is very high. It does not need to reach 100% when that would require checking impossible cases, or cases that are very complex to validate.
+- [x] The schema declares JSON Schema 2020-12 and is valid against its metaschema.
+- [x] Every example of [0002](../decisions/0002-configuration-schema.md) and [0003](../decisions/0003-schedule-syntax.md) passes the schema, checked by a test.
+- [x] Tests check that the schema rejects, for every kind of resource, an unknown key, a missing required key, a value of the wrong type or out of range, and a pair of fields that exclude each other.
+- [x] A test checks that a resource name with `~` is rejected.
+- [x] The schema is embedded in the executable, and a test checks that the embedded copy is the file of the repository.
+- [x] All code has explicit comments: what each function does, the definition of each type, struct and interface and of each of their fields, and detailed explanations of the complex parts of functions.
+- [x] All tests pass.
+- [x] Coverage is very high. It does not need to reach 100% when that would require checking impossible cases, or cases that are very complex to validate.
