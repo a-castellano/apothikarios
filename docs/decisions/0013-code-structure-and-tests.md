@@ -59,6 +59,7 @@ Integration tests run against real services, started by `development/docker-comp
 
 - aptly 1.6.3, serving its API, from an image that the developer builds for it.
 - A test APT repository, from an image that the developer builds for it, which the integration tests use as the original repository of their mirrors, so that they never depend on the internet.
+- A proxy in front of the aptly API that asks for basic authentication, from an image that the developer builds for it.
 
 The systemd units are not installed in tests: their content is checked as text, since systemd cannot be run reliably inside a container.
 
@@ -83,9 +84,9 @@ Apothikarios is packaged as a `.deb` with nfpm, as the developer's other project
 - Positive: the rules of the domain are written once, in `internal/domain`, with the words of the requirements, and can be tested without aptly or any other external service.
 - Positive: the tests and the tooling work as in the developer's other projects: the same test tags, the same `Makefile` targets and the same development container.
 - Positive: the use cases can be tested without any external service, through the mocks of the ports.
-- Negative: two images have to be built and kept for the integration tests: aptly and the test repository.
+- Negative: three images have to be built and kept for the integration tests: aptly, the test repository and the basic authentication proxy.
 - Negative: the systemd units are only checked as text; whether systemd accepts them is only seen on a real machine.
-- Conditions: the images for aptly and for the test repository are built by the developer, outside this repository.
+- Conditions: the files of the images for the integration tests are stored in this repository, in `development/images/`, and the developer builds and publishes the images.
 
 ## Considerations
 

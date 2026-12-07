@@ -1,7 +1,7 @@
 # aptly container environment
 
 - Order: 3
-- Status: Not started
+- Status: Done
 
 ## Goal
 
@@ -9,10 +9,11 @@ Create the aptly test containers, which the local environment and the project's 
 
 ## Scope
 
-Two images, which the developer builds in `limani` (`harbor.windmaker.net/limani`), outside this repository ([0013](../decisions/0013-code-structure-and-tests.md)):
+Three images, prepared by hand. Their files (`Dockerfile`, configuration, test keys and the scripts that create their content) are stored in this repository, in [`development/images/`](../../development/images/README.md), and the developer builds them and publishes them in `apothikariosdev` (`harbor.windmaker.net/apothikariosdev`) ([0013](../decisions/0013-code-structure-and-tests.md)):
 
 - An aptly image with the service running (`aptly api serve`), against which the integration tests run.
 - An image with the test repository, used as the original repository of the mirrors, so that the tests never depend on the internet.
+- An image with the basic authentication proxy described below.
 
 If the tests need it, which the developer expects, the aptly image, or another of the test images, can come with repositories already created in aptly.
 
@@ -29,23 +30,23 @@ Connections over `https://` (`REQ-004`, `REQ-005`) are not tested: Go's standard
 
 aptly image:
 
-- [ ] It has exactly aptly 1.6.3 (`REQ-003`) and starts `aptly api serve` listening over TCP.
-- [ ] It has a GPG signing key already on the server, so that publications can be signed (`REQ-019`).
-- [ ] It starts without the public key of the test repository in its `trustedkeys.gpg`, so that the tests check that Apothikarios adds it (`REQ-023`).
-- [ ] The Files API is available to upload `.deb` files ([0012](../decisions/0012-aptly-api-client.md)).
-- [ ] It is published in `limani`.
+- [x] It has exactly aptly 1.6.3 (`REQ-003`) and starts `aptly api serve` listening over TCP.
+- [x] It has a GPG signing key already on the server, so that publications can be signed (`REQ-019`).
+- [x] It starts without the public key of the test repository in its `trustedkeys.gpg`, so that the tests check that Apothikarios adds it (`REQ-023`).
+- [x] The Files API is available to upload `.deb` files ([0012](../decisions/0012-aptly-api-client.md)).
+- [x] It is published in `apothikariosdev`.
 
 Test repository image:
 
-- [ ] It serves a published and signed APT repository, and its public key is available to the tests (`REQ-022`).
-- [ ] It has few packages, with changes between versions (new packages and packages that disappear), to test updates, webhook diffs and retention ([0010](../decisions/0010-webhooks.md), [0011](../decisions/0011-change-detection.md)).
-- [ ] It is published in `limani`.
+- [x] It serves a published and signed APT repository, and its public key is available to the tests (`REQ-022`).
+- [x] It has few packages, with changes between versions (new packages and packages that disappear), to test updates, webhook diffs and retention ([0010](../decisions/0010-webhooks.md), [0011](../decisions/0011-change-detection.md)).
+- [x] It is published in `apothikariosdev`.
 
 Integration in the project:
 
-- [ ] `development/docker-compose.yml` starts both images next to the Go container; the aptly API can be reached from the Go container, and the test repository from aptly.
-- [ ] An integration test checks, from the Go container, that aptly answers on `/api/version` with version 1.6.3.
-- [ ] The CI runs the integration tests (`make test_integration`) with both images as services, and they pass.
-- [ ] `development/docker-compose.yml` starts a proxy in front of aptly that asks for basic authentication.
-- [ ] An integration test checks `/api/version` through the proxy, with valid credentials.
-- [ ] A CI job of its own checks that aptly answers on `/api/version` through a Unix socket.
+- [x] `development/docker-compose.yml` starts both images next to the Go container; the aptly API can be reached from the Go container, and the test repository from aptly.
+- [x] An integration test checks, from the Go container, that aptly answers on `/api/version` with version 1.6.3.
+- [x] The CI runs the integration tests (`make test_integration`) with both images as services, and they pass.
+- [x] `development/docker-compose.yml` starts a proxy in front of aptly that asks for basic authentication.
+- [x] An integration test checks `/api/version` through the proxy, with valid credentials.
+- [x] A CI job of its own checks that aptly answers on `/api/version` through a Unix socket.

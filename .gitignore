@@ -32,3 +32,6 @@ internal-context/*
 
 # Executable built from cmd/apothikarios (added by an AI agent, Claude)
 /apothikarios
+
+# Packages of the test-repository image, downloaded by its download-packages.sh (added by an AI agent, Claude)
+development/images/test-repository/packages/

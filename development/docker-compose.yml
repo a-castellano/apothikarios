@@ -16,3 +16,35 @@ services:
       - ./.gomodcache:/root/go/pkg/mod # Persist the Go module cache locally (dot-prefixed so Go package patterns like ./... never walk into it)
     working_dir: /app
     command: tail -f /dev/null # Keep the container running
+    # Addresses and credentials of the test services, for the integration
+    # tests. The CI jobs set the same variables (.gitlab-ci.yml).
+    environment:
+      APOTHIKARIOS_TEST_APTLY_URL: http://aptly:8081
+      APOTHIKARIOS_TEST_APTLY_PROXY_URL: http://aptly-proxy:8080
+      APOTHIKARIOS_TEST_APTLY_PROXY_USERNAME: apothikarios
+      APOTHIKARIOS_TEST_APTLY_PROXY_PASSWORD: apothikarios-test-password
+      APOTHIKARIOS_TEST_REPOSITORY_URL: http://test-repository:8080/
+    depends_on:
+      - aptly
+      - aptly-proxy
+      - test-repository
+
+  # Test services of the integration tests, built from development/images/.
+  # None of them publishes a port on the host, and none keeps its data in a
+  # volume: recreating a container (podman compose up -d --force-recreate
+  # <service>) brings it back to its initial state.
+
+  # aptly 1.6.3 with the test signing keys, API on :8081.
+  aptly:
+    image: harbor.windmaker.net/apothikariosdev/aptly-gpg-only:1.6.3
+
+  # Basic authentication proxy in front of the aptly API, on :8080.
+  aptly-proxy:
+    image: harbor.windmaker.net/apothikariosdev/aptly-proxy:1.6.3
+    depends_on:
+      - aptly
+
+  # The original repository of the mirrors, served on :8080; its own aptly
+  # API on :8081 switches it between its two states.
+  test-repository:
+    image: harbor.windmaker.net/apothikariosdev/test-repository:1.6.3
