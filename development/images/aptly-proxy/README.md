@@ -80,7 +80,7 @@ podman stop aptly-proxy aptly
 podman network rm aptly-proxy-check
 ```
 
-These checks were run on 2026-12-07 against an image built from this directory, before it was published.
+These checks were run on 2026-12-07 against the published image.
 
 ---
 
