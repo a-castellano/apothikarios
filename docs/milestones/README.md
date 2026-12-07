@@ -13,7 +13,7 @@ Milestones are listed in the order in which they are carried out.
 | 1 | [CI and development environment setup](ci-and-development-environment.md) | Done |
 | 2 | [Domain definition](domain.md) | Done |
 | 3 | [aptly container environment](aptly-containers.md) | Done |
-| 4 | [Schedules](schedules.md) | Not started |
+| 4 | [Schedules](schedules.md) | Done |
 | 5 | [Configuration checks](configuration-checks.md) | Not started |
 | 6 | [Failures and dependencies](failures-and-dependencies.md) | Not started |
 | 7 | [GPG keys](gpg-keys.md) | Not started |
