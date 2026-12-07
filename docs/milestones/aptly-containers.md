@@ -1,7 +1,7 @@
 # aptly container environment
 
 - Order: 3
-- Status: Not started
+- Status: In progress
 
 ## Goal
 
@@ -9,7 +9,7 @@ Create the aptly test containers, which the local environment and the project's 
 
 ## Scope
 
-Two images, which the developer builds in `limani` (`harbor.windmaker.net/limani`), outside this repository ([0013](../decisions/0013-code-structure-and-tests.md)):
+Two images, which the developer builds in `apothikariosdev` (`harbor.windmaker.net/apothikariosdev`), outside this repository ([0013](../decisions/0013-code-structure-and-tests.md)):
 
 - An aptly image with the service running (`aptly api serve`), against which the integration tests run.
 - An image with the test repository, used as the original repository of the mirrors, so that the tests never depend on the internet.
@@ -33,13 +33,13 @@ aptly image:
 - [ ] It has a GPG signing key already on the server, so that publications can be signed (`REQ-019`).
 - [ ] It starts without the public key of the test repository in its `trustedkeys.gpg`, so that the tests check that Apothikarios adds it (`REQ-023`).
 - [ ] The Files API is available to upload `.deb` files ([0012](../decisions/0012-aptly-api-client.md)).
-- [ ] It is published in `limani`.
+- [ ] It is published in `apothikariosdev`.
 
 Test repository image:
 
 - [ ] It serves a published and signed APT repository, and its public key is available to the tests (`REQ-022`).
 - [ ] It has few packages, with changes between versions (new packages and packages that disappear), to test updates, webhook diffs and retention ([0010](../decisions/0010-webhooks.md), [0011](../decisions/0011-change-detection.md)).
-- [ ] It is published in `limani`.
+- [ ] It is published in `apothikariosdev`.
 
 Integration in the project:
 
