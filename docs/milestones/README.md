@@ -15,7 +15,7 @@ Milestones are listed in the order in which they are carried out.
 | 3 | [aptly container environment](aptly-containers.md) | Done |
 | 4 | [Schedules](schedules.md) | Done |
 | 5 | [Configuration checks](configuration-checks.md) | Done |
-| 6 | [Failures and dependencies](failures-and-dependencies.md) | Not started |
+| 6 | [Failures and dependencies](failures-and-dependencies.md) | Done |
 | 7 | [GPG keys](gpg-keys.md) | Not started |
 | 8 | [Configuration schema](configuration-schema.md) | Not started |
 | 9 | [Schema publication](schema-publication.md) | Not started |
