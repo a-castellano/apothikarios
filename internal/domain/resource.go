@@ -356,6 +356,8 @@ type Publication struct {
 	Update UpdatePolicy
 	// Components are the components of the publication.
 	Components []Component
+	// Signing says how the publication is signed (REQ-063).
+	Signing PublicationSigning
 	// Comment is free text that belongs only to Apothikarios (REQ-016).
 	Comment string
 }

@@ -59,6 +59,15 @@ func validConfiguration() Configuration {
 	return Configuration{
 		API:               API{URL: "http://aptly:8081"},
 		ExecutionSchedule: &Schedule{Weekday: "*", Hour: "*", Minute: "*/15"},
+		GPG: GPG{
+			SigningKeys: []SigningKey{
+				{Name: "internal", KeyID: "EDD33E42C5BB182558923F493F4AEF2547056F49"},
+				{Name: "release", KeyID: "0123456789ABCDEF0123456789ABCDEF01234567", PassphraseFile: "/etc/aptly/release.pass", Keyring: "release.gpg", SecretKeyring: "release-secret.gpg"},
+			},
+			Verification: VerificationKeys{ReportUnmanaged: true, Keys: []VerificationKey{
+				{Name: "nodesource", KeyIDs: []string{"6F71F525282841EEDAF851B42F59B5F99B1BE0B4"}, Keyserver: "hkp://keyserver.ubuntu.com:80"},
+			}},
+		},
 		Resources: Resources{
 			LocalRepos: []LocalRepo{
 				{Name: "tools", PackagesFolder: "/srv/tools", Snapshots: SnapshotPolicy{Trigger: SnapshotOnNewPackages}, Retention: &Retention{KeepDays: 30}},
@@ -100,7 +109,8 @@ func validConfiguration() Configuration {
 			Publications: []Publication{
 				{
 					Name: "nodejs", Prefix: "nodejs", Distribution: "nodistro",
-					Update: UpdatePolicy{Trigger: UpdateOnNewSnapshot},
+					Update:  UpdatePolicy{Trigger: UpdateOnNewSnapshot},
+					Signing: PublicationSigning{Key: "release"},
 					Components: []Component{
 						{Name: "main", Origin: mirrorOrigin("nodejs"), Selection: SnapshotSelection{Mode: SelectLast, Last: 5}},
 						{Name: "testing", Origin: mirrorOrigin("nodejs"), Selection: SnapshotSelection{Mode: SelectList, List: []string{nodejsSnapshot}}},
@@ -108,7 +118,8 @@ func validConfiguration() Configuration {
 				},
 				{
 					Name: "ubuntu", Prefix: "ubuntu", Distribution: "resolute",
-					Update: UpdatePolicy{Trigger: UpdateOnSchedule, Schedule: every("9")},
+					Update:  UpdatePolicy{Trigger: UpdateOnSchedule, Schedule: every("9")},
+					Signing: PublicationSigning{Unsigned: true},
 					Components: []Component{
 						{Name: "latest", Origin: mergeOrigin("ubuntu")},
 						{Name: "pre", PromotedFrom: "latest"},
@@ -257,6 +268,24 @@ func TestCheckConfiguration(t *testing.T) {
 			nil,
 		},
 		{
+			"signing key not in the configuration (REQ-063, REQ-028)",
+			func(c *Configuration) {
+				c.Resources.Publications[0].Signing.Key = "archive"
+				c.Resources.Publications[1].Signing = PublicationSigning{Key: "internal"}
+			},
+			[]string{`publication nodejs: signing_key: signing key "archive" is not in the configuration`},
+		},
+		{
+			"signed publication without a signing key (REQ-063)",
+			func(c *Configuration) { c.Resources.Publications[0].Signing = PublicationSigning{} },
+			[]string{`publication nodejs: signing_key: a publication is signed unless it says sign: false, so it needs a signing key`},
+		},
+		{
+			"signing key with sign: false (REQ-063)",
+			func(c *Configuration) { c.Resources.Publications[1].Signing.Key = "release" },
+			[]string{`publication ubuntu: signing_key: a publication with sign: false cannot have a signing key`},
+		},
+		{
 			"component origins not in the configuration (REQ-028)",
 			func(c *Configuration) {
 				c.Resources.Publications[1].Components[0].Origin = mergeOrigin("debian")
@@ -307,6 +336,7 @@ func TestCheckConfiguration(t *testing.T) {
 				c.Resources.Mirrors[0].Retention.KeepLast = 4
 				c.Resources.Merges[0].Sources[0].Origin = *mirrorOrigin("focal")
 				c.Resources.Publications[1].Prefix, c.Resources.Publications[1].Distribution = "nodejs", "nodistro"
+				c.Resources.Publications[1].Signing = PublicationSigning{Key: "archive"}
 				c.Resources.Publications[1].Components[1].PinnedSnapshot = mergeSnapshot
 			},
 			[]string{
@@ -315,6 +345,7 @@ func TestCheckConfiguration(t *testing.T) {
 				`mirror nodejs: snapshot_retention.keep_last: keeps 4 snapshots, but publication "nodejs" (components.main) uses the last 5`,
 				`merge ubuntu: sources[0].mirror: mirror "focal" is not in the configuration`,
 				`publication ubuntu: distribution: publication "nodejs" already uses prefix "nodejs" and distribution "nodistro"`,
+				`publication ubuntu: signing_key: signing key "archive" is not in the configuration`,
 				`publication ubuntu: components.pre.pinned_snapshot: a promoted component cannot be pinned: it always follows component "latest"`,
 			},
 		},

@@ -8,8 +8,8 @@ import "context"
 // depend on, and that the packages of internal/infra implement (decision
 // 0013). Errors that come from aptly are returned as they are; telling a
 // refused operation from an unavailable aptly (REQ-099) belongs to the aptly
-// client. The ports of the state file, the lock, the systemd timer and the
-// GPG keys are added by the milestones that define their types.
+// client. The ports of the state file, the lock and the systemd timer are
+// added by the milestones that define their types.
 
 // ConfigurationReader reads the configuration file and turns it into the
 // Configuration of the domain (decision 0004). It reports a file that is not
@@ -91,13 +91,29 @@ type PublicationRepository interface {
 	// snapshot each component publishes.
 	ListPublications(ctx context.Context) ([]AptlyPublication, error)
 	// CreatePublication publishes a publication of the configuration, with
-	// the snapshot of each component.
-	CreatePublication(ctx context.Context, publication Publication, snapshots map[string]string) error
+	// the snapshot of each component, signed with the given signing key, or
+	// not signed when it is nil (REQ-063).
+	CreatePublication(ctx context.Context, publication Publication, signing *SigningKey, snapshots map[string]string) error
 	// SwitchPublication switches the components of a publication to the
-	// given snapshots, all in a single operation (REQ-067).
-	SwitchPublication(ctx context.Context, publication Publication, snapshots map[string]string) error
+	// given snapshots, all in a single operation (REQ-067), signed as
+	// CreatePublication says.
+	SwitchPublication(ctx context.Context, publication Publication, signing *SigningKey, snapshots map[string]string) error
 	// DeletePublication removes a publication from aptly.
 	DeletePublication(ctx context.Context, key PublicationKey) error
+}
+
+// VerificationKeyRepository manages the GPG keys that aptly verifies mirrors
+// with (REQ-021 to REQ-024). It never removes a key: aptly cannot tell which
+// mirrors still need it (REQ-024).
+//
+// This interface was written by an AI agent (Claude).
+type VerificationKeyRepository interface {
+	// ListVerificationKeys returns the keys of the keyring that aptly
+	// verifies mirrors with.
+	ListVerificationKeys(ctx context.Context) ([]AptlyVerificationKey, error)
+	// AddVerificationKey adds a verification key of the configuration to
+	// that keyring, from its keyserver or from its armored key (REQ-023).
+	AddVerificationKey(ctx context.Context, key VerificationKey) error
 }
 
 // DatabaseCleaner runs the database cleanup of aptly (REQ-078).

@@ -29,13 +29,12 @@ import (
 //     the same source twice (REQ-010), and names in list that are not
 //     snapshots of that source (decision 0005).
 //   - Two publications with the same prefix and distribution (REQ-010).
-//   - For each publication: origins that are not in the configuration and
-//     list names that are not snapshots of the mirror (REQ-028), a
-//     promoted_from that names a component the publication does not have, a
-//     promoted component that is pinned, and promotions that loop
-//     (REQ-067).
-//
-// The references to signing keys are checked by the GPG keys milestone.
+//   - For each publication: its signing, which needs a signing key of the
+//     configuration unless the publication says sign: false (REQ-063,
+//     REQ-028); origins that are not in the configuration and list names
+//     that are not snapshots of the mirror (REQ-028), a promoted_from that
+//     names a component the publication does not have, a promoted component
+//     that is pinned, and promotions that loop (REQ-067).
 //
 // This function was written by an AI agent (Claude).
 func CheckConfiguration(ctx context.Context, configuration Configuration) error {
@@ -44,7 +43,7 @@ func CheckConfiguration(ctx context.Context, configuration Configuration) error 
 
 	errs := scheduleErrors(configuration)
 	if len(errs) == 0 {
-		errs = semanticErrors(configuration.Resources)
+		errs = semanticErrors(configuration)
 	}
 	span.SetAttributes(attribute.Int(attributeConfigurationErrors, len(errs)))
 	if len(errs) == 0 {
@@ -145,7 +144,12 @@ func scheduleErrors(configuration Configuration) []error {
 // describes.
 //
 // This function was written by an AI agent (Claude).
-func semanticErrors(resources Resources) []error {
+func semanticErrors(configuration Configuration) []error {
+	resources := configuration.Resources
+	signingKeys := map[string]bool{}
+	for _, key := range configuration.GPG.SigningKeys {
+		signingKeys[key.Name] = true
+	}
 	declared := map[ResourceRef]bool{}
 	for _, repo := range resources.LocalRepos {
 		declared[repo.Ref()] = true
@@ -165,6 +169,7 @@ func semanticErrors(resources Resources) []error {
 	}
 	errs = append(errs, duplicatedPublications(resources.Publications)...)
 	for _, publication := range resources.Publications {
+		errs = append(errs, signingErrors(publication, signingKeys)...)
 		errs = append(errs, publicationErrors(publication, declared)...)
 	}
 	return errs
@@ -379,6 +384,30 @@ func publicationErrors(publication Publication, declared map[ResourceRef]bool) [
 		}
 	}
 	return append(errs, promotionLoops(publication)...)
+}
+
+// signingErrors reports the signing of a publication that is not valid
+// (REQ-063): a signed publication without a signing key, a signing key that
+// the configuration does not have (REQ-028), and a publication that names a
+// signing key and says sign: false. The schema already rejects the first and
+// the last; they are reported here too so that the model is never taken as
+// valid without them.
+//
+// This function was written by an AI agent (Claude).
+func signingErrors(publication Publication, signingKeys map[string]bool) []error {
+	signing := publication.Signing
+	switch {
+	case signing.Unsigned && signing.Key != "":
+		return []error{resourceError(publication.Ref(), "signing_key", "a publication with sign: false cannot have a signing key")}
+	case signing.Unsigned:
+		return nil
+	case signing.Key == "":
+		return []error{resourceError(publication.Ref(), "signing_key", "a publication is signed unless it says sign: false, so it needs a signing key")}
+	case !signingKeys[signing.Key]:
+		return []error{resourceError(publication.Ref(), "signing_key", fmt.Sprintf("signing key %q is not in the configuration", signing.Key))}
+	default:
+		return nil
+	}
 }
 
 // originErrors reports the origin of a component when it is not in the

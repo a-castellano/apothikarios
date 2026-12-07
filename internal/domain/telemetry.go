@@ -51,6 +51,15 @@ const (
 	attributeFailuresCount = "failures.count"
 	// attributeBlockedCount is how many resources are blocked by failures.
 	attributeBlockedCount = "resources.blocked"
+	// attributeVerificationKeysCount is how many verification keys the
+	// configuration has.
+	attributeVerificationKeysCount = "verification_keys.count"
+	// attributeVerificationKeysToAdd is how many verification keys have to
+	// be added to aptly.
+	attributeVerificationKeysToAdd = "verification_keys.to_add"
+	// attributeVerificationKeysUnmanaged is how many verification keys in
+	// aptly are missing from the configuration.
+	attributeVerificationKeysUnmanaged = "verification_keys.unmanaged"
 )
 
 // Log keys of this package. They are camelCase and are never used as span
@@ -69,6 +78,11 @@ const (
 	// logKeyAction is the key of a scheduled action, named by the
 	// configuration field of its schedule.
 	logKeyAction = "action"
+	// logKeyVerificationKey is the key of the name of a verification key of
+	// the configuration.
+	logKeyVerificationKey = "verificationKey"
+	// logKeyKeyID is the key of a GPG key ID.
+	logKeyKeyID = "keyID"
 )
 
 // startSpan starts an internal span named after the operation, with the
