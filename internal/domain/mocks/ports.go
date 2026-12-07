@@ -17,6 +17,45 @@ import (
 	gomock "go.uber.org/mock/gomock"
 )
 
+// MockConfigurationReader is a mock of ConfigurationReader interface.
+type MockConfigurationReader struct {
+	ctrl     *gomock.Controller
+	recorder *MockConfigurationReaderMockRecorder
+	isgomock struct{}
+}
+
+// MockConfigurationReaderMockRecorder is the mock recorder for MockConfigurationReader.
+type MockConfigurationReaderMockRecorder struct {
+	mock *MockConfigurationReader
+}
+
+// NewMockConfigurationReader creates a new mock instance.
+func NewMockConfigurationReader(ctrl *gomock.Controller) *MockConfigurationReader {
+	mock := &MockConfigurationReader{ctrl: ctrl}
+	mock.recorder = &MockConfigurationReaderMockRecorder{mock}
+	return mock
+}
+
+// EXPECT returns an object that allows the caller to indicate expected use.
+func (m *MockConfigurationReader) EXPECT() *MockConfigurationReaderMockRecorder {
+	return m.recorder
+}
+
+// ReadConfiguration mocks base method.
+func (m *MockConfigurationReader) ReadConfiguration(ctx context.Context) (domain.Configuration, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "ReadConfiguration", ctx)
+	ret0, _ := ret[0].(domain.Configuration)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// ReadConfiguration indicates an expected call of ReadConfiguration.
+func (mr *MockConfigurationReaderMockRecorder) ReadConfiguration(ctx any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "ReadConfiguration", reflect.TypeOf((*MockConfigurationReader)(nil).ReadConfiguration), ctx)
+}
+
 // MockMirrorRepository is a mock of MirrorRepository interface.
 type MockMirrorRepository struct {
 	ctrl     *gomock.Controller

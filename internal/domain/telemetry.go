@@ -44,6 +44,9 @@ const (
 	attributeActionsCount = "actions.count"
 	// attributeActionsDue is how many scheduled actions are due.
 	attributeActionsDue = "actions.due"
+	// attributeConfigurationErrors is how many errors a configuration check
+	// found.
+	attributeConfigurationErrors = "configuration.errors"
 )
 
 // Log keys of this package. They are camelCase and are never used as span
