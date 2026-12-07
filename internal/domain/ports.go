@@ -8,9 +8,20 @@ import "context"
 // depend on, and that the packages of internal/infra implement (decision
 // 0013). Errors that come from aptly are returned as they are; telling a
 // refused operation from an unavailable aptly (REQ-099) belongs to the aptly
-// client. The ports of the state file, the lock, the configuration, the
-// systemd timer and the GPG keys are added by the milestones that define
-// their types.
+// client. The ports of the state file, the lock, the systemd timer and the
+// GPG keys are added by the milestones that define their types.
+
+// ConfigurationReader reads the configuration file and turns it into the
+// Configuration of the domain (decision 0004). It reports a file that is not
+// valid YAML and every error of the schema; the semantic checks are not its
+// work, but CheckConfiguration's. It is implemented by internal/infra/config.
+//
+// This interface was written by an AI agent (Claude).
+type ConfigurationReader interface {
+	// ReadConfiguration returns the configuration of the file, or the
+	// errors of its YAML or of its schema.
+	ReadConfiguration(ctx context.Context) (Configuration, error)
+}
 
 // MirrorRepository manages the mirrors of aptly.
 //
