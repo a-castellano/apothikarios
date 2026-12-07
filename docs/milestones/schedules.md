@@ -1,7 +1,7 @@
 # Schedules
 
 - Order: 4
-- Status: Not started
+- Status: Done
 
 ## Goal
 
@@ -19,6 +19,6 @@ The domain handles the schedules of [0003](../decisions/0003-schedule-syntax.md)
 
 ## Acceptance criteria
 
-- [ ] All code has explicit comments: what each function does, the definition of each type, struct and interface and of each of their fields, and detailed explanations of the complex parts of functions.
-- [ ] All tests pass.
-- [ ] Coverage is very high. It does not need to reach 100% when that would require checking impossible cases, or cases that are very complex to validate.
+- [x] All code has explicit comments: what each function does, the definition of each type, struct and interface and of each of their fields, and detailed explanations of the complex parts of functions.
+- [x] All tests pass.
+- [x] Coverage is very high. It does not need to reach 100% when that would require checking impossible cases, or cases that are very complex to validate.
