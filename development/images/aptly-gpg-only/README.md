@@ -85,7 +85,18 @@ podman push harbor.windmaker.net/apothikariosdev/aptly-gpg-only:1.6.3
 
 The tag follows the aptly version of the base image.
 
-With podman 6.2.1, `podman build` and `podman commit` on top of the base image may fail with `unsupported MIME type for compression: "application/vnd.docker.image.rootfs.diff.tar.gzip"`, even with `--pull=always`. The error comes from the local copy of the base image, not from the `Dockerfile`. Removing the local copy of the base image, and any container left by a failed build (`podman ps -a --external` lists them as `aptly-working-container`), and building again pulls a fresh copy. This workaround has not been tested yet.
+With podman 6.2.1, `podman build` and `podman commit` on top of the base image fail with `unsupported MIME type for compression: "application/vnd.docker.image.rootfs.diff.tar.gzip"`, even with a freshly pulled base image. The cause is the manifest of the base image in the registry (`skopeo inspect --raw docker://harbor.windmaker.net/services/aptly:1.6.3`): it is an OCI manifest, but its last two layers, the ones added by the build of the base image, have the Docker media type, while the layers of `limani/base` have the OCI one. podman refuses to build on a manifest that mixes both.
+
+Until the base image is published with consistent media types, a possible workaround is to copy the base image into the local storage as a Docker v2s2 image, under another name, and build from that copy (`--from` replaces the image of `FROM`):
+
+```bash
+skopeo copy --format v2s2 docker://harbor.windmaker.net/services/aptly:1.6.3 \
+    containers-storage:localhost/aptly-base-v2s2:1.6.3
+podman build --from localhost/aptly-base-v2s2:1.6.3 \
+    -t harbor.windmaker.net/apothikariosdev/aptly-gpg-only:1.6.3 .
+```
+
+This workaround has not been tested yet.
 
 ## Checking the image
 
@@ -148,7 +159,7 @@ done
 podman stop aptly-gpg-only
 ```
 
-These checks were run on 2026-12-07 against a container of the base image with the same steps as the `Dockerfile`, not against the built image, because the build failed locally as described above.
+These checks were run on 2026-12-07 against a container of the base image with the same steps as the `Dockerfile`, not against the built image, because the build fails as described above.
 
 ---
 
