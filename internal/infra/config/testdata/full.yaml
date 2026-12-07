@@ -1,0 +1,165 @@
+# A configuration that uses every key of the schema, valid against it. The
+# schema tests change one part of it at a time.
+# Written by an AI agent (Claude).
+api:
+  url: "http://aptly:8081"
+  credentials:
+    username: "apothikarios"
+    password: "apothikarios-test-password"
+state_file: "/srv/apothikarios/state"
+execution_schedule:
+  weekday: "*"
+  hour: "*"
+  minute: "*/15"
+gpg:
+  signing_keys:
+    release:
+      key_id: EDD33E42C5BB182558923F493F4AEF2547056F49
+      passphrase_file: /etc/aptly/release.pass
+      keyring: release.gpg
+      secret_keyring: release-secret.gpg
+  verification_keys:
+    report_unmanaged_keys: false
+    keys:
+      nodesource:
+        key_ids:
+          - 6F71F525282841EEDAF851B42F59B5F99B1BE0B4
+        keyserver: hkps://keyserver.ubuntu.com
+      test-repository:
+        key_ids:
+          - EDD33E42C5BB182558923F493F4AEF2547056F49
+        armored_key: |
+          -----BEGIN PGP PUBLIC KEY BLOCK-----
+          ...
+          -----END PGP PUBLIC KEY BLOCK-----
+local_repos:
+  tools:
+    packages_folder: "/srv/tools"
+    maintain_sync_with_folder: true
+    snapshot_trigger: "snapshot_on_new_packages"
+    snapshot_retention:
+      keep_days: 30
+  windmaker:
+    packages_folder: "/srv/windmaker"
+    snapshot_trigger: "snapshot_on_schedule"
+    snapshot_schedule:
+      weekday: 1-5
+      hour: 8,12,18
+      minute: 10
+    snapshot_retention:
+      keep_last: 10
+    snapshot_clean_schedule:
+      weekday: 0
+      hour: 6
+      minute: 0
+    comment: Our own builds.
+mirrors:
+  nodejs:
+    original_repo:
+      url: "https://deb.nodesource.com/node_26.x"
+      distribution: "nodistro"
+      components:
+        - main
+    update_schedule:
+      weekday: "*"
+      hour: 7
+      minute: 10
+    snapshot_trigger: "snapshot_on_schedule"
+    snapshot_schedule:
+      weekday: "*"
+      hour: 8
+      minute: 10
+    snapshot_retention:
+      keep_last: 10
+  resolute:
+    original_repo:
+      url: "http://archive.ubuntu.com/ubuntu"
+      distribution: "resolute"
+      components:
+        - main
+        - universe
+      architectures:
+        - amd64
+        - arm64
+      download_sources: true
+    verify_signatures: true
+    update_schedule:
+      weekday: "*"
+      hour: 6
+      minute: 0
+    snapshot_trigger: "snapshot_on_new_packages"
+    snapshot_retention:
+      keep_last: 5
+      keep_days: 90
+    snapshot_clean_schedule:
+      weekday: 7
+      hour: 5
+      minute: 0-30/10
+    comment: Ubuntu resolute.
+merges:
+  ubuntu:
+    sources:
+      - mirror: resolute
+        snapshots: "last"
+        last: 3
+      - local_repo: windmaker
+        snapshots: "latest"
+      - local_repo: tools
+      - mirror: nodejs
+        snapshots: "list"
+        list:
+          - "mirror~nodejs~snapshot~scheduled~20261115071000"
+    merge_rule: "latest"
+    regenerate_on_new_snapshot: true
+    snapshot_retention:
+      keep_last: 10
+    snapshot_clean_schedule:
+      weekday: 0
+      hour: 5
+      minute: 30
+    comment: Resolute with our own builds.
+publications:
+  nodejs:
+    prefix: "nodejs"
+    distribution: "nodistro"
+    sign: false
+    update_trigger: "update_on_new_snapshot"
+    components:
+      main:
+        mirror: nodejs
+        snapshots: "last"
+        last: 5
+        merge_rule: "no_remove"
+      testing:
+        mirror: nodejs
+        pinned_snapshot: "mirror~nodejs~snapshot~scheduled~20261115071000"
+  ubuntu:
+    prefix: "."
+    distribution: "resolute"
+    signing_key: release
+    sign: true
+    update_trigger: "update_on_schedule"
+    update_schedule:
+      weekday: "*"
+      hour: 9
+      minute: 0
+    components:
+      latest:
+        merge: ubuntu
+      main:
+        promoted_from: latest
+      safepoint:
+        merge: ubuntu
+        pinned_snapshot: "merge~ubuntu~snapshot~managed~20261101060512"
+      tools:
+        local_repo: tools
+    comment: Clients choose their stage.
+webhooks:
+  retries: 3
+  notify_failed_executions: true
+  endpoints:
+    alerts:
+      url: "https://automation.example.com/hooks/apothikarios"
+      comment: Package alerts.
+    chat:
+      url: "http://chat.example.com/hooks/repo-team"
