@@ -7,8 +7,7 @@ import (
 
 // Configuration is the whole configuration file of decision 0002, as
 // internal/infra/config turns it into the domain model once it has passed the
-// schema. The GPG keys, and the signing of publications, are added by the GPG
-// keys milestone.
+// schema.
 //
 // Resources come in the order of the file's keys sorted by name, so that the
 // errors of the checks always come out in the same order.
@@ -25,6 +24,9 @@ type Configuration struct {
 	ExecutionSchedule *Schedule
 	// Resources are the local repos, mirrors, merges and publications.
 	Resources Resources
+	// GPG are the signing keys and the verification keys (REQ-019 to
+	// REQ-025).
+	GPG GPG
 	// Webhooks are the webhooks that receive every change (REQ-080).
 	Webhooks Webhooks
 }

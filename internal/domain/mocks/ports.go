@@ -398,17 +398,17 @@ func (m *MockPublicationRepository) EXPECT() *MockPublicationRepositoryMockRecor
 }
 
 // CreatePublication mocks base method.
-func (m *MockPublicationRepository) CreatePublication(ctx context.Context, publication domain.Publication, snapshots map[string]string) error {
+func (m *MockPublicationRepository) CreatePublication(ctx context.Context, publication domain.Publication, signing *domain.SigningKey, snapshots map[string]string) error {
 	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "CreatePublication", ctx, publication, snapshots)
+	ret := m.ctrl.Call(m, "CreatePublication", ctx, publication, signing, snapshots)
 	ret0, _ := ret[0].(error)
 	return ret0
 }
 
 // CreatePublication indicates an expected call of CreatePublication.
-func (mr *MockPublicationRepositoryMockRecorder) CreatePublication(ctx, publication, snapshots any) *gomock.Call {
+func (mr *MockPublicationRepositoryMockRecorder) CreatePublication(ctx, publication, signing, snapshots any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "CreatePublication", reflect.TypeOf((*MockPublicationRepository)(nil).CreatePublication), ctx, publication, snapshots)
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "CreatePublication", reflect.TypeOf((*MockPublicationRepository)(nil).CreatePublication), ctx, publication, signing, snapshots)
 }
 
 // DeletePublication mocks base method.
@@ -441,17 +441,70 @@ func (mr *MockPublicationRepositoryMockRecorder) ListPublications(ctx any) *gomo
 }
 
 // SwitchPublication mocks base method.
-func (m *MockPublicationRepository) SwitchPublication(ctx context.Context, publication domain.Publication, snapshots map[string]string) error {
+func (m *MockPublicationRepository) SwitchPublication(ctx context.Context, publication domain.Publication, signing *domain.SigningKey, snapshots map[string]string) error {
 	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "SwitchPublication", ctx, publication, snapshots)
+	ret := m.ctrl.Call(m, "SwitchPublication", ctx, publication, signing, snapshots)
 	ret0, _ := ret[0].(error)
 	return ret0
 }
 
 // SwitchPublication indicates an expected call of SwitchPublication.
-func (mr *MockPublicationRepositoryMockRecorder) SwitchPublication(ctx, publication, snapshots any) *gomock.Call {
+func (mr *MockPublicationRepositoryMockRecorder) SwitchPublication(ctx, publication, signing, snapshots any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "SwitchPublication", reflect.TypeOf((*MockPublicationRepository)(nil).SwitchPublication), ctx, publication, snapshots)
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "SwitchPublication", reflect.TypeOf((*MockPublicationRepository)(nil).SwitchPublication), ctx, publication, signing, snapshots)
+}
+
+// MockVerificationKeyRepository is a mock of VerificationKeyRepository interface.
+type MockVerificationKeyRepository struct {
+	ctrl     *gomock.Controller
+	recorder *MockVerificationKeyRepositoryMockRecorder
+	isgomock struct{}
+}
+
+// MockVerificationKeyRepositoryMockRecorder is the mock recorder for MockVerificationKeyRepository.
+type MockVerificationKeyRepositoryMockRecorder struct {
+	mock *MockVerificationKeyRepository
+}
+
+// NewMockVerificationKeyRepository creates a new mock instance.
+func NewMockVerificationKeyRepository(ctrl *gomock.Controller) *MockVerificationKeyRepository {
+	mock := &MockVerificationKeyRepository{ctrl: ctrl}
+	mock.recorder = &MockVerificationKeyRepositoryMockRecorder{mock}
+	return mock
+}
+
+// EXPECT returns an object that allows the caller to indicate expected use.
+func (m *MockVerificationKeyRepository) EXPECT() *MockVerificationKeyRepositoryMockRecorder {
+	return m.recorder
+}
+
+// AddVerificationKey mocks base method.
+func (m *MockVerificationKeyRepository) AddVerificationKey(ctx context.Context, key domain.VerificationKey) error {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "AddVerificationKey", ctx, key)
+	ret0, _ := ret[0].(error)
+	return ret0
+}
+
+// AddVerificationKey indicates an expected call of AddVerificationKey.
+func (mr *MockVerificationKeyRepositoryMockRecorder) AddVerificationKey(ctx, key any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "AddVerificationKey", reflect.TypeOf((*MockVerificationKeyRepository)(nil).AddVerificationKey), ctx, key)
+}
+
+// ListVerificationKeys mocks base method.
+func (m *MockVerificationKeyRepository) ListVerificationKeys(ctx context.Context) ([]domain.AptlyVerificationKey, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "ListVerificationKeys", ctx)
+	ret0, _ := ret[0].([]domain.AptlyVerificationKey)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// ListVerificationKeys indicates an expected call of ListVerificationKeys.
+func (mr *MockVerificationKeyRepositoryMockRecorder) ListVerificationKeys(ctx any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "ListVerificationKeys", reflect.TypeOf((*MockVerificationKeyRepository)(nil).ListVerificationKeys), ctx)
 }
 
 // MockDatabaseCleaner is a mock of DatabaseCleaner interface.
