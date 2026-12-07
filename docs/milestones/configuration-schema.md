@@ -17,6 +17,14 @@ Write the JSON Schema of the configuration file, which the program embeds to val
 - The schema is embedded in the executable. The same file is the one that the package installs at `/usr/share/apothikarios/config.schema.json` ([0006](../decisions/0006-locations.md)) and that the developer publishes at a versioned URL ([0004](../decisions/0004-configuration-validation-with-json-schema.md)).
 - Semantic checks are not part of the schema: they belong to the [configuration checks](configuration-checks.md) milestone.
 
+The developer settled what the schema accepts where [0002](../decisions/0002-configuration-schema.md) does not say it:
+
+- `snapshot_trigger`, in local repos and mirrors, and `update_trigger`, in publications, are required.
+- The `sources` of a merge, the `components` of a publication, the `components` and `architectures` of an `original_repo`, the `key_ids` of a verification key, the `keys` of `verification_keys` and the `endpoints` of `webhooks` need at least one element when they are present.
+- The `url` of an `original_repo` and of a webhook endpoint starts with `http://` or `https://`, and a `keyserver` with `hkp://`, `hkps://`, `http://` or `https://`.
+- `state_file`, `socket`, `packages_folder` and `passphrase_file` are absolute paths.
+- The rule on `~` is written with `patternProperties` instead of `propertyNames`, because jsonschema v6.0.3, the validator of [0013](../decisions/0013-code-structure-and-tests.md), reports a `propertyNames` error at the location of another key.
+
 ## Acceptance criteria
 
 - [ ] The schema declares JSON Schema 2020-12 and is valid against its metaschema.
