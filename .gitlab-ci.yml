@@ -171,6 +171,7 @@ deploy-yml-schema:
     name: harbor.windmaker.net/limani/base_rsync
   before_script:
     - echo "$GIT_CRYPT_KEY_B64" | base64 -d | git-crypt unlock -
+    - chmod 600 deploy/ssh_key
     - source deploy/ci.env
   script:
     - ./deploy/deploy_yaml_file.sh
