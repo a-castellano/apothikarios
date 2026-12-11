@@ -167,6 +167,8 @@ sonarqube-vulnerability-report:
 
 deploy-yml-schema:
   stage: deploy_schema
+  image:
+    name: harbor.windmaker.net/limani/base_rsync
   before_script:
     - echo "$GIT_CRYPT_KEY_B64" | base64 -d | git-crypt unlock -
     - source deploy/ci.env
