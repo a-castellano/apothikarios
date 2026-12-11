@@ -169,6 +169,6 @@ deploy-yml-schema:
   stage: deploy_schema
   before_script:
     - echo "$GIT_CRYPT_KEY_B64" | base64 -d | git-crypt unlock -
-    - source config/ci.env
+    - source deploy/ci.env
   script:
     - ./deploy/deploy_yaml_file.sh
