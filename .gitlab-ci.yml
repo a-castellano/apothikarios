@@ -13,6 +13,7 @@ stages:
   - coverage
   - sonarqube-check
   - sonarqube-vulnerability-report
+  - deploy_schema
 
 # The Go module cache is passed between jobs as an artifact named "mod", so
 # that dependencies are downloaded only once per pipeline.
@@ -163,3 +164,11 @@ sonarqube-vulnerability-report:
       sast: gl-sast-sonar-report.json
   dependencies:
     - coverage
+
+deploy-yml-schema:
+  stage: deploy_schema
+  before_script:
+    - echo "$GIT_CRYPT_KEY_B64" | base64 -d | git-crypt unlock -
+    - source config/ci.env
+  script:
+    - ./deploy/deploy_yaml_file.sh
