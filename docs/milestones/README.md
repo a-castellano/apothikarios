@@ -26,7 +26,7 @@ Milestones are listed in the order in which they are carried out.
 | 14 | [Webhooks](webhooks.md) | Done |
 | 15 | [systemd units](systemd-units.md) | Done |
 | 16 | [Use cases](use-cases.md) | Done |
-| 17 | [Command line](command-line.md) | Not started |
+| 17 | [Command line](command-line.md) | Done |
 | 18 | [Packaging](packaging.md) | Not started |
 | 19 | [Documentation](documentation.md) | Not started |
 

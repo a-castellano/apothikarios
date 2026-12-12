@@ -1,7 +1,7 @@
 # Command line
 
 - Order: 17
-- Status: Not started
+- Status: Done
 
 ## Goal
 
@@ -29,13 +29,13 @@ The developer settled these points, which the decisions leave open:
 
 ## Acceptance criteria
 
-- [ ] Tests check that every command of [0008](../decisions/0008-command-line-interface.md) exists with its arguments and options, and that `--dry-run` and `--output` are accepted only where they apply.
-- [ ] Tests check each exit code, including `0` and `4` for a scheduled and a manual execution rejected by the lock.
-- [ ] Tests check that, with `--output json`, standard output carries a single JSON document with the warnings and the errors inside it.
-- [ ] Tests check that, with the default log level, a command prints only its result and its errors.
-- [ ] A test checks that a question without a terminal ends with an error and changes nothing.
-- [ ] A test checks that `--version` prints the version injected at build time, and the `Makefile` builds the executable with the version given by `git describe`.
-- [ ] A test checks that the executable starts and runs a command when telemetry cannot be set up.
-- [ ] All code has explicit comments: what each function does, the definition of each type, struct and interface and of each of their fields, and detailed explanations of the complex parts of functions.
-- [ ] All tests pass.
-- [ ] Coverage is very high. It does not need to reach 100% when that would require checking impossible cases, or cases that are very complex to validate.
+- [x] Tests check that every command of [0008](../decisions/0008-command-line-interface.md) exists with its arguments and options, and that `--dry-run` and `--output` are accepted only where they apply.
+- [x] Tests check each exit code, including `0` and `4` for a scheduled and a manual execution rejected by the lock.
+- [x] Tests check that, with `--output json`, standard output carries a single JSON document with the warnings and the errors inside it.
+- [x] Tests check that, with the default log level, a command prints only its result and its errors.
+- [x] A test checks that a question without a terminal ends with an error and changes nothing.
+- [x] A test checks that `--version` prints the version injected at build time, and the `Makefile` builds the executable with the version given by `git describe`.
+- [x] A test checks that the executable starts and runs a command when telemetry cannot be set up.
+- [x] All code has explicit comments: what each function does, the definition of each type, struct and interface and of each of their fields, and detailed explanations of the complex parts of functions.
+- [x] All tests pass.
+- [x] Coverage is very high. It does not need to reach 100% when that would require checking impossible cases, or cases that are very complex to validate.
