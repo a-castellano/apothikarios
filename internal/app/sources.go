@@ -3,6 +3,7 @@ package app
 import (
 	"context"
 
+	logger "github.com/a-castellano/go-services/infra/logger"
 	"go.opentelemetry.io/otel/attribute"
 
 	"github.com/a-castellano/apothikarios/internal/domain"
@@ -50,42 +51,66 @@ func (e *execution) syncLocalRepo(ctx context.Context, repo domain.LocalRepo, fo
 		failSpan(ctx, span, log, "files of the local repo would replace packages", err)
 		return false, false, e.stepFailed(ctx, ref, domain.StepUpdate, change, err)
 	}
-	if len(comparison.Missing) > 0 && len(comparison.ToRemove) == 0 {
-		e.result.MissingPackages = append(e.result.MissingPackages, MissingPackages{Repo: repo.Name, Packages: comparison.Missing})
-		for _, pkg := range comparison.Missing {
-			log.WarnContext(ctx, "package of the local repo is not in its directory", logKeyResource, repo.Name, logKeyPackage, pkg.Key)
-		}
-	}
+	e.reportMissingPackages(ctx, log, repo, comparison)
 	if !comparison.Changes() {
 		log.DebugContext(ctx, "local repo is up to date with its directory", logKeyResource, repo.Name)
 		return true, false, nil
 	}
 
 	change.Packages = localRepoDiff(comparison)
-	if !e.dryRun {
-		if len(comparison.ToAdd) > 0 {
-			e.uploaded = true
-			if err := e.services.LocalRepos.AddPackageFiles(ctx, repo.Name, comparison.ToAdd); err != nil {
-				// The aptly client already recorded the error event.
-				markSpanFailed(ctx, span, log, "packages cannot be added to the local repo", err)
-				return false, false, e.stepFailed(ctx, ref, domain.StepUpdate, change, err)
-			}
-		}
-		if len(comparison.ToRemove) > 0 {
-			keys := make([]string, 0, len(comparison.ToRemove))
-			for _, pkg := range comparison.ToRemove {
-				keys = append(keys, pkg.Key)
-			}
-			if err := e.services.LocalRepos.RemovePackages(ctx, repo.Name, keys); err != nil {
-				markSpanFailed(ctx, span, log, "packages cannot be removed from the local repo", err)
-				return false, false, e.stepFailed(ctx, ref, domain.StepUpdate, change, err)
-			}
-		}
+	if errorString, err := e.applySync(ctx, repo.Name, comparison); err != nil {
+		// The aptly client already recorded the error event.
+		markSpanFailed(ctx, span, log, errorString, err)
+		return false, false, e.stepFailed(ctx, ref, domain.StepUpdate, change, err)
 	}
 	e.record(ctx, change)
 	log.DebugContext(ctx, "local repo is synchronized with its directory", logKeyResource, repo.Name,
 		logKeyCount, len(comparison.ToAdd)+len(comparison.ToRemove))
 	return true, true, nil
+}
+
+// reportMissingPackages warns about the packages of a local repo that its
+// directory does not have and that a synchronization that is not one to
+// one keeps, and adds them to the result (REQ-040).
+//
+// This function was written by an AI agent (Claude).
+func (e *execution) reportMissingPackages(ctx context.Context, log logger.Client, repo domain.LocalRepo, comparison domain.LocalRepoComparison) {
+	if len(comparison.Missing) == 0 || len(comparison.ToRemove) > 0 {
+		return
+	}
+	e.result.MissingPackages = append(e.result.MissingPackages, MissingPackages{Repo: repo.Name, Packages: comparison.Missing})
+	for _, pkg := range comparison.Missing {
+		log.WarnContext(ctx, "package of the local repo is not in its directory", logKeyResource, repo.Name, logKeyPackage, pkg.Key)
+	}
+}
+
+// applySync adds to a local repo the packages that a synchronization adds
+// and removes those that it removes; a dry run does nothing. When aptly
+// fails, it returns the description of what failed, for the span and the
+// log of the caller, with the error.
+//
+// This function was written by an AI agent (Claude).
+func (e *execution) applySync(ctx context.Context, repo string, comparison domain.LocalRepoComparison) (string, error) {
+	if e.dryRun {
+		return "", nil
+	}
+	if len(comparison.ToAdd) > 0 {
+		e.uploaded = true
+		if err := e.services.LocalRepos.AddPackageFiles(ctx, repo, comparison.ToAdd); err != nil {
+			return "packages cannot be added to the local repo", err
+		}
+	}
+	if len(comparison.ToRemove) == 0 {
+		return "", nil
+	}
+	keys := make([]string, 0, len(comparison.ToRemove))
+	for _, pkg := range comparison.ToRemove {
+		keys = append(keys, pkg.Key)
+	}
+	if err := e.services.LocalRepos.RemovePackages(ctx, repo, keys); err != nil {
+		return "packages cannot be removed from the local repo", err
+	}
+	return "", nil
 }
 
 // localRepoDiff returns the packages that a synchronization adds and

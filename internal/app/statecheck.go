@@ -48,6 +48,9 @@ func (r StateCheckResult) NeedsAttention() bool {
 	return len(r.Discrepancies) > 0 || len(r.Unmanaged) > 0 || len(r.UnmanagedVerificationKeys) > 0 || len(r.MissingSnapshots) > 0
 }
 
+// errorStateNotChecked describes a state check that cannot be done.
+const errorStateNotChecked = "state cannot be checked"
+
 // CheckState is state check: after the configuration check, it reports
 // whether the lock is held and by which execution (REQ-096), checks the
 // communication with aptly and its version (REQ-030, REQ-003), and compares
@@ -64,12 +67,12 @@ func (a *App) CheckState(ctx context.Context) (StateCheckResult, error) {
 	var result StateCheckResult
 	configuration, services, err := a.connect(ctx)
 	if err != nil {
-		markSpanFailed(ctx, span, log, "state cannot be checked", err)
+		markSpanFailed(ctx, span, log, errorStateNotChecked, err)
 		return result, err
 	}
 	if result.LockHolder, err = services.Lock.Holder(ctx); err != nil {
 		// The lock already recorded the error event.
-		markSpanFailed(ctx, span, log, "state cannot be checked", err)
+		markSpanFailed(ctx, span, log, errorStateNotChecked, err)
 		return result, err
 	}
 	e := a.newExecution(services, configuration, true)
@@ -80,7 +83,7 @@ func (a *App) CheckState(ctx context.Context) (StateCheckResult, error) {
 	}
 	if err != nil {
 		// The aptly client already recorded the error event.
-		markSpanFailed(ctx, span, log, "state cannot be checked", err)
+		markSpanFailed(ctx, span, log, errorStateNotChecked, err)
 		return result, err
 	}
 

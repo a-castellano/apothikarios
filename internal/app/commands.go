@@ -70,6 +70,10 @@ func (a *App) CreateSnapshot(ctx context.Context, kind domain.ResourceKind, name
 	})
 }
 
+// errorCommandFailed describes a command on a single resource that cannot
+// run.
+const errorCommandFailed = "command cannot run on the resource"
+
 // runOnResource runs a use case that works on a single resource: the
 // configuration check, find, which looks for the resource in the
 // configuration, the lock, unless it is a dry run, the version of aptly and
@@ -81,7 +85,7 @@ func (a *App) runOnResource(ctx context.Context, span trace.Span, log logger.Cli
 	find func(domain.Configuration) error, work func(context.Context, *execution) error) (ExecutionResult, error) {
 	configuration, services, err := a.connect(ctx)
 	if err != nil {
-		markSpanFailed(ctx, span, log, "command cannot run on the resource", err)
+		markSpanFailed(ctx, span, log, errorCommandFailed, err)
 		return ExecutionResult{DryRun: dryRun}, err
 	}
 	if err := find(configuration); err != nil {
@@ -92,7 +96,7 @@ func (a *App) runOnResource(ctx context.Context, span trace.Span, log logger.Cli
 	if !dryRun {
 		if err := a.acquireLock(ctx, services.Lock); err != nil {
 			if !a.quietlyRejected(err) {
-				markSpanFailed(ctx, span, log, "command cannot run on the resource", err)
+				markSpanFailed(ctx, span, log, errorCommandFailed, err)
 			}
 			return e.result, err
 		}
@@ -114,7 +118,7 @@ func (a *App) runOnResource(ctx context.Context, span trace.Span, log logger.Cli
 	span.SetAttributes(attribute.Int(attributeChangesCount, len(e.result.Changes)), attribute.Bool(attributeExecutionFailed, e.result.Failed()))
 	switch {
 	case err != nil:
-		markSpanFailed(ctx, span, log, "command cannot run on the resource", err)
+		markSpanFailed(ctx, span, log, errorCommandFailed, err)
 	case e.result.Failed():
 		log.ErrorContext(ctx, "command fails on the resource", logKeyResource, ref.String())
 		span.SetStatus(codes.Error, "command fails on the resource")

@@ -204,13 +204,8 @@ func (e *execution) maintainPublication(ctx context.Context, publication domain.
 		markSpanFailed(ctx, span, log, "merges of the publication components cannot be planned", err)
 		return e.stepFailed(ctx, ref, domain.StepGenerate, domain.Change{Event: event, Resource: ref}, err)
 	}
-	for _, plan := range merges {
-		if !plan.Generate {
-			continue
-		}
-		if ok, err := e.generateMerge(ctx, ref, plan); !ok || err != nil {
-			return err
-		}
+	if ok, err := e.generateComponentMerges(ctx, ref, merges); !ok || err != nil {
+		return err
 	}
 	plan, err := domain.PlanPublication(ctx, publication, e.index, current)
 	if err != nil {
@@ -226,6 +221,36 @@ func (e *execution) maintainPublication(ctx context.Context, publication domain.
 		}
 		return e.publish(ctx, publication, plan.Targets, true)
 	}
+	return e.updatePublication(ctx, publication, plan)
+}
+
+// generateComponentMerges generates the merges of the components of a
+// publication that its plan says to generate. It returns false when one
+// of them failed, which fails the publication, and an error only for an
+// aptly that is not available.
+//
+// This function was written by an AI agent (Claude).
+func (e *execution) generateComponentMerges(ctx context.Context, ref domain.ResourceRef, merges []domain.MergePlan) (bool, error) {
+	for _, plan := range merges {
+		if !plan.Generate {
+			continue
+		}
+		if ok, err := e.generateMerge(ctx, ref, plan); !ok || err != nil {
+			return false, err
+		}
+	}
+	return true, nil
+}
+
+// updatePublication switches the components of a publication that aptly
+// already has when its update trigger says so: at once with
+// update_on_new_snapshot, or when its update schedule is due with
+// update_on_schedule, whose success is then recorded even when nothing
+// changed (REQ-100).
+//
+// This function was written by an AI agent (Claude).
+func (e *execution) updatePublication(ctx context.Context, publication domain.Publication, plan domain.PublicationPlan) error {
+	ref := publication.Ref()
 	update := publication.Update.Trigger == domain.UpdateOnNewSnapshot ||
 		e.due(ref, fieldUpdateSchedule, publication.Update.Schedule)
 	if !update {

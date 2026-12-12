@@ -24,6 +24,13 @@ const (
 	fieldCleanSchedule = "snapshot_clean_schedule"
 )
 
+const (
+	// errorStateNotMaintained describes a state maintain that cannot run.
+	errorStateNotMaintained = "state cannot be maintained"
+	// errorStateNotSaved describes a state file that cannot be saved.
+	errorStateNotSaved = "state file cannot be saved"
+)
+
 // MaintainState is state maintain (REQ-084 to REQ-088): it brings aptly to
 // the state that the configuration defines. After the configuration check
 // it takes the lock, loads the state file, keeps the timer up to date and
@@ -52,21 +59,21 @@ func (a *App) MaintainState(ctx context.Context, dryRun bool) (ExecutionResult, 
 
 	configuration, services, err := a.connect(ctx)
 	if err != nil {
-		markSpanFailed(ctx, span, log, "state cannot be maintained", err)
+		markSpanFailed(ctx, span, log, errorStateNotMaintained, err)
 		return ExecutionResult{DryRun: dryRun}, err
 	}
 	e := a.newExecution(services, configuration, dryRun)
 	if !dryRun {
 		if err := a.acquireLock(ctx, services.Lock); err != nil {
 			if !a.quietlyRejected(err) {
-				markSpanFailed(ctx, span, log, "state cannot be maintained", err)
+				markSpanFailed(ctx, span, log, errorStateNotMaintained, err)
 			}
 			return e.result, err
 		}
 		defer a.releaseLock(ctx, services.Lock)
 	}
 	if err := e.prepareState(ctx); err != nil {
-		markSpanFailed(ctx, span, log, "state cannot be maintained", err)
+		markSpanFailed(ctx, span, log, errorStateNotMaintained, err)
 		return e.result, err
 	}
 	e.updateTimer(ctx)
@@ -83,7 +90,7 @@ func (a *App) MaintainState(ctx context.Context, dryRun bool) (ExecutionResult, 
 	span.SetAttributes(attribute.Int(attributeChangesCount, len(e.result.Changes)), attribute.Bool(attributeExecutionFailed, e.result.Failed()))
 	switch {
 	case err != nil:
-		markSpanFailed(ctx, span, log, "state cannot be maintained", err)
+		markSpanFailed(ctx, span, log, errorStateNotMaintained, err)
 	case e.result.Failed():
 		log.ErrorContext(ctx, "state is maintained with failures")
 		span.SetStatus(codes.Error, "state is maintained with failures")
@@ -122,7 +129,7 @@ func (e *execution) prepareState(ctx context.Context) error {
 	e.state = &state
 	if changed && !e.dryRun {
 		if err := e.services.State.SaveState(ctx, state); err != nil {
-			markSpanFailed(ctx, span, log, "state file cannot be saved", err)
+			markSpanFailed(ctx, span, log, errorStateNotSaved, err)
 			return err
 		}
 	}
@@ -162,7 +169,7 @@ func (e *execution) recordSuccess(ctx context.Context, ref domain.ResourceRef, f
 	}
 	if err := e.services.State.SaveState(ctx, *e.state); err != nil {
 		log := loggerFor(ctx, "execution.recordSuccess")
-		log.ErrorContext(ctx, "state file cannot be saved", logKeyAction, key.String(), logKeyError, err)
+		log.ErrorContext(ctx, errorStateNotSaved, logKeyAction, key.String(), logKeyError, err)
 		e.result.Errors = append(e.result.Errors, err)
 	}
 }
@@ -183,7 +190,7 @@ func (e *execution) saveLastExecution(ctx context.Context) {
 	e.state.LastExecution = &domain.ExecutionRecord{StartedAt: e.started, FinishedAt: e.app.now(), Result: result}
 	if err := e.services.State.SaveState(ctx, *e.state); err != nil {
 		log := loggerFor(ctx, "execution.saveLastExecution")
-		log.ErrorContext(ctx, "state file cannot be saved", logKeyError, err)
+		log.ErrorContext(ctx, errorStateNotSaved, logKeyError, err)
 		e.result.Errors = append(e.result.Errors, err)
 	}
 }
@@ -399,16 +406,7 @@ func (e *execution) removeUnmanaged(ctx context.Context, unmanaged []domain.Unma
 	for _, publication := range publications {
 		keys[publication.Key().String()] = publication.Key()
 	}
-	// Publications first; the others keep their order.
-	ordered := make([]domain.UnmanagedResource, 0, len(unmanaged))
-	for _, publicationPass := range []bool{true, false} {
-		for _, resource := range unmanaged {
-			if (resource.Kind == domain.KindPublication) == publicationPass {
-				ordered = append(ordered, resource)
-			}
-		}
-	}
-	for _, resource := range ordered {
+	for _, resource := range publicationsFirst(unmanaged) {
 		question := fmt.Sprintf("%s is in aptly but not in the configuration. Remove it?", resourceName(resource))
 		accepted, err := e.app.dependencies.Terminal.Confirm(ctx, question)
 		if err != nil {
@@ -427,6 +425,22 @@ func (e *execution) removeUnmanaged(ctx context.Context, unmanaged []domain.Unma
 		}
 	}
 	return nil
+}
+
+// publicationsFirst returns the resources with the publications first; the
+// others keep their order.
+//
+// This function was written by an AI agent (Claude).
+func publicationsFirst(resources []domain.UnmanagedResource) []domain.UnmanagedResource {
+	ordered := make([]domain.UnmanagedResource, 0, len(resources))
+	for _, publicationPass := range []bool{true, false} {
+		for _, resource := range resources {
+			if (resource.Kind == domain.KindPublication) == publicationPass {
+				ordered = append(ordered, resource)
+			}
+		}
+	}
+	return ordered
 }
 
 // removeResource removes from aptly a resource missing from the
