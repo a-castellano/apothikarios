@@ -6,9 +6,8 @@ import "context"
 
 // The ports of the domain: the interfaces that the use cases of internal/app
 // depend on, and that the packages of internal/infra implement (decision
-// 0013). Errors that come from aptly are returned as they are; telling a
-// refused operation from an unavailable aptly (REQ-099) belongs to the aptly
-// client. The port of the systemd timer is added by the milestone that
+// 0013). The errors of the ports that talk to aptly wrap ErrAptlyRefused or
+// ErrAptlyUnavailable (REQ-099), which the aptly client tells apart. The port of the systemd timer is added by the milestone that
 // defines its types.
 
 // ConfigurationReader reads the configuration file and turns it into the
@@ -21,6 +20,17 @@ type ConfigurationReader interface {
 	// ReadConfiguration returns the configuration of the file, or the
 	// errors of its YAML or of its schema.
 	ReadConfiguration(ctx context.Context) (Configuration, error)
+}
+
+// AptlyVersionChecker checks the version of aptly, which every command that
+// talks to aptly does before anything else (REQ-003, decision 0012).
+//
+// This interface was written by an AI agent (Claude).
+type AptlyVersionChecker interface {
+	// CheckVersion fails with ErrUnsupportedAptlyVersion when aptly is
+	// older than 1.6.3, and with ErrAptlyUnavailable when it does not
+	// answer.
+	CheckVersion(ctx context.Context) error
 }
 
 // MirrorRepository manages the mirrors of aptly.
@@ -59,6 +69,11 @@ type LocalRepoRepository interface {
 	AddPackageFiles(ctx context.Context, repo string, files []PackageFile) error
 	// RemovePackages removes packages from a local repo, by key.
 	RemovePackages(ctx context.Context, repo string, keys []string) error
+	// RemoveUploadDirectory removes from aptly the temporary directory where
+	// AddPackageFiles uploads files, if anything is left in it. It is called
+	// when the execution finishes, whether it succeeded or not (decision
+	// 0012).
+	RemoveUploadDirectory(ctx context.Context) error
 }
 
 // SnapshotRepository manages the snapshots of aptly, merges included.

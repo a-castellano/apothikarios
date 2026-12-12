@@ -56,6 +56,44 @@ func (mr *MockConfigurationReaderMockRecorder) ReadConfiguration(ctx any) *gomoc
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "ReadConfiguration", reflect.TypeOf((*MockConfigurationReader)(nil).ReadConfiguration), ctx)
 }
 
+// MockAptlyVersionChecker is a mock of AptlyVersionChecker interface.
+type MockAptlyVersionChecker struct {
+	ctrl     *gomock.Controller
+	recorder *MockAptlyVersionCheckerMockRecorder
+	isgomock struct{}
+}
+
+// MockAptlyVersionCheckerMockRecorder is the mock recorder for MockAptlyVersionChecker.
+type MockAptlyVersionCheckerMockRecorder struct {
+	mock *MockAptlyVersionChecker
+}
+
+// NewMockAptlyVersionChecker creates a new mock instance.
+func NewMockAptlyVersionChecker(ctrl *gomock.Controller) *MockAptlyVersionChecker {
+	mock := &MockAptlyVersionChecker{ctrl: ctrl}
+	mock.recorder = &MockAptlyVersionCheckerMockRecorder{mock}
+	return mock
+}
+
+// EXPECT returns an object that allows the caller to indicate expected use.
+func (m *MockAptlyVersionChecker) EXPECT() *MockAptlyVersionCheckerMockRecorder {
+	return m.recorder
+}
+
+// CheckVersion mocks base method.
+func (m *MockAptlyVersionChecker) CheckVersion(ctx context.Context) error {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "CheckVersion", ctx)
+	ret0, _ := ret[0].(error)
+	return ret0
+}
+
+// CheckVersion indicates an expected call of CheckVersion.
+func (mr *MockAptlyVersionCheckerMockRecorder) CheckVersion(ctx any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "CheckVersion", reflect.TypeOf((*MockAptlyVersionChecker)(nil).CheckVersion), ctx)
+}
+
 // MockMirrorRepository is a mock of MirrorRepository interface.
 type MockMirrorRepository struct {
 	ctrl     *gomock.Controller
@@ -260,6 +298,20 @@ func (m *MockLocalRepoRepository) RemovePackages(ctx context.Context, repo strin
 func (mr *MockLocalRepoRepositoryMockRecorder) RemovePackages(ctx, repo, keys any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "RemovePackages", reflect.TypeOf((*MockLocalRepoRepository)(nil).RemovePackages), ctx, repo, keys)
+}
+
+// RemoveUploadDirectory mocks base method.
+func (m *MockLocalRepoRepository) RemoveUploadDirectory(ctx context.Context) error {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "RemoveUploadDirectory", ctx)
+	ret0, _ := ret[0].(error)
+	return ret0
+}
+
+// RemoveUploadDirectory indicates an expected call of RemoveUploadDirectory.
+func (mr *MockLocalRepoRepositoryMockRecorder) RemoveUploadDirectory(ctx any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "RemoveUploadDirectory", reflect.TypeOf((*MockLocalRepoRepository)(nil).RemoveUploadDirectory), ctx)
 }
 
 // MockSnapshotRepository is a mock of SnapshotRepository interface.

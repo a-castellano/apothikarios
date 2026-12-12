@@ -50,12 +50,12 @@ Each answer of the API falls in one of these cases (`REQ-099`):
 | Answer | Meaning | What Apothikarios does |
 | ------ | ------- | ---------------------- |
 | `2xx` | The operation was done or accepted. | Goes on. |
-| `409` with `Aptly db locked` | Another process holds the database of aptly, such as the aptly command. | Retries the request (see below). |
+| `409` with `Aptly db locked`, or an error from aptly that contains `resource temporarily unavailable`, in an answer or in the output of a task that ends in `FAILED` | Another process holds the database of aptly, such as the aptly command. | Retries the request, or starts the task again (see below). |
 | Any other `4xx`, or `500` with an error from aptly | aptly refused or failed the operation. | The step fails; the execution goes on with the other resources (`REQ-098`). |
-| A task that ends in `FAILED` | aptly failed the operation. | Same as above. |
+| A task that ends in `FAILED` for any other reason | aptly failed the operation. | Same as above. |
 | A connection error, a timeout, or `502`, `503` or `504` | aptly is not available. These codes usually come from a proxy in front of aptly. | The execution is aborted, with exit code `3`. |
 
-A request answered with `409 Aptly db locked` is retried, waiting a little longer before each attempt. If the database is still locked after the last attempt, the operation counts as refused by aptly.
+A request that meets the database held by another process is retried, and a task that fails because of it is started again, waiting a little longer before each attempt. If the database is still held after the last attempt, the operation counts as refused by aptly.
 
 There are up to 5 retries, waiting 1 second before the first one and twice as long before each following one, up to 30 seconds.
 
@@ -84,3 +84,4 @@ The `.deb` files of a local repo are uploaded with the Files API of aptly to a t
 ## Considerations
 
 - A `500` answer can come from aptly or from a proxy. Apothikarios tells them apart by the body: aptly answers its errors with a JSON object.
+- aptly 1.6.3 never answers `409 Aptly db locked`, although its documentation mentions it. When another process holds its database, it tries to open it for about 100 seconds and then answers `500`, or ends the task in `FAILED`, with an error that contains `resource temporarily unavailable`. It uses `409` for refusals, such as deleting a local repo that has snapshots, which are refusals like any other `4xx`. The `409` with `Aptly db locked` is still retried, in case a version of aptly sends it.
