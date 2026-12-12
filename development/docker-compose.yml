@@ -42,8 +42,10 @@ services:
 
   # Test services of the integration tests, built from development/images/.
   # None of them publishes a port on the host, and none keeps its data in a
-  # volume: recreating a container (podman compose up -d --force-recreate
-  # <service>) brings it back to its initial state.
+  # volume: recreating a container brings it back to its initial state.
+  # development/integration-tests.sh, run on the host, recreates the
+  # environment and runs the integration tests, so that they always start
+  # from a clean aptly.
 
   # aptly 1.6.3 with the test signing keys, API on :8081.
   aptly:

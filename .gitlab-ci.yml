@@ -134,7 +134,7 @@ aptly_socket_tests:
     APOTHIKARIOS_TEST_APTLY_SOCKET: /tmp/aptly.sock
   script:
     - aptly api serve -config="${APTLY_CONFIG}" -no-lock -listen="unix://${APOTHIKARIOS_TEST_APTLY_SOCKET}" &
-    - ./aptly-socket.test -test.v -test.run '^TestAptlyVersionThroughSocket$'
+    - ./aptly-socket.test -test.v -test.run '^(TestAptlyVersionThroughSocket|TestClientThroughSocket)$'
 
 coverage:
   stage: coverage
