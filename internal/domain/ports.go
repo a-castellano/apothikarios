@@ -7,8 +7,7 @@ import "context"
 // The ports of the domain: the interfaces that the use cases of internal/app
 // depend on, and that the packages of internal/infra implement (decision
 // 0013). The errors of the ports that talk to aptly wrap ErrAptlyRefused or
-// ErrAptlyUnavailable (REQ-099), which the aptly client tells apart. The port of the systemd timer is added by the milestone that
-// defines its types.
+// ErrAptlyUnavailable (REQ-099), which the aptly client tells apart.
 
 // ConfigurationReader reads the configuration file and turns it into the
 // Configuration of the domain (decision 0004). It reports a file that is not
@@ -201,4 +200,28 @@ type ExecutionLock interface {
 	// Holder reports which execution holds the lock, without taking it, or
 	// nil when no execution holds it.
 	Holder(ctx context.Context) (*LockHolder, error)
+}
+
+// TimerManager writes, installs and keeps up to date the systemd units of
+// the timer (REQ-090, REQ-091, decision 0009). It is implemented by
+// internal/infra/systemd.
+//
+// This interface was written by an AI agent (Claude).
+type TimerManager interface {
+	// Units returns both units as they would be written, and where, for
+	// timer show. Without execution_schedule, it fails with
+	// ErrNoExecutionSchedule.
+	Units(settings TimerSettings) (TimerUnits, error)
+	// Install writes both units, reloads systemd, and enables and starts
+	// the timer. Without execution_schedule, it fails with
+	// ErrNoExecutionSchedule.
+	Install(ctx context.Context, settings TimerSettings) error
+	// Update keeps the installed units up to date with the configuration:
+	// it rewrites the timer when execution_schedule changed and removes
+	// both units when it was removed. It leaves alone units installed for
+	// another configuration file.
+	Update(ctx context.Context, settings TimerSettings) (TimerUpdate, error)
+	// LingeringEnabled says whether the user timer runs without a session
+	// of the user. It is always true for root, whose timer is a system one.
+	LingeringEnabled(ctx context.Context) (bool, error)
 }
