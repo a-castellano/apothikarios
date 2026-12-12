@@ -1,8 +1,9 @@
 # GitLab CI pipeline of Apothikarios. It follows the developer's other Go
-# projects. For now every job runs on every branch; on the branch of a
-# milestone, rules: may limit the jobs to those the milestone needs
-# (docs/milestones/README.md).
-# Written by an AI agent (Claude).
+# projects. Every job runs on every branch, except the publication of the
+# schema (see .schema_publication); on the branch of a milestone, rules: may
+# limit the jobs to those the milestone needs (docs/milestones/README.md).
+# Written by an AI agent (Claude), except the deploy_schema job, written by the
+# developer and adapted by an AI agent (Claude).
 
 image: harbor.windmaker.net/limani/base_golang_1_27
 
@@ -14,6 +15,7 @@ stages:
   - sonarqube-check
   - sonarqube-vulnerability-report
   - deploy_schema
+  - check_schema
 
 # The Go module cache is passed between jobs as an artifact named "mod", so
 # that dependencies are downloaded only once per pipeline.
@@ -165,13 +167,36 @@ sonarqube-vulnerability-report:
   dependencies:
     - coverage
 
-deploy-yml-schema:
+# The schema of the configuration is published once every test has passed:
+# develop uploads dev.schema.json and a tag uploads <tag>.schema.json, which is
+# never overwritten. Other branches publish nothing (deploy/README.md).
+.schema_publication:
+  rules:
+    - if: $CI_COMMIT_TAG
+    - if: $CI_COMMIT_BRANCH == "develop"
+    # Only until milestone 9 is done, so that its branch tests the publication.
+    - if: $CI_COMMIT_BRANCH == "milestone_09_schema_publication"
+
+deploy_schema:
   stage: deploy_schema
-  image:
-    name: harbor.windmaker.net/limani/base_rsync
+  extends: .schema_publication
+  image: harbor.windmaker.net/limani/base_rsync
+  dependencies: []
   before_script:
     - echo "$GIT_CRYPT_KEY_B64" | base64 -d | git-crypt unlock -
     - chmod 600 deploy/ssh_key
-    - source deploy/ci.env
   script:
-    - ./deploy/deploy_yaml_file.sh
+    - deploy/deploy_schema.sh
+
+# Downloads the schema that deploy_schema has just published and checks that
+# it is the one in the repository.
+check_schema:
+  stage: check_schema
+  extends: .schema_publication
+  image: harbor.windmaker.net/limani/base_curl
+  needs:
+    - deploy_schema
+  variables:
+    SCHEMA_BASE_URL: https://apothikarios.windmaker.net
+  script:
+    - deploy/check_schema.sh
