@@ -340,6 +340,9 @@ func TestSchemaAccepts(t *testing.T) {
 		{"verification keys that only silence unmanaged keys", func(t *testing.T, c map[string]any) {
 			remove(t, c, "gpg/verification_keys/keys")
 		}},
+		{"signing key with keyring and without secret_keyring", func(t *testing.T, c map[string]any) {
+			remove(t, c, "gpg/signing_keys/release/secret_keyring")
+		}},
 		{"signing key in the default keyrings, without passphrase", func(t *testing.T, c map[string]any) {
 			set(t, c, "gpg/signing_keys/release", map[string]any{"key_id": "edd33e42c5bb182558923f493f4aef2547056f49"})
 		}},
@@ -445,8 +448,6 @@ func TestSchemaRejectsGPGKeys(t *testing.T) {
 		{"signing key: 16-character key_id", setAt(signing+"/key_id", "3F4AEF2547056F49"), "/" + signing + "/key_id"},
 		{"signing key: key_id that is not hexadecimal", setAt(signing+"/key_id", "XDD33E42C5BB182558923F493F4AEF2547056F49"), "/" + signing + "/key_id"},
 		{"signing key: relative passphrase_file", setAt(signing+"/passphrase_file", "release.pass"), "/" + signing + "/passphrase_file"},
-		{"signing key: keyring without secret_keyring", removeAt(signing + "/secret_keyring"), "/" + signing},
-		{"signing key: secret_keyring without keyring", removeAt(signing + "/keyring"), "/" + signing},
 		{"verification keys: unknown key", setAt("gpg/verification_keys/report", true), "/gpg/verification_keys"},
 		{"verification keys: report_unmanaged_keys of the wrong type", setAt("gpg/verification_keys/report_unmanaged_keys", "no"), "/gpg/verification_keys/report_unmanaged_keys"},
 		{"verification keys: empty keys", setAt("gpg/verification_keys/keys", map[string]any{}), "/gpg/verification_keys/keys"},

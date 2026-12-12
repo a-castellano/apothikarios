@@ -456,6 +456,24 @@ func TestConfigurationErrorMessage(t *testing.T) {
 	}
 }
 
+// TestConfigurationErrorMessageWithoutProperty checks the messages of
+// problems of a whole resource and of the whole file, which have no
+// property.
+//
+// This test was written by an AI agent (Claude).
+func TestConfigurationErrorMessageWithoutProperty(t *testing.T) {
+	ref := ResourceRef{Kind: KindMirror, Name: "nodejs"}
+	cases := map[string]*ConfigurationError{
+		`mirror nodejs: the property "original_repo" is required`: {Resource: &ref, Problem: `the property "original_repo" is required`},
+		`the property "api" is required`:                          {Problem: `the property "api" is required`},
+	}
+	for want, err := range cases {
+		if got := err.Error(); got != want {
+			t.Fatalf("got %q, want %q", got, want)
+		}
+	}
+}
+
 // TestCredentialsLogValue checks that logging the credentials never shows
 // the password (REQ-007).
 //

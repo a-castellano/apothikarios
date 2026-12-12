@@ -32,6 +32,7 @@ Apothikarios only handles `.deb` files. It reads the directory of the repo recur
 - A package that is not in the repo is uploaded.
 - A package that is in the repo with the same SHA256 is already there, and nothing is done.
 - A package that is in the repo with the same name, version and architecture but a different SHA256 would replace a package, which is not allowed (`REQ-041`). It is reported as an error and not uploaded, and the local repo is not updated, as `REQ-098` says.
+- Two files of the directory with the same name, version and architecture but different SHA256, when neither is in the repo, are a conflict: if either were uploaded, the other would replace it (`REQ-041`). The conflict is reported as an error, neither file is uploaded, and the local repo is not updated, as `REQ-098` says.
 
 A package of the repo that does not match any file of the directory is warned about, or removed in a one-to-one synchronization (`REQ-039`, `REQ-040`).
 
