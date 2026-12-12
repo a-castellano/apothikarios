@@ -673,6 +673,20 @@ func (mr *MockChangeNotifierMockRecorder) Notify(ctx, change any) *gomock.Call {
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Notify", reflect.TypeOf((*MockChangeNotifier)(nil).Notify), ctx, change)
 }
 
+// Wait mocks base method.
+func (m *MockChangeNotifier) Wait(ctx context.Context) error {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "Wait", ctx)
+	ret0, _ := ret[0].(error)
+	return ret0
+}
+
+// Wait indicates an expected call of Wait.
+func (mr *MockChangeNotifierMockRecorder) Wait(ctx any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Wait", reflect.TypeOf((*MockChangeNotifier)(nil).Wait), ctx)
+}
+
 // MockStateStore is a mock of StateStore interface.
 type MockStateStore struct {
 	ctrl     *gomock.Controller
