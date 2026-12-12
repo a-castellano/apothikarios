@@ -30,8 +30,9 @@ development/.gomodcache/
 
 internal-context/*
 
-# Executable built from cmd/apothikarios (added by an AI agent, Claude)
+# Executable built from cmd/apothikarios, also by make build (added by an AI agent, Claude)
 /apothikarios
+/build/
 
 # Packages of the test-repository image, downloaded by its download-packages.sh (added by an AI agent, Claude)
 development/images/test-repository/packages/
