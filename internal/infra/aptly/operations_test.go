@@ -267,6 +267,34 @@ func TestFailedListings(t *testing.T) {
 	}
 }
 
+// TestMirrorNeverDownloaded checks that a mirror that has never been
+// downloaded, for whose packages aptly answers 404, has no packages, while
+// a mirror that has been downloaded, or that aptly does not have, still
+// fails.
+//
+// This test was written by an AI agent (Claude).
+func TestMirrorNeverDownloaded(t *testing.T) {
+	notDownloaded := reply{http.StatusNotFound, `{"error":"unable to show package list, mirror hasn't been downloaded yet"}`}
+	fake := &fakeAptly{routes: map[string]reply{
+		"GET /api/mirrors/fresh/packages":      notDownloaded,
+		"GET /api/mirrors/fresh":               {http.StatusOK, `{"Name":"fresh","LastDownloadDate":"0001-01-01T00:00:00Z"}`},
+		"GET /api/mirrors/downloaded/packages": notDownloaded,
+		"GET /api/mirrors/downloaded":          {http.StatusOK, `{"Name":"downloaded","LastDownloadDate":"2026-12-01T10:00:00Z"}`},
+		"GET /api/mirrors/absent/packages":     {http.StatusNotFound, `{"error":"unable to show: mirror with name absent not found"}`},
+		"GET /api/mirrors/absent":              {http.StatusNotFound, `{"error":"mirror with name absent not found"}`},
+	}}
+	server := newTestServer(t, fake.handle)
+	client, _ := testClient(t, server, nil)
+	if keys, err := client.MirrorPackageKeys(t.Context(), "fresh"); err != nil || len(keys) != 0 {
+		t.Fatalf("mirror never downloaded: got %v, %v", keys, err)
+	}
+	for _, name := range []string{"downloaded", "absent"} {
+		if _, err := client.MirrorPackageKeys(t.Context(), name); !errors.Is(err, domain.ErrAptlyRefused) {
+			t.Fatalf("%s: got %v", name, err)
+		}
+	}
+}
+
 // writeDebs writes files with the given paths, relative to a temporary
 // directory, and returns them as package files.
 //
