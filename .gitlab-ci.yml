@@ -18,7 +18,10 @@ stages:
   - check_schema
 
 # The Go module cache is passed between jobs as an artifact named "mod", so
-# that dependencies are downloaded only once per pipeline.
+# that dependencies are downloaded only once per pipeline. Only the downloaded
+# zips (cache/download) are passed: Go extracts each module from its zip when
+# a job needs it, and passing the extracted copies too would double the size
+# of the artifact beyond what the GitLab server accepts.
 .install_mod: &install_mod
   - mkdir -p /root/go/pkg
   - mv mod /root/go/pkg/
@@ -59,12 +62,26 @@ lint_code:
   script:
     - go mod download
     - make lint
-    - mkdir -p /root/go/pkg/mod
-    - mv /root/go/pkg/mod ./
+    - mkdir -p mod/cache
+    - mv /root/go/pkg/mod/cache/download mod/cache/
   artifacts:
     name: "lint-$CI_PIPELINE_ID"
     paths:
       - mod
+    expire_in: 1 hour
+
+# Downloads the test data (development/testdata/README.md) and passes it to the
+# test jobs as an artifact.
+testdata:
+  stage: lint
+  image: harbor.windmaker.net/limani/base_curl
+  dependencies: []
+  script:
+    - development/testdata/download.sh
+  artifacts:
+    name: "testdata-$CI_PIPELINE_ID"
+    paths:
+      - development/.testdata
     expire_in: 1 hour
 
 unit_tests:
@@ -76,6 +93,7 @@ unit_tests:
     - make test
   dependencies:
     - lint_code
+    - testdata
 
 integration_tests:
   stage: integration_tests
@@ -87,6 +105,7 @@ integration_tests:
     - make test_integration
   dependencies:
     - lint_code
+    - testdata
 
 # The Unix socket of the aptly API cannot be shared between containers, so it
 # is checked in a job of its own: the test binary is built here and run by the
@@ -134,6 +153,7 @@ coverage:
     expire_in: 1 hour
   dependencies:
     - lint_code
+    - testdata
 
 sonarqube-check:
   stage: sonarqube-check

@@ -19,9 +19,9 @@ func stateConfiguration() Configuration {
 	return Configuration{
 		ExecutionSchedule: daily,
 		Resources: Resources{
-			LocalRepos: []LocalRepo{{Name: "tools", Snapshots: SnapshotPolicy{Trigger: SnapshotOnSchedule, Schedule: daily}}},
-			Mirrors:    []Mirror{{Name: "nodejs", UpdateSchedule: daily, CleanSchedule: daily}},
-			Merges:     []Merge{{Name: "all", CleanSchedule: daily}},
+			LocalRepos:   []LocalRepo{{Name: "tools", Snapshots: SnapshotPolicy{Trigger: SnapshotOnSchedule, Schedule: daily}}},
+			Mirrors:      []Mirror{{Name: "nodejs", UpdateSchedule: daily, CleanSchedule: daily}},
+			Merges:       []Merge{{Name: "all", CleanSchedule: daily}},
 			Publications: []Publication{{Name: "ubuntu", Update: UpdatePolicy{Trigger: UpdateOnSchedule, Schedule: daily}}},
 		},
 	}

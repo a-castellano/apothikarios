@@ -156,9 +156,9 @@ func TestHolderWithoutLockFile(t *testing.T) {
 // This test was written by an AI agent (Claude).
 func TestHolderNotWrittenYet(t *testing.T) {
 	for name, text := range map[string]string{
-		"empty":       "",
-		"not JSON":    "4242",
-		"bad date":    `{"pid": 4242, "machine": "aptly-host", "started_at": "yesterday"}`,
+		"empty":    "",
+		"not JSON": "4242",
+		"bad date": `{"pid": 4242, "machine": "aptly-host", "started_at": "yesterday"}`,
 	} {
 		t.Run(name, func(t *testing.T) {
 			path := lockPath(t)

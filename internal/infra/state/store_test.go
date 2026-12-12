@@ -184,20 +184,20 @@ func TestLoadInvalidState(t *testing.T) {
 	}
 	const day = "2026-12-12T03:00:00Z"
 	cases := map[string]struct{ text, problem string }{
-		"not JSON":                    {"version = 1", "invalid character"},
-		"truncated":                   {`{"version": 1, "resources": {`, "unexpected EOF"},
-		"unknown key":                 {`{"version": 1, "resources": {}, "updated": true}`, "updated"},
-		"another version":             {`{"version": 2, "resources": {}}`, "version 2 is not supported"},
-		"unknown kind":                {`{"version": 1, "resources": {"package": {}}}`, `"package" is not a kind of resource`},
-		"unknown result":              {execution(day, day, "partial"), `last_execution: result "partial"`},
-		"started_at not a date":       {execution("yesterday", day, "success"), `last_execution: started_at: "yesterday"`},
-		"finished_at not a date":      {execution(day, "2026-12-12 03:00", "failure"), `last_execution: finished_at: "2026-12-12 03:00"`},
-		"first_seen missing":          {action(""), `mirror nodejs update_schedule: first_seen: ""`},
-		"last_success not a date":     {action(`"first_seen": "` + day + `", "last_success": "today"`), `last_success: "today"`},
-		"unknown key of an action":    {action(`"first_seen": "` + day + `", "runs": 3`), "runs"},
-		"date not a string":           {action(`"first_seen": 20261212`), "first_seen"},
-		"version not a number":        {`{"version": "1", "resources": {}}`, "version"},
-		"resources not an object":     {`{"version": 1, "resources": []}`, "resources"},
+		"not JSON":                     {"version = 1", "invalid character"},
+		"truncated":                    {`{"version": 1, "resources": {`, "unexpected EOF"},
+		"unknown key":                  {`{"version": 1, "resources": {}, "updated": true}`, "updated"},
+		"another version":              {`{"version": 2, "resources": {}}`, "version 2 is not supported"},
+		"unknown kind":                 {`{"version": 1, "resources": {"package": {}}}`, `"package" is not a kind of resource`},
+		"unknown result":               {execution(day, day, "partial"), `last_execution: result "partial"`},
+		"started_at not a date":        {execution("yesterday", day, "success"), `last_execution: started_at: "yesterday"`},
+		"finished_at not a date":       {execution(day, "2026-12-12 03:00", "failure"), `last_execution: finished_at: "2026-12-12 03:00"`},
+		"first_seen missing":           {action(""), `mirror nodejs update_schedule: first_seen: ""`},
+		"last_success not a date":      {action(`"first_seen": "` + day + `", "last_success": "today"`), `last_success: "today"`},
+		"unknown key of an action":     {action(`"first_seen": "` + day + `", "runs": 3`), "runs"},
+		"date not a string":            {action(`"first_seen": 20261212`), "first_seen"},
+		"version not a number":         {`{"version": "1", "resources": {}}`, "version"},
+		"resources not an object":      {`{"version": 1, "resources": []}`, "resources"},
 		"last_execution not an object": {`{"version": 1, "last_execution": "today", "resources": {}}`, "last_execution"},
 	}
 	for name, c := range cases {
@@ -407,13 +407,13 @@ func TestModes(t *testing.T) {
 			t.Fatal(err)
 		}
 		for checked, want := range map[string]fs.FileMode{
-			base:                                       0o751,
-			filepath.Join(base, "state"):               0o700,
+			base:                         0o751,
+			filepath.Join(base, "state"): 0o700,
 			filepath.Join(base, "state", "apothikarios"): 0o700,
-			path:                                       0o600,
-			filepath.Join(base, "lock"):                0o700,
+			path:                        0o600,
+			filepath.Join(base, "lock"): 0o700,
 			filepath.Join(base, "lock", "apothikarios"): 0o700,
-			lock.path:                                  0o600,
+			lock.path: 0o600,
 		} {
 			if got := permissions(t, checked); got != want {
 				t.Fatalf("umask %o: %s has mode %o, want %o", umask, checked, got, want)

@@ -25,9 +25,20 @@ services:
       APOTHIKARIOS_TEST_APTLY_PROXY_PASSWORD: apothikarios-test-password
       APOTHIKARIOS_TEST_REPOSITORY_URL: http://test-repository:8080/
     depends_on:
+      - testdata
       - aptly
       - aptly-proxy
       - test-repository
+
+  # Downloads the test data into development/.testdata/ and exits
+  # (development/testdata/README.md). Run it again at any time with:
+  #   podman compose -f development/docker-compose.yml run --rm testdata
+  testdata:
+    image: harbor.windmaker.net/limani/base_curl
+    volumes:
+      - ..:/app
+    working_dir: /app
+    command: development/testdata/download.sh
 
   # Test services of the integration tests, built from development/images/.
   # None of them publishes a port on the host, and none keeps its data in a
