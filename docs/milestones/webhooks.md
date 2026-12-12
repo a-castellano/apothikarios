@@ -1,7 +1,7 @@
 # Webhooks
 
 - Order: 14
-- Status: Not started
+- Status: Done
 
 ## Goal
 
@@ -21,15 +21,15 @@ Build and deliver the webhooks of [0010](../decisions/0010-webhooks.md) (`intern
 
 ## Acceptance criteria
 
-- [ ] Tests check the envelope and the `details` of every event against a test HTTP server, including a snapshot with packages added and removed.
-- [ ] A test checks that the retries of a delivery carry the same `id`.
-- [ ] Tests check that a failure webhook is sent only with `notify_failed_executions: true`, and that `execution.aborted` is sent when aptly is not available.
-- [ ] Tests check that a redirection, a timeout, a connection error and an answer other than `2xx` are failed attempts, and that the waits between retries grow up to 60 seconds.
-- [ ] A test checks that a slow endpoint delays neither the others nor the work that queues webhooks, and that the execution waits for every delivery before it ends.
-- [ ] A test checks that each endpoint receives its webhooks in the order of the changes.
-- [ ] A test checks that no log record contains the URL of an endpoint.
-- [ ] Tests check that `execution.aborted` carries `resource: null`, and that each delivery attempt has the HTTP span of `otelhttp`.
-- [ ] A test checks that a dry run sends no request.
-- [ ] All code has explicit comments: what each function does, the definition of each type, struct and interface and of each of their fields, and detailed explanations of the complex parts of functions.
-- [ ] All tests pass.
-- [ ] Coverage is very high. It does not need to reach 100% when that would require checking impossible cases, or cases that are very complex to validate.
+- [x] Tests check the envelope and the `details` of every event against a test HTTP server, including a snapshot with packages added and removed.
+- [x] A test checks that the retries of a delivery carry the same `id`.
+- [x] Tests check that a failure webhook is sent only with `notify_failed_executions: true`, and that `execution.aborted` is sent when aptly is not available.
+- [x] Tests check that a redirection, a timeout, a connection error and an answer other than `2xx` are failed attempts, and that the waits between retries grow up to 60 seconds.
+- [x] A test checks that a slow endpoint delays neither the others nor the work that queues webhooks, and that the execution waits for every delivery before it ends.
+- [x] A test checks that each endpoint receives its webhooks in the order of the changes.
+- [x] A test checks that no log record contains the URL of an endpoint.
+- [x] Tests check that `execution.aborted` carries `resource: null`, and that each delivery attempt has the HTTP span of `otelhttp`.
+- [x] A test checks that a dry run sends no request.
+- [x] All code has explicit comments: what each function does, the definition of each type, struct and interface and of each of their fields, and detailed explanations of the complex parts of functions.
+- [x] All tests pass.
+- [x] Coverage is very high. It does not need to reach 100% when that would require checking impossible cases, or cases that are very complex to validate.
