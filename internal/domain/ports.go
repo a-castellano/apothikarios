@@ -8,8 +8,8 @@ import "context"
 // depend on, and that the packages of internal/infra implement (decision
 // 0013). Errors that come from aptly are returned as they are; telling a
 // refused operation from an unavailable aptly (REQ-099) belongs to the aptly
-// client. The ports of the state file, the lock and the systemd timer are
-// added by the milestones that define their types.
+// client. The port of the systemd timer is added by the milestone that
+// defines its types.
 
 // ConfigurationReader reads the configuration file and turns it into the
 // Configuration of the domain (decision 0004). It reports a file that is not
@@ -152,4 +152,34 @@ type PackageFileReader interface {
 type ChangeNotifier interface {
 	// Notify queues a change. Delivery never blocks the work on aptly.
 	Notify(ctx context.Context, change Change)
+}
+
+// StateStore loads and saves the state file (decision 0007). It is
+// implemented by internal/infra/state.
+//
+// This interface was written by an AI agent (Claude).
+type StateStore interface {
+	// LoadState returns the state of the file. A missing file is the empty
+	// state; a file that cannot be read or is not valid is an error.
+	LoadState(ctx context.Context) (State, error)
+	// SaveState writes the state atomically: the file is never left half
+	// written, and a reader always sees the previous state or the new one.
+	SaveState(ctx context.Context, state State) error
+}
+
+// ExecutionLock is the lock that keeps two executions of Apothikarios from
+// running at the same time (REQ-093 to REQ-096, decision 0007). It is
+// implemented by internal/infra/state.
+//
+// This interface was written by an AI agent (Claude).
+type ExecutionLock interface {
+	// Acquire takes the lock without waiting. When another execution holds
+	// it, it fails at once with a *LockHeldError.
+	Acquire(ctx context.Context) error
+	// Release releases the lock taken by Acquire. If the process ends
+	// without calling it, the operating system releases the lock.
+	Release(ctx context.Context) error
+	// Holder reports which execution holds the lock, without taking it, or
+	// nil when no execution holds it.
+	Holder(ctx context.Context) (*LockHolder, error)
 }
