@@ -46,15 +46,6 @@ const (
 	testDebDirectory = "../../../development/.testdata/v1/deb"
 )
 
-// integrationTiming is the timing of decision 0012 with a short interval
-// between the questions about a task: the unit tests check the intervals,
-// and most tasks of these tests end in less than a second.
-var integrationTiming = func() timing {
-	waits := defaultTiming
-	waits.fastPollInterval = 250 * time.Millisecond
-	return waits
-}()
-
 // integrationClient returns a client of the aptly of the test environment,
 // once it answers.
 //
@@ -63,7 +54,7 @@ func integrationClient(t *testing.T) *Client {
 	t.Helper()
 	baseURL := requireEnv(t, envAptlyURL)
 	waitForAptlyVersion(t, &http.Client{Timeout: requestTimeout}, baseURL, nil)
-	client, err := newClient(domain.API{URL: baseURL}, integrationTiming)
+	client, err := NewIntegrationClient(domain.API{URL: baseURL})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -142,8 +133,13 @@ func TestClientAgainstAptly(t *testing.T) {
 		!slices.Equal(mirrors[index].Architectures, []string{"amd64"}) || mirrors[index].ArchiveURL != mirror.Original.URL {
 		t.Fatalf("the mirror is not listed as created: %+v", mirrors)
 	}
-	must(t, "updating the mirror", client.UpdateMirror(ctx, mirror))
+	// A mirror that has never been downloaded has no packages.
 	mirrorKeys, err := client.MirrorPackageKeys(ctx, mirror.Name)
+	if err != nil || len(mirrorKeys) != 0 {
+		t.Fatalf("packages of the mirror before its first update: %v, %v", mirrorKeys, err)
+	}
+	must(t, "updating the mirror", client.UpdateMirror(ctx, mirror))
+	mirrorKeys, err = client.MirrorPackageKeys(ctx, mirror.Name)
 	must(t, "listing the packages of the mirror", err)
 	if !slices.ContainsFunc(mirrorKeys, func(k string) bool { return strings.Contains(k, " hello ") }) {
 		t.Fatalf("packages of the mirror: %v", mirrorKeys)
@@ -307,7 +303,8 @@ func fetchKey(t *testing.T) string {
 // TestClientRefusals checks how the client classifies the refusals of
 // aptly 1.6.3: a resource that does not exist and one that already exists.
 //
-// This test was written by an AI agent (Claude).
+// This test was written by an AI agent (Claude), who later fixed the
+// removal of its local repo, which used a canceled context.
 func TestClientRefusals(t *testing.T) {
 	client := integrationClient(t)
 	ctx := t.Context()
@@ -319,7 +316,12 @@ func TestClientRefusals(t *testing.T) {
 		t.Fatalf("listing a local repo that does not exist: got %v", err)
 	}
 	must(t, "creating the local repo", client.CreateLocalRepo(ctx, domain.LocalRepo{Name: repo}))
-	t.Cleanup(func() { _ = client.DeleteLocalRepo(t.Context(), repo) })
+	t.Cleanup(func() {
+		// t.Context() is canceled before the cleanup functions run.
+		if err := client.DeleteLocalRepo(context.WithoutCancel(t.Context()), repo); err != nil {
+			t.Errorf("deleting the local repo: %v", err)
+		}
+	})
 	if err := client.CreateLocalRepo(ctx, domain.LocalRepo{Name: repo}); !errors.Is(err, domain.ErrAptlyRefused) {
 		t.Fatalf("creating a local repo that exists: got %v", err)
 	}

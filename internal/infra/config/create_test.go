@@ -231,3 +231,25 @@ func TestWriteNewFileErrors(t *testing.T) {
 		t.Fatal("expected an error")
 	}
 }
+
+// TestCreator checks that the creator writes the configuration file at its
+// path, with the schema line of its version, and never overwrites it.
+//
+// This test was written by an AI agent (Claude).
+func TestCreator(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "apothikarios", "config.yaml")
+	creator := NewCreator(path, "v1.2.0")
+	if err := creator.CreateConfiguration(t.Context()); err != nil {
+		t.Fatalf("creating the configuration: %v", err)
+	}
+	content, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatalf("reading the configuration: %v", err)
+	}
+	if !strings.Contains(string(content), SchemaLineURL("v1.2.0")) {
+		t.Errorf("the file has no schema line of its version:\n%s", content)
+	}
+	if err := creator.CreateConfiguration(t.Context()); !errors.Is(err, ErrExists) {
+		t.Errorf("creating it again: got %v, want ErrExists", err)
+	}
+}

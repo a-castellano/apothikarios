@@ -2,14 +2,17 @@ package aptly
 
 import (
 	"context"
+	"errors"
 	"net/http"
+	"time"
 
 	"go.opentelemetry.io/otel/attribute"
 
 	"github.com/a-castellano/apothikarios/internal/domain"
 )
 
-// apiMirror is a mirror as GET /api/mirrors lists it.
+// apiMirror is a mirror as GET /api/mirrors lists it, and as
+// GET /api/mirrors/{name} shows it.
 //
 // This type was written by an AI agent (Claude).
 type apiMirror struct {
@@ -25,6 +28,9 @@ type apiMirror struct {
 	Architectures []string `json:"Architectures"`
 	// DownloadSources says whether source packages are downloaded.
 	DownloadSources bool `json:"DownloadSources"`
+	// LastDownloadDate is when the mirror was last downloaded: the zero
+	// time when it has never been.
+	LastDownloadDate time.Time `json:"LastDownloadDate"`
 }
 
 // mirrorCreation is the body of POST /api/mirrors. Every field that aptly
@@ -138,7 +144,10 @@ func (c *Client) DeleteMirror(ctx context.Context, name string) error {
 		})
 }
 
-// MirrorPackageKeys returns the keys of the packages of a mirror.
+// MirrorPackageKeys returns the keys of the packages of a mirror. A mirror
+// that has never been downloaded has no packages: aptly answers 404 for
+// its packages, so when the packages cannot be listed, the mirror is shown
+// and, if it exists and was never downloaded, the list is empty.
 //
 // This function was written by an AI agent (Claude).
 func (c *Client) MirrorPackageKeys(ctx context.Context, name string) ([]string, error) {
@@ -148,6 +157,12 @@ func (c *Client) MirrorPackageKeys(ctx context.Context, name string) ([]string, 
 		[]attribute.KeyValue{attribute.String(attributeMirror, name)}, func(ctx context.Context) error {
 			var err error
 			keys, err = getJSON[[]string](ctx, c, mirrorPath(name, "packages"))
+			if errors.Is(err, domain.ErrAptlyRefused) {
+				mirror, showErr := getJSON[apiMirror](ctx, c, mirrorPath(name))
+				if showErr == nil && mirror.Name == name && mirror.LastDownloadDate.IsZero() {
+					return nil
+				}
+			}
 			return err
 		})
 	return keys, err
