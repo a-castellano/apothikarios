@@ -22,7 +22,7 @@ Milestones are listed in the order in which they are carried out.
 | 10 | [Configuration infrastructure](configuration-infrastructure.md) | Done |
 | 11 | [State file and lock](state-file-and-lock.md) | Done |
 | 12 | [Reading .deb files](deb-files.md) | Done |
-| 13 | [aptly API client](aptly-api-client.md) | Not started |
+| 13 | [aptly API client](aptly-api-client.md) | Done |
 | 14 | [Webhooks](webhooks.md) | Not started |
 | 15 | [systemd units](systemd-units.md) | Not started |
 | 16 | [Use cases](use-cases.md) | Not started |

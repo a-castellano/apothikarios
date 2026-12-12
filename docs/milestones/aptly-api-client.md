@@ -1,7 +1,7 @@
 # aptly API client
 
 - Order: 13
-- Status: Not started
+- Status: Done
 
 ## Goal
 
@@ -22,13 +22,13 @@ Talk to the aptly API with the client of [0012](../decisions/0012-aptly-api-clie
 
 ## Acceptance criteria
 
-- [ ] Unit tests, against a test HTTP server, check every case of the classification of answers, including the retries of `409 Aptly db locked` and of `resource temporarily unavailable`, in an answer and in a failed task, and the timeout of 30 seconds.
-- [ ] Unit tests check how tasks are followed: the intervals, a task that ends in `FAILED` with its output, and the deletion of finished tasks.
-- [ ] A test checks that a version older than 1.6.3 is refused.
-- [ ] Tests check that the password appears in no log record and in no error, also when aptly's answer contains it.
-- [ ] Tests check that the first question about a task is asked as soon as aptly creates it, and that deleting a mirror or a local repo never forces it.
-- [ ] Integration tests against aptly 1.6.3 create, list and delete mirrors, local repos, snapshots, merges and publications, upload `.deb` files, add a verification key, and run a database cleanup.
-- [ ] An integration test reaches aptly through the proxy with basic authentication, and the socket CI job reaches it through the Unix socket.
-- [ ] All code has explicit comments: what each function does, the definition of each type, struct and interface and of each of their fields, and detailed explanations of the complex parts of functions.
-- [ ] All tests pass.
-- [ ] Coverage is very high. It does not need to reach 100% when that would require checking impossible cases, or cases that are very complex to validate.
+- [x] Unit tests, against a test HTTP server, check every case of the classification of answers, including the retries of `409 Aptly db locked` and of `resource temporarily unavailable`, in an answer and in a failed task, and the timeout of 30 seconds.
+- [x] Unit tests check how tasks are followed: the intervals, a task that ends in `FAILED` with its output, and the deletion of finished tasks.
+- [x] A test checks that a version older than 1.6.3 is refused.
+- [x] Tests check that the password appears in no log record and in no error, also when aptly's answer contains it.
+- [x] Tests check that the first question about a task is asked as soon as aptly creates it, and that deleting a mirror or a local repo never forces it.
+- [x] Integration tests against aptly 1.6.3 create, list and delete mirrors, local repos, snapshots, merges and publications, upload `.deb` files, add a verification key, and run a database cleanup.
+- [x] An integration test reaches aptly through the proxy with basic authentication, and the socket CI job reaches it through the Unix socket.
+- [x] All code has explicit comments: what each function does, the definition of each type, struct and interface and of each of their fields, and detailed explanations of the complex parts of functions.
+- [x] All tests pass.
+- [x] Coverage is very high. It does not need to reach 100% when that would require checking impossible cases, or cases that are very complex to validate.
