@@ -56,6 +56,97 @@ func (mr *MockConfigurationReaderMockRecorder) ReadConfiguration(ctx any) *gomoc
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "ReadConfiguration", reflect.TypeOf((*MockConfigurationReader)(nil).ReadConfiguration), ctx)
 }
 
+// MockConfigurationCreator is a mock of ConfigurationCreator interface.
+type MockConfigurationCreator struct {
+	ctrl     *gomock.Controller
+	recorder *MockConfigurationCreatorMockRecorder
+	isgomock struct{}
+}
+
+// MockConfigurationCreatorMockRecorder is the mock recorder for MockConfigurationCreator.
+type MockConfigurationCreatorMockRecorder struct {
+	mock *MockConfigurationCreator
+}
+
+// NewMockConfigurationCreator creates a new mock instance.
+func NewMockConfigurationCreator(ctrl *gomock.Controller) *MockConfigurationCreator {
+	mock := &MockConfigurationCreator{ctrl: ctrl}
+	mock.recorder = &MockConfigurationCreatorMockRecorder{mock}
+	return mock
+}
+
+// EXPECT returns an object that allows the caller to indicate expected use.
+func (m *MockConfigurationCreator) EXPECT() *MockConfigurationCreatorMockRecorder {
+	return m.recorder
+}
+
+// CreateConfiguration mocks base method.
+func (m *MockConfigurationCreator) CreateConfiguration(ctx context.Context) error {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "CreateConfiguration", ctx)
+	ret0, _ := ret[0].(error)
+	return ret0
+}
+
+// CreateConfiguration indicates an expected call of CreateConfiguration.
+func (mr *MockConfigurationCreatorMockRecorder) CreateConfiguration(ctx any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "CreateConfiguration", reflect.TypeOf((*MockConfigurationCreator)(nil).CreateConfiguration), ctx)
+}
+
+// MockTerminal is a mock of Terminal interface.
+type MockTerminal struct {
+	ctrl     *gomock.Controller
+	recorder *MockTerminalMockRecorder
+	isgomock struct{}
+}
+
+// MockTerminalMockRecorder is the mock recorder for MockTerminal.
+type MockTerminalMockRecorder struct {
+	mock *MockTerminal
+}
+
+// NewMockTerminal creates a new mock instance.
+func NewMockTerminal(ctrl *gomock.Controller) *MockTerminal {
+	mock := &MockTerminal{ctrl: ctrl}
+	mock.recorder = &MockTerminalMockRecorder{mock}
+	return mock
+}
+
+// EXPECT returns an object that allows the caller to indicate expected use.
+func (m *MockTerminal) EXPECT() *MockTerminalMockRecorder {
+	return m.recorder
+}
+
+// Confirm mocks base method.
+func (m *MockTerminal) Confirm(ctx context.Context, question string) (bool, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "Confirm", ctx, question)
+	ret0, _ := ret[0].(bool)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// Confirm indicates an expected call of Confirm.
+func (mr *MockTerminalMockRecorder) Confirm(ctx, question any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Confirm", reflect.TypeOf((*MockTerminal)(nil).Confirm), ctx, question)
+}
+
+// Interactive mocks base method.
+func (m *MockTerminal) Interactive() bool {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "Interactive")
+	ret0, _ := ret[0].(bool)
+	return ret0
+}
+
+// Interactive indicates an expected call of Interactive.
+func (mr *MockTerminalMockRecorder) Interactive() *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Interactive", reflect.TypeOf((*MockTerminal)(nil).Interactive))
+}
+
 // MockAptlyVersionChecker is a mock of AptlyVersionChecker interface.
 type MockAptlyVersionChecker struct {
 	ctrl     *gomock.Controller

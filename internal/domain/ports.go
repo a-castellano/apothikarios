@@ -21,6 +21,31 @@ type ConfigurationReader interface {
 	ReadConfiguration(ctx context.Context) (Configuration, error)
 }
 
+// ConfigurationCreator creates the configuration file, with the schema line
+// and the example configuration commented out (config init, decision 0006).
+// It is implemented by internal/infra/config.
+//
+// This interface was written by an AI agent (Claude).
+type ConfigurationCreator interface {
+	// CreateConfiguration creates the file. It never overwrites a file
+	// that already exists.
+	CreateConfiguration(ctx context.Context) error
+}
+
+// Terminal is where a command asks the user something, when it runs in a
+// terminal (decision 0008). An execution without a terminal counts as
+// scheduled, and one with a terminal as manual. It is implemented by
+// internal/cli.
+//
+// This interface was written by an AI agent (Claude).
+type Terminal interface {
+	// Interactive reports whether there is a terminal to ask in.
+	Interactive() bool
+	// Confirm asks a yes or no question and returns the answer. It is only
+	// called when Interactive is true.
+	Confirm(ctx context.Context, question string) (bool, error)
+}
+
 // AptlyVersionChecker checks the version of aptly, which every command that
 // talks to aptly does before anything else (REQ-003, decision 0012).
 //

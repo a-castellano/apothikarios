@@ -11,6 +11,7 @@ import (
 	"regexp"
 	"strings"
 
+	"github.com/a-castellano/apothikarios/internal/domain"
 	"github.com/a-castellano/apothikarios/internal/infra/userdirs"
 	"go.opentelemetry.io/otel/attribute"
 )
@@ -151,4 +152,33 @@ func writeNewFile(file *os.File, content string) error {
 	_, writeErr := file.WriteString(content)
 	closeErr := file.Close()
 	return errors.Join(chmodErr, writeErr, closeErr)
+}
+
+// Creator creates the configuration file at a path, for a version of the
+// binary: it is the configuration creator of the domain, for config init.
+//
+// This type was written by an AI agent (Claude).
+type Creator struct {
+	// path is the path of the configuration file, as Locate returns it.
+	path string
+	// version is the version of the binary, which the schema line carries.
+	version string
+}
+
+// The creator is the configuration creator of the domain.
+var _ domain.ConfigurationCreator = (*Creator)(nil)
+
+// NewCreator returns a creator of the configuration file at the given path,
+// for the given version of the binary.
+//
+// This function was written by an AI agent (Claude).
+func NewCreator(path, version string) *Creator {
+	return &Creator{path: path, version: version}
+}
+
+// CreateConfiguration creates the configuration file, as Create does.
+//
+// This function was written by an AI agent (Claude).
+func (c *Creator) CreateConfiguration(ctx context.Context) error {
+	return Create(ctx, c.path, c.version)
 }
