@@ -167,6 +167,10 @@ type PackageFileReader interface {
 type ChangeNotifier interface {
 	// Notify queues a change. Delivery never blocks the work on aptly.
 	Notify(ctx context.Context, change Change)
+	// Wait waits until every change queued has been delivered or has used
+	// up its retries, before the execution ends, or until the context ends.
+	// Changes notified after Wait are not delivered.
+	Wait(ctx context.Context) error
 }
 
 // StateStore loads and saves the state file (decision 0007). It is

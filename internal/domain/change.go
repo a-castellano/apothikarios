@@ -50,6 +50,14 @@ const (
 	EventExecutionAborted ChangeEvent = "execution.aborted"
 )
 
+// KindVerificationKey is the kind of the changes of a GPG verification key
+// (decision 0010). A verification key is not one of the four kinds of
+// resource of the configuration, so ResourceKind.Valid rejects it; only a
+// Change uses it, with the name the key has in the configuration.
+//
+// This constant was written by an AI agent (Claude).
+const KindVerificationKey ResourceKind = "verification_key"
+
 // failedActions maps the past tense of each event to its action.
 var failedActions = map[string]string{
 	"created": "create",
@@ -82,7 +90,8 @@ type Change struct {
 	Event ChangeEvent
 	// At is when the change happened.
 	At time.Time
-	// Resource is the resource the change is about.
+	// Resource is the resource the change is about. An execution.aborted
+	// change is about no resource and leaves it empty.
 	Resource ResourceRef
 	// Snapshot is the snapshot created or removed, or the merge generated,
 	// when there is one.
@@ -94,6 +103,9 @@ type Change struct {
 	// Components holds, for a publication, the snapshot each component
 	// publishes after the change.
 	Components map[string]string
+	// KeyIDs are the key IDs of a verification key added, or that could not
+	// be added.
+	KeyIDs []string
 	// Err is the error of a failed change, or nil.
 	Err error
 }
