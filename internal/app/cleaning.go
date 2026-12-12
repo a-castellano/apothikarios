@@ -157,7 +157,7 @@ func (e *execution) removeSnapshots(ctx context.Context, ref domain.ResourceRef,
 				}
 				refused[name] = true
 				e.result.Kept = append(e.result.Kept, KeptSnapshot{Resource: ref, Snapshot: name, Reason: err})
-				log.InfoContext(ctx, "snapshot is kept because aptly does not allow removing it", logKeySnapshot, name, logKeyError, err)
+				log.DebugContext(ctx, "snapshot is kept because aptly does not allow removing it", logKeySnapshot, name, logKeyError, err)
 				continue
 			}
 		}

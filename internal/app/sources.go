@@ -80,7 +80,7 @@ func (e *execution) reportMissingPackages(ctx context.Context, log logger.Client
 	}
 	e.result.MissingPackages = append(e.result.MissingPackages, MissingPackages{Repo: repo.Name, Packages: comparison.Missing})
 	for _, pkg := range comparison.Missing {
-		log.WarnContext(ctx, "package of the local repo is not in its directory", logKeyResource, repo.Name, logKeyPackage, pkg.Key)
+		log.DebugContext(ctx, "package of the local repo is not in its directory", logKeyResource, repo.Name, logKeyPackage, pkg.Key)
 	}
 }
 
@@ -201,7 +201,7 @@ func (e *execution) updateMirror(ctx context.Context, mirror domain.Mirror) (boo
 		}
 		// The update succeeded: only its packages are left out of the
 		// webhook.
-		log.WarnContext(ctx, "packages brought by the mirror update cannot be compared", logKeyResource, mirror.Name, logKeyError, err)
+		log.DebugContext(ctx, "packages brought by the mirror update cannot be compared", logKeyResource, mirror.Name, logKeyError, err)
 	}
 	e.record(ctx, change)
 	log.DebugContext(ctx, "mirror has been updated", logKeyResource, mirror.Name)
@@ -314,7 +314,7 @@ func (e *execution) snapshotDiff(ctx context.Context, previous string, hasPrevio
 		if unavailable(err) {
 			return nil, err
 		}
-		log.WarnContext(ctx, "packages of the new snapshot cannot be compared", logKeySnapshot, name, logKeyError, err)
+		log.DebugContext(ctx, "packages of the new snapshot cannot be compared", logKeySnapshot, name, logKeyError, err)
 		return nil, nil
 	}
 	return &diff, nil

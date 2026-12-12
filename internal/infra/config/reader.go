@@ -115,6 +115,6 @@ func (r *Reader) ReadConfiguration(ctx context.Context) (domain.Configuration, e
 	log.DebugContext(ctx, "configuration file follows the schema")
 
 	configuration := buildConfiguration(document.(object))
-	log.InfoContext(ctx, "configuration has been loaded")
+	log.DebugContext(ctx, "configuration has been loaded")
 	return configuration, nil
 }

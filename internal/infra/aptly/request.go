@@ -183,7 +183,7 @@ func (c *Client) retryWhileBusy(ctx context.Context, what string, attempt func()
 			return fmt.Errorf("%w: %s: the database of aptly is still held by another process after %d retries: %s",
 				domain.ErrAptlyRefused, what, c.timing.maxRetries, c.redact(busy))
 		}
-		logger.FromContext(ctx).WarnContext(ctx, "aptly database is held by another process, retrying",
+		logger.FromContext(ctx).DebugContext(ctx, "aptly database is held by another process, retrying",
 			logKeyAttempt, retry+1, logKeyWait, wait)
 		if err := c.sleep(ctx, wait); err != nil {
 			return err

@@ -240,14 +240,14 @@ func (e *execution) finish(ctx context.Context) {
 		}
 	}
 	if err := e.services.Notifier.Wait(ctx); err != nil {
-		log.WarnContext(ctx, "execution ends before every webhook is delivered", logKeyError, err)
+		log.DebugContext(ctx, "execution ends before every webhook is delivered", logKeyError, err)
 	}
 }
 
 // acquireLock takes the lock of the executions (REQ-093). When another
-// execution holds it, the execution is rejected: with a warning when it is
-// a scheduled one, which is not a failure (REQ-097), and with an error when
-// it is a manual one.
+// execution holds it, the execution is rejected: with a debug record when
+// it is a scheduled one, which is not a failure (REQ-097) and which the
+// command reports as a warning, and with an error when it is a manual one.
 //
 // This function was written by an AI agent (Claude).
 func (a *App) acquireLock(ctx context.Context, lock domain.ExecutionLock) error {
@@ -259,7 +259,7 @@ func (a *App) acquireLock(ctx context.Context, lock domain.ExecutionLock) error 
 	switch {
 	case a.quietlyRejected(err):
 		errors.As(err, &held)
-		log.WarnContext(ctx, "scheduled execution is rejected because another execution holds the lock", logKeyHolder, held.Holder)
+		log.DebugContext(ctx, "scheduled execution is rejected because another execution holds the lock", logKeyHolder, held.Holder)
 	case errors.As(err, &held):
 		// The lock already recorded the error event.
 		markSpanFailed(ctx, span, log, "manual execution is rejected because another execution holds the lock", err)

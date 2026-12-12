@@ -79,7 +79,7 @@ func repoPath(name string, part ...string) string {
 func (c *Client) ListLocalRepos(ctx context.Context) ([]domain.AptlyLocalRepo, error) {
 	var repos []domain.AptlyLocalRepo
 	err := traced(ctx, "Client.ListLocalRepos", "local repos cannot be listed",
-		outcome{message: "local repos have been listed"}, nil, func(ctx context.Context) error {
+		"local repos have been listed", nil, func(ctx context.Context) error {
 			answer, err := getJSON[[]apiLocalRepo](ctx, c, "/repos")
 			for _, repo := range answer {
 				repos = append(repos, domain.AptlyLocalRepo{Name: repo.Name})
@@ -95,7 +95,7 @@ func (c *Client) ListLocalRepos(ctx context.Context) ([]domain.AptlyLocalRepo, e
 // This function was written by an AI agent (Claude).
 func (c *Client) CreateLocalRepo(ctx context.Context, repo domain.LocalRepo) error {
 	return traced(ctx, "Client.CreateLocalRepo", "local repo cannot be created",
-		outcome{message: "local repo has been created", info: true},
+		"local repo has been created",
 		[]attribute.KeyValue{attribute.String(attributeLocalRepo, repo.Name)}, func(ctx context.Context) error {
 			_, err := c.do(ctx, request{method: http.MethodPost, path: "/repos", body: apiLocalRepo{Name: repo.Name}})
 			return err
@@ -109,7 +109,7 @@ func (c *Client) CreateLocalRepo(ctx context.Context, repo domain.LocalRepo) err
 // This function was written by an AI agent (Claude).
 func (c *Client) DeleteLocalRepo(ctx context.Context, name string) error {
 	return traced(ctx, "Client.DeleteLocalRepo", "local repo cannot be deleted",
-		outcome{message: "local repo has been deleted", info: true},
+		"local repo has been deleted",
 		[]attribute.KeyValue{attribute.String(attributeLocalRepo, name)}, func(ctx context.Context) error {
 			_, err := c.runTask(ctx, request{method: http.MethodDelete, path: repoPath(name)}, false)
 			return err
@@ -123,7 +123,7 @@ func (c *Client) DeleteLocalRepo(ctx context.Context, name string) error {
 func (c *Client) LocalRepoPackages(ctx context.Context, name string) ([]domain.Package, error) {
 	var packages []domain.Package
 	err := traced(ctx, "Client.LocalRepoPackages", "packages of the local repo cannot be listed",
-		outcome{message: "packages of the local repo have been listed"},
+		"packages of the local repo have been listed",
 		[]attribute.KeyValue{attribute.String(attributeLocalRepo, name)}, func(ctx context.Context) error {
 			answer, err := getJSON[[]apiPackage](ctx, c, repoPath(name, "packages")+"?format=details")
 			for _, p := range answer {
@@ -141,7 +141,7 @@ func (c *Client) LocalRepoPackages(ctx context.Context, name string) ([]domain.P
 // This function was written by an AI agent (Claude).
 func (c *Client) RemovePackages(ctx context.Context, repo string, keys []string) error {
 	return traced(ctx, "Client.RemovePackages", "packages cannot be removed from the local repo",
-		outcome{message: "packages have been removed from the local repo", info: true},
+		"packages have been removed from the local repo",
 		[]attribute.KeyValue{attribute.String(attributeLocalRepo, repo), attribute.Int(attributeCount, len(keys))},
 		func(ctx context.Context) error {
 			if len(keys) == 0 {
@@ -168,7 +168,7 @@ func (c *Client) RemovePackages(ctx context.Context, repo string, keys []string)
 // This function was written by an AI agent (Claude).
 func (c *Client) AddPackageFiles(ctx context.Context, repo string, files []domain.PackageFile) error {
 	return traced(ctx, "Client.AddPackageFiles", "package files cannot be added to the local repo",
-		outcome{message: "package files have been added to the local repo", info: true},
+		"package files have been added to the local repo",
 		[]attribute.KeyValue{attribute.String(attributeLocalRepo, repo), attribute.Int(attributeCount, len(files))},
 		func(ctx context.Context) error {
 			for _, round := range uploadRounds(files) {
@@ -264,7 +264,7 @@ func (c *Client) upload(ctx context.Context, path string) error {
 // This function was written by an AI agent (Claude).
 func (c *Client) RemoveUploadDirectory(ctx context.Context) error {
 	return traced(ctx, "Client.RemoveUploadDirectory", "upload directory cannot be removed",
-		outcome{message: "upload directory has been removed"}, nil, c.removeUploadDirectory)
+		"upload directory has been removed", nil, c.removeUploadDirectory)
 }
 
 // removeUploadDirectory removes the upload directory, without a span of its

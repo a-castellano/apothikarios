@@ -110,7 +110,7 @@ func (l *Lock) Acquire(ctx context.Context) error {
 		_ = file.Close()
 		if errors.Is(err, unix.EWOULDBLOCK) {
 			span.SetAttributes(attribute.Bool(attributeLockHeld, true))
-			log.WarnContext(ctx, "lock is held by another execution", holderAttributes(holder)...)
+			log.DebugContext(ctx, "lock is held by another execution", holderAttributes(holder)...)
 			return &domain.LockHeldError{Holder: holder}
 		}
 		err = fmt.Errorf("locking the lock file %s: %w", l.path, err)
@@ -197,7 +197,7 @@ func (l *Lock) Holder(ctx context.Context) (*domain.LockHolder, error) {
 	}
 	holder := readHolder(file)
 	span.SetAttributes(attribute.Bool(attributeLockHeld, true))
-	log.InfoContext(ctx, "lock is held by another execution", holderAttributes(holder)...)
+	log.DebugContext(ctx, "lock is held by another execution", holderAttributes(holder)...)
 	return &holder, nil
 }
 

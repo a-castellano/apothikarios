@@ -194,7 +194,7 @@ func FreeSnapshotName(ctx context.Context, name SnapshotName, taken func(string)
 
 	attempts := 0
 	for taken(name.String()) {
-		log.WarnContext(ctx, "snapshot name is already taken, trying one second later", logKeySnapshot, name.String())
+		log.DebugContext(ctx, "snapshot name is already taken, trying one second later", logKeySnapshot, name.String())
 		name.Date = name.Date.Add(time.Second)
 		attempts++
 	}

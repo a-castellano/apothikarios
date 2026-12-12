@@ -169,7 +169,7 @@ func (n *Notifier) Notify(ctx context.Context, change domain.Change) {
 	log = log.With(logKeyWebhookID, webhook.ID)
 	for _, queue := range n.queues {
 		if !queue.push(item) {
-			log.WarnContext(ctx, "webhook is notified after the end of the execution and is not sent", logKeyEndpoint, queue.endpoint.Name)
+			log.DebugContext(ctx, "webhook is notified after the end of the execution and is not sent", logKeyEndpoint, queue.endpoint.Name)
 			continue
 		}
 		log.DebugContext(ctx, "webhook has been queued", logKeyEndpoint, queue.endpoint.Name)
@@ -239,7 +239,7 @@ func (n *Notifier) deliver(ctx context.Context, endpoint domain.WebhookEndpoint,
 			failSpan(ctx, span, log, "webhook cannot be delivered", err)
 			return
 		}
-		log.WarnContext(ctx, "webhook delivery failed, retrying", logKeyAttempt, attempt, logKeyWait, wait, logKeyError, err)
+		log.DebugContext(ctx, "webhook delivery failed, retrying", logKeyAttempt, attempt, logKeyWait, wait, logKeyError, err)
 		if err := n.sleep(ctx, wait); err != nil {
 			span.SetAttributes(attribute.Int(attributeAttempts, attempt))
 			failSpan(ctx, span, log, "webhook cannot be delivered", err)

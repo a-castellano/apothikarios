@@ -146,7 +146,7 @@ func (c *Client) finishTask(ctx context.Context, started task, wantValue bool) (
 		value, err = c.taskValue(ctx, ended)
 	}
 	if _, deleteErr := c.do(ctx, request{method: http.MethodDelete, path: ended.path()}); deleteErr != nil {
-		log.WarnContext(ctx, "aptly task cannot be deleted", logKeyError, deleteErr)
+		log.DebugContext(ctx, "aptly task cannot be deleted", logKeyError, deleteErr)
 	}
 	return value, err
 }

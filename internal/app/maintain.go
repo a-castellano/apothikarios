@@ -283,7 +283,7 @@ func (e *execution) maintain(ctx context.Context) error {
 	e.result.ToCreate = comparison.ToCreate
 	for _, ref := range comparison.ToCreate {
 		e.toCreate[ref] = true
-		log.InfoContext(ctx, "resource will be created", logKeyResource, ref.String())
+		log.DebugContext(ctx, "resource will be created", logKeyResource, ref.String())
 	}
 	e.result.Discrepancies = comparison.Discrepancies
 	for _, discrepancy := range comparison.Discrepancies {
@@ -397,7 +397,7 @@ func (e *execution) removeUnmanaged(ctx context.Context, unmanaged []domain.Unma
 
 	if e.dryRun || e.app.scheduled() {
 		for _, resource := range unmanaged {
-			log.WarnContext(ctx, "resource of aptly is not in the configuration", logKeyResource, resourceName(resource))
+			log.DebugContext(ctx, "resource of aptly is not in the configuration", logKeyResource, resourceName(resource))
 		}
 		e.result.Unmanaged = unmanaged
 		return nil
@@ -416,7 +416,7 @@ func (e *execution) removeUnmanaged(ctx context.Context, unmanaged []domain.Unma
 			continue
 		}
 		if !accepted {
-			log.WarnContext(ctx, "resource of aptly is not in the configuration", logKeyResource, resourceName(resource))
+			log.DebugContext(ctx, "resource of aptly is not in the configuration", logKeyResource, resourceName(resource))
 			e.result.Unmanaged = append(e.result.Unmanaged, resource)
 			continue
 		}

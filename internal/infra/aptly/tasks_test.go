@@ -191,7 +191,8 @@ func TestTaskAnswers(t *testing.T) {
 }
 
 // TestTaskDeletionFails checks that a task that cannot be deleted is only
-// logged as a warning: the operation itself succeeded.
+// logged, at the Debug level (decision 0008): the operation itself
+// succeeded.
 //
 // This test was written by an AI agent (Claude).
 func TestTaskDeletionFails(t *testing.T) {
@@ -204,7 +205,7 @@ func TestTaskDeletionFails(t *testing.T) {
 	}
 	for _, record := range logRecords(t, logs) {
 		if record["msg"] == "aptly task cannot be deleted" {
-			if record["level"] != "WARN" || record["operation"] != "Client.CleanupDatabase" || record["taskID"] != float64(1) ||
+			if record["level"] != "DEBUG" || record["operation"] != "Client.CleanupDatabase" || record["taskID"] != float64(1) ||
 				!strings.Contains(record["error"].(string), "task is running") {
 				t.Fatalf("record %v", record)
 			}

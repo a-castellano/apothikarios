@@ -139,7 +139,7 @@ func Create(ctx context.Context, path, version string) error {
 		failSpan(ctx, span, log, "configuration file cannot be written", err)
 		return err
 	}
-	log.InfoContext(ctx, "configuration file has been created", logKeySchemaURL, SchemaLineURL(version))
+	log.DebugContext(ctx, "configuration file has been created", logKeySchemaURL, SchemaLineURL(version))
 	return nil
 }
 

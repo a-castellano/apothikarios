@@ -149,7 +149,7 @@ func publicationAttributes(key domain.PublicationKey) []attribute.KeyValue {
 func (c *Client) ListPublications(ctx context.Context) ([]domain.AptlyPublication, error) {
 	var publications []domain.AptlyPublication
 	err := traced(ctx, "Client.ListPublications", "publications cannot be listed",
-		outcome{message: "publications have been listed"}, nil, func(ctx context.Context) error {
+		"publications have been listed", nil, func(ctx context.Context) error {
 			answer, err := getJSON[[]apiPublication](ctx, c, "/publish")
 			for _, p := range answer {
 				prefix := p.Prefix
@@ -176,7 +176,7 @@ func (c *Client) ListPublications(ctx context.Context) ([]domain.AptlyPublicatio
 // This function was written by an AI agent (Claude).
 func (c *Client) CreatePublication(ctx context.Context, publication domain.Publication, signing *domain.SigningKey, snapshots map[string]string) error {
 	return traced(ctx, "Client.CreatePublication", "publication cannot be created",
-		outcome{message: "publication has been created", info: true},
+		"publication has been created",
 		publicationAttributes(publication.Key()), func(ctx context.Context) error {
 			_, err := c.runTask(ctx, request{
 				method: http.MethodPost,
@@ -199,7 +199,7 @@ func (c *Client) CreatePublication(ctx context.Context, publication domain.Publi
 // This function was written by an AI agent (Claude).
 func (c *Client) SwitchPublication(ctx context.Context, publication domain.Publication, signing *domain.SigningKey, snapshots map[string]string) error {
 	return traced(ctx, "Client.SwitchPublication", "publication cannot be switched",
-		outcome{message: "publication has been switched", info: true},
+		"publication has been switched",
 		publicationAttributes(publication.Key()), func(ctx context.Context) error {
 			_, err := c.runTask(ctx, request{
 				method: http.MethodPut,
@@ -215,7 +215,7 @@ func (c *Client) SwitchPublication(ctx context.Context, publication domain.Publi
 // This function was written by an AI agent (Claude).
 func (c *Client) DeletePublication(ctx context.Context, key domain.PublicationKey) error {
 	return traced(ctx, "Client.DeletePublication", "publication cannot be deleted",
-		outcome{message: "publication has been deleted", info: true},
+		"publication has been deleted",
 		publicationAttributes(key), func(ctx context.Context) error {
 			_, err := c.runTask(ctx, request{method: http.MethodDelete, path: publicationPath(key)}, false)
 			return err

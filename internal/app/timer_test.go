@@ -14,8 +14,8 @@ import (
 // TestTimer checks timer show and timer install (REQ-090, decision 0009):
 // show returns both units as they would be written, for the absolute path
 // of the configuration, the execution schedule and the state file in its
-// default location; install also installs them; both warn when lingering
-// is not enabled or cannot be checked; a configuration without
+// default location; install also installs them; both log at the Debug
+// level when lingering is not enabled or cannot be checked; a configuration without
 // execution_schedule has no timer, and an installation that fails is an
 // error.
 //
@@ -35,7 +35,7 @@ func TestTimer(t *testing.T) {
 		if err != nil || result.Units != units || result.Installed || result.Lingering {
 			t.Fatalf("showing the timer: %v, %+v", err, result)
 		}
-		if !containsAll(logs.String(), `"level":"WARN","msg":"user timer does not run without a session unless lingering is enabled"`) {
+		if !containsAll(logs.String(), `"level":"DEBUG","msg":"user timer does not run without a session unless lingering is enabled"`) {
 			t.Errorf("no warning in %s", logs)
 		}
 	})

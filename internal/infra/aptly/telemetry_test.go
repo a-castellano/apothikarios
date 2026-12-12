@@ -117,9 +117,8 @@ func isParent(operations []trace.SpanContext, parent trace.SpanContext) bool {
 // TestLogConventions checks the logs of an operation: every record carries
 // the operation, which is the name of its span; a failure is logged once at
 // the Error level, with the description of the span status as its message
-// and the error under the error key; an operation that changes aptly logs
-// its outcome at the Info level and one that only reads it at the Debug
-// level.
+// and the error under the error key; every operation logs its outcome at
+// the Debug level (decision 0008).
 //
 // This test was written by an AI agent (Claude).
 func TestLogConventions(t *testing.T) {
@@ -141,7 +140,7 @@ func TestLogConventions(t *testing.T) {
 		{"DEBUG", "Client.ListLocalRepos", "local repos have been listed"}:  false,
 		{"ERROR", "Client.CreateLocalRepo", "local repo cannot be created"}: false,
 		{"DEBUG", "Client.DeleteLocalRepo", "aptly task has started"}:       false,
-		{"INFO", "Client.DeleteLocalRepo", "local repo has been deleted"}:   false,
+		{"DEBUG", "Client.DeleteLocalRepo", "local repo has been deleted"}:  false,
 	}
 	for _, record := range logRecords(t, logs) {
 		operation, _ := record["operation"].(string)

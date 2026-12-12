@@ -52,7 +52,7 @@ type keyAddition struct {
 func (c *Client) ListVerificationKeys(ctx context.Context) ([]domain.AptlyVerificationKey, error) {
 	var keys []domain.AptlyVerificationKey
 	err := traced(ctx, "Client.ListVerificationKeys", "verification keys cannot be listed",
-		outcome{message: "verification keys have been listed"}, nil, func(ctx context.Context) error {
+		"verification keys have been listed", nil, func(ctx context.Context) error {
 			answer, err := getJSON[apiKeys](ctx, c, "/gpg/keys")
 			for _, key := range answer.Keys {
 				keys = append(keys, domain.AptlyVerificationKey{KeyID: key.KeyID, UserIDs: key.UserIDs})
@@ -70,7 +70,7 @@ func (c *Client) ListVerificationKeys(ctx context.Context) ([]domain.AptlyVerifi
 // This function was written by an AI agent (Claude).
 func (c *Client) AddVerificationKey(ctx context.Context, key domain.VerificationKey) error {
 	return traced(ctx, "Client.AddVerificationKey", "verification key cannot be added",
-		outcome{message: "verification key has been added", info: true},
+		"verification key has been added",
 		[]attribute.KeyValue{attribute.String(attributeVerificationKey, key.Name)}, func(ctx context.Context) error {
 			body := keyAddition{GpgKeyArmor: key.ArmoredKey}
 			if key.ArmoredKey == "" {

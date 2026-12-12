@@ -188,8 +188,9 @@ func TestCreateSnapshot(t *testing.T) {
 }
 
 // TestLockRejection checks that an execution that finds the lock held is
-// rejected without touching aptly (REQ-093): with a warning when it is a
-// scheduled one (REQ-097), and with an error when it is a manual one; both
+// rejected without touching aptly (REQ-093): with a debug record when it is
+// a scheduled one (REQ-097), which the command reports as a warning, and
+// with an error when it is a manual one; both
 // return the error, so that the command tells them apart by the terminal.
 // A lock that cannot be taken for another reason is an error too.
 //
@@ -202,7 +203,7 @@ func TestLockRejection(t *testing.T) {
 		err         error
 		level       string
 	}{
-		{"scheduled", false, held, `"level":"WARN","msg":"scheduled execution is rejected because another execution holds the lock"`},
+		{"scheduled", false, held, `"level":"DEBUG","msg":"scheduled execution is rejected because another execution holds the lock"`},
 		{"manual", true, held, `"level":"ERROR","msg":"manual execution is rejected because another execution holds the lock"`},
 		{"broken lock", false, errors.New("read-only file system"), `"level":"ERROR","msg":"lock cannot be taken"`},
 	} {

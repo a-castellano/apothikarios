@@ -88,9 +88,9 @@ func (a *App) timer(ctx context.Context, install, dryRun bool) (TimerResult, err
 	result.Lingering, result.LingeringError = services.Timer.LingeringEnabled(ctx)
 	switch {
 	case result.LingeringError != nil:
-		log.WarnContext(ctx, "lingering of the user cannot be checked", logKeyError, result.LingeringError)
+		log.DebugContext(ctx, "lingering of the user cannot be checked", logKeyError, result.LingeringError)
 	case !result.Lingering:
-		log.WarnContext(ctx, "user timer does not run without a session unless lingering is enabled")
+		log.DebugContext(ctx, "user timer does not run without a session unless lingering is enabled")
 	}
 	return result, nil
 }

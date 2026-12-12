@@ -299,7 +299,7 @@ func TestUnmanagedResources(t *testing.T) {
 		if err != nil || result.Failed() || len(result.Changes) != 0 || len(result.Unmanaged) != 3 {
 			t.Fatalf("got %v, %+v", err, result)
 		}
-		if !containsAll(logs.String(), `"msg":"resource of aptly is not in the configuration"`, `"resource":"mirror old"`, `"level":"WARN"`) {
+		if !containsAll(logs.String(), `"msg":"resource of aptly is not in the configuration"`, `"resource":"mirror old"`, `"level":"DEBUG"`) {
 			t.Errorf("no warning in %s", logs)
 		}
 	})
