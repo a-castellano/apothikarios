@@ -98,7 +98,10 @@ func setupTelemetry(ctx context.Context) func() {
 	telemetryConfig, err := opentelemetryconfig.NewConfig()
 	if err != nil {
 		log.ErrorContext(ctx, "telemetry configuration is not valid", logKeyError, err)
-		return func() {}
+		return func() {
+			// Without a valid configuration nothing was set up, so there is
+			// nothing to shut down.
+		}
 	}
 	shutdown, err := opentelemetry.SetupOpenTelemetry(ctx, telemetryConfig)
 	if err != nil {
