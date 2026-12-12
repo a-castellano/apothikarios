@@ -24,7 +24,7 @@ Milestones are listed in the order in which they are carried out.
 | 12 | [Reading .deb files](deb-files.md) | Done |
 | 13 | [aptly API client](aptly-api-client.md) | Done |
 | 14 | [Webhooks](webhooks.md) | Done |
-| 15 | [systemd units](systemd-units.md) | Not started |
+| 15 | [systemd units](systemd-units.md) | Done |
 | 16 | [Use cases](use-cases.md) | Not started |
 | 17 | [Command line](command-line.md) | Not started |
 | 18 | [Packaging](packaging.md) | Not started |
