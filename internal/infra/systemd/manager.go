@@ -25,6 +25,10 @@ const systemDirectory = "/etc/systemd/system"
 // configuration directory of a user (decision 0009).
 const userDirectory = "systemd/user"
 
+// daemonReload is the systemctl command that makes systemd read the units
+// again after they are written or removed.
+const daemonReload = "daemon-reload"
+
 // The modes of what the manager creates: units, like the directories that
 // hold them, can be read by anyone, as systemd expects.
 const (
@@ -126,7 +130,7 @@ func (m *Manager) install(ctx context.Context, settings domain.TimerSettings) er
 			return err
 		}
 	}
-	if err := m.systemctl(ctx, "daemon-reload"); err != nil {
+	if err := m.systemctl(ctx, daemonReload); err != nil {
 		return err
 	}
 	return m.systemctl(ctx, "enable", "--now", TimerName)
@@ -195,7 +199,7 @@ func (m *Manager) update(ctx context.Context, log logger.Client, settings domain
 	if err := writeUnit(units.Timer); err != nil {
 		return "", err
 	}
-	return domain.TimerRewritten, m.systemctl(ctx, "daemon-reload")
+	return domain.TimerRewritten, m.systemctl(ctx, daemonReload)
 }
 
 // remove disables and stops the timer, removes both units and reloads
@@ -211,7 +215,7 @@ func (m *Manager) remove(ctx context.Context) error {
 			return fmt.Errorf("removing %s: %w", m.path(name), err)
 		}
 	}
-	return m.systemctl(ctx, "daemon-reload")
+	return m.systemctl(ctx, daemonReload)
 }
 
 // LingeringEnabled says whether the user timer runs without a session of
