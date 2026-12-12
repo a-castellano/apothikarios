@@ -9,9 +9,9 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
-	"slices"
 	"strings"
 
+	"github.com/a-castellano/apothikarios/internal/infra/userdirs"
 	"go.opentelemetry.io/otel/attribute"
 )
 
@@ -116,7 +116,7 @@ func Create(ctx context.Context, path, version string) error {
 	defer span.End()
 	log = log.With(logKeyPath, path)
 
-	if err := createDirectories(filepath.Dir(path)); err != nil {
+	if err := userdirs.CreateDirectories(filepath.Dir(path), directoryMode); err != nil {
 		failSpan(ctx, span, log, "configuration directory cannot be created", err)
 		return err
 	}
@@ -151,38 +151,4 @@ func writeNewFile(file *os.File, content string) error {
 	_, writeErr := file.WriteString(content)
 	closeErr := file.Close()
 	return errors.Join(chmodErr, writeErr, closeErr)
-}
-
-// createDirectories creates the directory and every missing parent with mode
-// 0700, from the top down, and leaves the existing ones as they are. Each
-// new directory gets its mode explicitly, since the umask could narrow it.
-//
-// This function was written by an AI agent (Claude).
-func createDirectories(directory string) error {
-	var missing []string
-	for current := directory; ; current = filepath.Dir(current) {
-		if _, err := os.Stat(current); err == nil {
-			break
-		} else if !errors.Is(err, fs.ErrNotExist) {
-			return fmt.Errorf("checking the directory %s: %w", current, err)
-		}
-		missing = append(missing, current)
-		if filepath.Dir(current) == current {
-			break
-		}
-	}
-	slices.Reverse(missing)
-	for _, current := range missing {
-		err := os.Mkdir(current, directoryMode)
-		if errors.Is(err, fs.ErrExist) {
-			continue // created meanwhile by someone else: left as it is
-		}
-		if err != nil {
-			return fmt.Errorf("creating the directory %s: %w", current, err)
-		}
-		if err := os.Chmod(current, directoryMode); err != nil {
-			return fmt.Errorf("setting the mode of the directory %s: %w", current, err)
-		}
-	}
-	return nil
 }

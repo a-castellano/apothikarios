@@ -620,3 +620,123 @@ func (mr *MockChangeNotifierMockRecorder) Notify(ctx, change any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Notify", reflect.TypeOf((*MockChangeNotifier)(nil).Notify), ctx, change)
 }
+
+// MockStateStore is a mock of StateStore interface.
+type MockStateStore struct {
+	ctrl     *gomock.Controller
+	recorder *MockStateStoreMockRecorder
+	isgomock struct{}
+}
+
+// MockStateStoreMockRecorder is the mock recorder for MockStateStore.
+type MockStateStoreMockRecorder struct {
+	mock *MockStateStore
+}
+
+// NewMockStateStore creates a new mock instance.
+func NewMockStateStore(ctrl *gomock.Controller) *MockStateStore {
+	mock := &MockStateStore{ctrl: ctrl}
+	mock.recorder = &MockStateStoreMockRecorder{mock}
+	return mock
+}
+
+// EXPECT returns an object that allows the caller to indicate expected use.
+func (m *MockStateStore) EXPECT() *MockStateStoreMockRecorder {
+	return m.recorder
+}
+
+// LoadState mocks base method.
+func (m *MockStateStore) LoadState(ctx context.Context) (domain.State, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "LoadState", ctx)
+	ret0, _ := ret[0].(domain.State)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// LoadState indicates an expected call of LoadState.
+func (mr *MockStateStoreMockRecorder) LoadState(ctx any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "LoadState", reflect.TypeOf((*MockStateStore)(nil).LoadState), ctx)
+}
+
+// SaveState mocks base method.
+func (m *MockStateStore) SaveState(ctx context.Context, state domain.State) error {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "SaveState", ctx, state)
+	ret0, _ := ret[0].(error)
+	return ret0
+}
+
+// SaveState indicates an expected call of SaveState.
+func (mr *MockStateStoreMockRecorder) SaveState(ctx, state any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "SaveState", reflect.TypeOf((*MockStateStore)(nil).SaveState), ctx, state)
+}
+
+// MockExecutionLock is a mock of ExecutionLock interface.
+type MockExecutionLock struct {
+	ctrl     *gomock.Controller
+	recorder *MockExecutionLockMockRecorder
+	isgomock struct{}
+}
+
+// MockExecutionLockMockRecorder is the mock recorder for MockExecutionLock.
+type MockExecutionLockMockRecorder struct {
+	mock *MockExecutionLock
+}
+
+// NewMockExecutionLock creates a new mock instance.
+func NewMockExecutionLock(ctrl *gomock.Controller) *MockExecutionLock {
+	mock := &MockExecutionLock{ctrl: ctrl}
+	mock.recorder = &MockExecutionLockMockRecorder{mock}
+	return mock
+}
+
+// EXPECT returns an object that allows the caller to indicate expected use.
+func (m *MockExecutionLock) EXPECT() *MockExecutionLockMockRecorder {
+	return m.recorder
+}
+
+// Acquire mocks base method.
+func (m *MockExecutionLock) Acquire(ctx context.Context) error {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "Acquire", ctx)
+	ret0, _ := ret[0].(error)
+	return ret0
+}
+
+// Acquire indicates an expected call of Acquire.
+func (mr *MockExecutionLockMockRecorder) Acquire(ctx any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Acquire", reflect.TypeOf((*MockExecutionLock)(nil).Acquire), ctx)
+}
+
+// Holder mocks base method.
+func (m *MockExecutionLock) Holder(ctx context.Context) (*domain.LockHolder, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "Holder", ctx)
+	ret0, _ := ret[0].(*domain.LockHolder)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// Holder indicates an expected call of Holder.
+func (mr *MockExecutionLockMockRecorder) Holder(ctx any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Holder", reflect.TypeOf((*MockExecutionLock)(nil).Holder), ctx)
+}
+
+// Release mocks base method.
+func (m *MockExecutionLock) Release(ctx context.Context) error {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "Release", ctx)
+	ret0, _ := ret[0].(error)
+	return ret0
+}
+
+// Release indicates an expected call of Release.
+func (mr *MockExecutionLockMockRecorder) Release(ctx any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Release", reflect.TypeOf((*MockExecutionLock)(nil).Release), ctx)
+}

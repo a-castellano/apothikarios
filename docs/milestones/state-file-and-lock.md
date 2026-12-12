@@ -9,7 +9,7 @@ Keep the state file and the lock of [0007](../decisions/0007-state-file-and-lock
 
 ## Scope
 
-- Where the state file is: the `state_file` of the configuration or, without it, `state.json` in `/var/lib/apothikarios/` for root and in `$XDG_STATE_HOME/apothikarios/` for any other user, with `~/.local/state` when `XDG_STATE_HOME` is not set (`REQ-036`). The file and its directory are created when they are missing ([0009](../decisions/0009-systemd-integration.md)).
+- Where the state file is: the `state_file` of the configuration or, without it, `state.json` in `/var/lib/apothikarios/` for root and in `$XDG_STATE_HOME/apothikarios/` for any other user, with `~/.local/state` when `XDG_STATE_HOME` is not set (`REQ-036`). The file and its directory are created when they are missing ([0009](../decisions/0009-systemd-integration.md)). The developer settled that, as with the configuration ([0006](../decisions/0006-locations.md)), missing directories are created with mode `0700`, and the state file and the lock file with mode `0600`; the permissions of a directory or file that already exists are never changed.
 - The JSON format of [0007](../decisions/0007-state-file-and-lock.md): `version`, `last_execution` and, per kind of resource, resource and schedule field, `first_seen` and `last_success`, with dates in UTC and RFC 3339.
 - A missing file is an empty state; a file that cannot be read or is not valid is an error.
 - Every write is atomic: a temporary file in the same directory, renamed over the state file.
@@ -20,6 +20,7 @@ Keep the state file and the lock of [0007](../decisions/0007-state-file-and-lock
 ## Acceptance criteria
 
 - [ ] Tests check the default location for root and for another user, with and without `XDG_STATE_HOME`, and that `state_file` replaces it.
+- [ ] A test checks that the missing directories are created with mode `0700` and the state file and the lock file with mode `0600`, and that existing directories are left as they were.
 - [ ] Tests check that a missing file gives an empty state, and that a file that is not valid JSON, or that cannot be read, is an error.
 - [ ] A test checks that a write leaves either the previous file or the new one, never a partial one.
 - [ ] Tests check that the entries of a removed resource and of a removed schedule are deleted.

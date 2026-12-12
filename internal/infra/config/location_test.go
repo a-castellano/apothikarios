@@ -5,14 +5,16 @@ package config
 import (
 	"errors"
 	"testing"
+
+	"github.com/a-castellano/apothikarios/internal/infra/userdirs"
 )
 
 // testEnvironment returns an environment with the given variables, for root
 // or another user, whose home directory is /home/user.
 //
 // This function was written by an AI agent (Claude).
-func testEnvironment(root bool, variables map[string]string) Environment {
-	return Environment{
+func testEnvironment(root bool, variables map[string]string) userdirs.Environment {
+	return userdirs.Environment{
 		LookupEnv: func(key string) (string, bool) {
 			value, found := variables[key]
 			return value, found
@@ -69,7 +71,7 @@ func TestLocateWithoutHome(t *testing.T) {
 	environment := testEnvironment(false, nil)
 	cause := errors.New("no home")
 	environment.HomeDir = func() (string, error) { return "", cause }
-	if _, err := Locate("", environment); !errors.Is(err, ErrNoHomeDirectory) || !errors.Is(err, cause) {
+	if _, err := Locate("", environment); !errors.Is(err, userdirs.ErrNoHomeDirectory) || !errors.Is(err, cause) {
 		t.Fatalf("got %v", err)
 	}
 }
@@ -80,7 +82,7 @@ func TestLocateWithoutHome(t *testing.T) {
 // This test was written by an AI agent (Claude).
 func TestSystemEnvironment(t *testing.T) {
 	t.Setenv(EnvironmentVariable, "/from/the/environment.yaml")
-	got, err := Locate("", SystemEnvironment())
+	got, err := Locate("", userdirs.SystemEnvironment())
 	if err != nil || got != "/from/the/environment.yaml" {
 		t.Fatalf("got %q, %v", got, err)
 	}
