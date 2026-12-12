@@ -35,3 +35,6 @@ internal-context/*
 
 # Packages of the test-repository image, downloaded by its download-packages.sh (added by an AI agent, Claude)
 development/images/test-repository/packages/
+
+# Test data of the tests, downloaded by development/testdata/download.sh (added by an AI agent, Claude)
+development/.testdata/
