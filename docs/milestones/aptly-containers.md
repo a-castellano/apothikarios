@@ -15,7 +15,7 @@ Three images, prepared by hand. Their files (`Dockerfile`, configuration, test k
 - An image with the test repository, used as the original repository of the mirrors, so that the tests never depend on the internet.
 - An image with the basic authentication proxy described below.
 
-If the tests need it, which the developer expects, the aptly image, or another of the test images, can come with repositories already created in aptly.
+If the tests need it, which the developer expects, the aptly image, or another of the test images, can come with repositories already created in aptly. The developer later settled (2026-12-12) that the aptly image comes with nothing created: each test creates the aptly resources it needs, including a verification key that the configuration does not have (see [rules for every milestone](README.md#rules-for-every-milestone)).
 
 Test packages and mirrors that the tests need besides the images are downloaded and never added to this repository ([rules for every milestone](README.md#rules-for-every-milestone)).
 

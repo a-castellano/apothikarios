@@ -28,7 +28,7 @@ Every webhook has the same envelope:
 - `id`: a unique identifier of the event. The retries of a delivery carry the same `id`, so that a receiver can discard a webhook it already got.
 - `event`: the kind of event, written as `<kind>.<action>`.
 - `timestamp`: when the change happened, in UTC, written in RFC 3339 format.
-- `resource`: the `type` and the `name` of the resource, with the words of snapshot names ([0005](0005-snapshot-naming.md)): `mirror`, `local_repo`, `merge` or `publication`.
+- `resource`: the `type` and the `name` of the resource, with the words of snapshot names ([0005](0005-snapshot-naming.md)): `mirror`, `local_repo`, `merge` or `publication`. The events of a GPG verification key, which is none of them, use the type `verification_key` and the name the key has in the configuration; its key IDs go in `details`.
 - `details`: everything Apothikarios knows about the change (`REQ-080`). It depends on the event.
 
 ```json

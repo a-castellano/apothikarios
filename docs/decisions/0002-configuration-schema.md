@@ -65,7 +65,7 @@ execution_schedule: # Optional
 
 Signing keys and verification keys are declared in separate blocks, because the requirements treat them differently and they need different fields.
 
-Signing keys (`REQ-019`, `REQ-020`) are already on the aptly server; the configuration only names them. Each one has a single key ID, the path of its passphrase file on the aptly server if it has a passphrase, and its keyring and secret keyring when they are not the default ones. Publications refer to a signing key by its name.
+Signing keys (`REQ-019`, `REQ-020`) are already on the aptly server; the configuration only names them. Each one has a single key ID, the path of its passphrase file on the aptly server if it has a passphrase, and its keyring when it is not the default one. The secret keyring is optional: with gpg2, which aptly uses by default, it has no effect, because gpg2 only looks for secret keys in its home directory, and only the keyring chooses where the public key is. Publications refer to a signing key by its name.
 
 Verification keys (`REQ-021` to `REQ-025`) are global and Apothikarios adds them to aptly. Each one is given by one or more key IDs and either the keyserver to download them from or the ASCII-armored key itself; giving both a keyserver and an armored key, or neither, is an error. An armored key also needs its key IDs, because aptly does not say which keys an import added, and Apothikarios needs them to compare the keys of the configuration with those in aptly. The `report_unmanaged_keys` setting says whether `state check` warns about keys in aptly that are not in the configuration. It is optional and defaults to `true`.
 
@@ -78,7 +78,7 @@ gpg:
       key_id: 0123456789ABCDEF0123456789ABCDEF01234567
       passphrase_file: /etc/aptly/release.pass # on the aptly server
       keyring: release.gpg # only if not the default
-      secret_keyring: release-secret.gpg
+      secret_keyring: release-secret.gpg # optional, no effect with gpg2
 
   verification_keys:
     report_unmanaged_keys: true # Optional, true by default
@@ -103,7 +103,7 @@ Local repos are declared under `local_repos`, in a map keyed by the name of each
 - `packages_folder`: the directory linked to the repo, whose packages Apothikarios adds to it (`REQ-038`). It is read recursively, so packages in its subdirectories count too. It is required.
 - `maintain_sync_with_folder`: when `true`, every execution synchronizes the repo one to one with its directory, removing the packages that are no longer there (`REQ-040`). It is optional and defaults to `false`, in which case missing packages only raise a warning (`REQ-039`).
 - `snapshot_trigger`: when a snapshot of the repo is created. With `snapshot_on_new_packages`, each synchronization that adds packages creates a single snapshot (`REQ-043`). With `snapshot_on_schedule`, snapshots follow `snapshot_schedule`. The two options are exclusive: `config check` reports as an error a `snapshot_on_schedule` without `snapshot_schedule`, and a `snapshot_on_new_packages` with one.
-- `snapshot_retention`: which snapshots are kept (`REQ-074`). `keep_last` keeps the given number of most recent snapshots, and `keep_days` keeps those younger than the given number of days. With both, a snapshot is kept if either keeps it. Age is only given in days, and it is measured from the creation date that aptly records for each snapshot (`REQ-075`) to the current time of the machine that runs Apothikarios. Each field takes a whole number greater than zero: `config check` reports as an error a zero, an empty value, and a `snapshot_retention` with neither field. Without `snapshot_retention`, every snapshot is kept (`REQ-077`).
+- `snapshot_retention`: which snapshots are kept (`REQ-074`). `keep_last` keeps the given number of most recent snapshots, and `keep_days` keeps those younger than the given number of days. With both, a snapshot is kept if either keeps it. Age is only given in days, and it is measured from the creation date that aptly records for each snapshot (`REQ-075`) to the current time of the machine that runs Apothikarios. Each field takes a whole number greater than zero: `config check` reports as an error a zero, an empty value, and a `snapshot_retention` with neither field. Without `snapshot_retention`, every snapshot is kept (`REQ-077`). The snapshots that cannot be removed count within `keep_last` (`REQ-076`): when there are as many of them as `keep_last`, or more, no other snapshot is kept by number, so even the newest snapshot that can be removed is removed unless `keep_days` keeps it.
 - `snapshot_clean_schedule`: when the repo is cleaned. It is optional: without it, every execution of `state maintain` cleans the repo whenever its retention allows it (`REQ-079`).
 - `comment`: free text that belongs only to Apothikarios (`REQ-016`). It is optional.
 
@@ -326,13 +326,15 @@ Each publication has these fields:
 Each component gives its origin with exactly one of these fields:
 
 - `mirror`, `local_repo` or `merge`: the resource whose snapshots are published (`REQ-060`). By default, the component publishes the latest snapshot of its origin (`REQ-064`).
-- `promoted_from`: the name of another component of the same publication. At each update, the component takes what the other one had published, and Apothikarios switches both in a single operation (`REQ-067`). Chains are allowed, such as `latest`, then `pre`, then `main`. `config check` reports as errors a `promoted_from` that names a component the publication does not have, and a chain that loops back on itself.
+- `promoted_from`: the name of another component of the same publication. At each update, the component takes what the other one had published, and Apothikarios switches both in a single operation (`REQ-067`). Chains are allowed, such as `latest`, then `pre`, then `main`. `config check` reports as errors a `promoted_from` that names a component the publication does not have, and a chain that loops back on itself. When the publication is created, nothing has been published yet, so a promoted component starts with what the component it is promoted from starts with.
 
 A component whose origin is a mirror can also choose which of its snapshots it publishes, with `snapshots`, `last` and `list`, exactly as a merge source does, and how they are combined, with `merge_rule` (`REQ-049`, `REQ-050`). When it uses more than one snapshot, Apothikarios merges them into a new snapshot and publishes it (`REQ-052`). A component whose origin is a local repo or a merge always publishes its latest snapshot, so it does not accept these fields.
 
 A component whose origin is a mirror, a local repo or a merge can be pinned with `pinned_snapshot`, the name of a snapshot that it publishes regardless of its origin (`REQ-066`). The origin stays in the configuration, so that removing the pin makes the component follow it again.
 
 A component with `promoted_from` cannot be pinned: it always follows the component it is promoted from (`REQ-067`). `config check` reports a `pinned_snapshot` on it as an error. To keep a known good state, the user adds a safepoint.
+
+A publication that exists in aptly with a different set of components from the configuration, or that publishes a local repo directly instead of snapshots (`REQ-064`), does not match the configuration: it is a discrepancy that Apothikarios reports as an error (`REQ-033`). Switching the snapshot of a component is not a discrepancy.
 
 A component can also act as a safepoint: a component pinned to the snapshot that another one publishes, which keeps a known good state while promotions go on. `publication inspect` shows the state of a publication ready to copy into the configuration for that purpose (`REQ-102`).
 
