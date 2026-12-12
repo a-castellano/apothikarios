@@ -1,8 +1,8 @@
 package domain
 
 import (
-	"fmt"
 	"log/slog"
+	"strings"
 )
 
 // Configuration is the whole configuration file of decision 0002, as
@@ -109,14 +109,22 @@ type ConfigurationError struct {
 }
 
 // Error returns the message of the error: the resource, when there is one,
-// the property and the problem.
+// the property, when there is one, and the problem. A problem of the whole
+// resource, or of the whole file, has no property.
 //
-// This function was written by an AI agent (Claude).
+// This function was written by an AI agent (Claude). The case without a
+// property was added by an AI agent (Claude) for the configuration
+// infrastructure milestone.
 func (e *ConfigurationError) Error() string {
-	if e.Resource == nil {
-		return fmt.Sprintf("%s: %s", e.Property, e.Problem)
+	parts := make([]string, 0, 3)
+	if e.Resource != nil {
+		parts = append(parts, e.Resource.String())
 	}
-	return fmt.Sprintf("%s: %s: %s", e.Resource, e.Property, e.Problem)
+	if e.Property != "" {
+		parts = append(parts, e.Property)
+	}
+	parts = append(parts, e.Problem)
+	return strings.Join(parts, ": ")
 }
 
 // Unwrap returns the error that caused the problem, if any.

@@ -431,7 +431,7 @@
       ]
     },
     "signingKey": {
-      "description": "A GPG key that signs publications. It is already on the aptly server: the configuration only names it. keyring and secret_keyring go together, when the key is not in the default keyrings.",
+      "description": "A GPG key that signs publications. It is already on the aptly server: the configuration only names it. keyring is needed when the key is not in the default keyring; secret_keyring is optional, and has no effect with gpg2.",
       "type": "object",
       "additionalProperties": false,
       "required": ["key_id"],
@@ -443,10 +443,6 @@
         },
         "keyring": { "$ref": "#/$defs/nonEmptyString" },
         "secret_keyring": { "$ref": "#/$defs/nonEmptyString" }
-      },
-      "dependentRequired": {
-        "keyring": ["secret_keyring"],
-        "secret_keyring": ["keyring"]
       }
     },
     "verificationKey": {

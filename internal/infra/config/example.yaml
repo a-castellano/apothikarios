@@ -1,0 +1,75 @@
+# Configuration of Apothikarios. config init writes this example commented
+# out, so that nothing is created in aptly until you edit it: uncomment the
+# parts you need and change their values. The manual describes every field.
+# Written by an AI agent (Claude).
+
+# How Apothikarios reaches the aptly API: url or socket, and the credentials
+# when aptly is behind basic authentication.
+api:
+  url: "http://localhost:8080"
+  credentials:
+    username: "apothikarios"
+    password: "change-me"
+
+gpg:
+  # Keys that sign publications. They must already be on the aptly server;
+  # replace the key ID with the fingerprint of yours.
+  signing_keys:
+    release:
+      key_id: 0123456789ABCDEF0123456789ABCDEF01234567
+  # Keys that verify the original repositories of the mirrors. Apothikarios
+  # adds them to aptly; replace the key ID with the fingerprint of the key
+  # that signs the repository.
+  verification_keys:
+    keys:
+      debian:
+        key_ids:
+          - 89ABCDEF0123456789ABCDEF0123456789ABCDEF
+        keyserver: hkps://keyserver.ubuntu.com
+
+# Local repos: the .deb files of each directory are added to its repo.
+local_repos:
+  internal:
+    packages_folder: "/srv/packages/internal"
+    snapshot_trigger: "snapshot_on_new_packages"
+    snapshot_retention:
+      keep_last: 10
+
+# Mirrors of remote repositories, updated on a schedule.
+mirrors:
+  debian:
+    original_repo:
+      url: "http://deb.debian.org/debian"
+      distribution: "trixie"
+      components:
+        - main
+      architectures:
+        - amd64
+    update_schedule:
+      weekday: "*"
+      hour: 6
+      minute: 0
+    snapshot_trigger: "snapshot_on_new_packages"
+    snapshot_retention:
+      keep_last: 10
+
+# Merges of the latest snapshots of several mirrors and local repos.
+merges:
+  trixie:
+    sources:
+      - mirror: debian
+      - local_repo: internal
+    regenerate_on_new_snapshot: true
+    snapshot_retention:
+      keep_last: 10
+
+# Publications, identified in aptly by their prefix and distribution.
+publications:
+  trixie:
+    prefix: "debian"
+    distribution: "trixie"
+    signing_key: release
+    update_trigger: "update_on_new_snapshot"
+    components:
+      main:
+        merge: trixie
