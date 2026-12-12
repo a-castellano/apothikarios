@@ -19,8 +19,11 @@ lint: ## Lint the code and the tests (go vet)
 test: ## Run unit tests only
 	@go test --tags=unit_tests -short ./...
 
+# The integration tests of every package share the same aptly, and some of
+# them change what is global to it, such as its keyring: -p 1 runs the
+# packages one after another, never at the same time.
 test_integration: ## Run all tests: integration + unit
-	@go test --tags=integration_tests -short ./...
+	@go test --tags=integration_tests -short -p 1 ./...
 
 # Friendly aliases
 tests: test_integration ## Run all tests (integration + unit)

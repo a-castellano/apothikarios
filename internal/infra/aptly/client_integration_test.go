@@ -3,6 +3,7 @@
 package aptly
 
 import (
+	"context"
 	"crypto/sha256"
 	"encoding/hex"
 	"errors"
@@ -25,6 +26,9 @@ const (
 	// testRepositoryKeyID is the key ID of the signing key of the test
 	// repository.
 	testRepositoryKeyID = "3F4AEF2547056F49"
+	// testRepositoryFingerprint is the fingerprint of that key, which gpg
+	// needs to delete it in batch mode.
+	testRepositoryFingerprint = "EDD33E42C5BB182558923F493F4AEF2547056F49"
 	// testRepositoryKeyserver is the fake keyserver of the test repository.
 	testRepositoryKeyserver = "hkp://test-repository:8080"
 	// signingKeyNoPassphrase is the key ID of the signing key without
@@ -111,7 +115,8 @@ func TestClientAgainstAptly(t *testing.T) {
 	must(t, "checking the version", client.CheckVersion(ctx))
 
 	// Verification key of the test repository, from its keyserver and
-	// armored.
+	// armored. It is deleted afterwards (removeTestRepositoryKey).
+	t.Cleanup(func() { removeTestRepositoryKey(t) })
 	must(t, "adding the key from the keyserver", client.AddVerificationKey(ctx,
 		domain.VerificationKey{Name: "test-repository", Keyserver: testRepositoryKeyserver, KeyIDs: []string{testRepositoryKeyID}}))
 	armored := fetchKey(t)
@@ -257,6 +262,28 @@ func TestClientAgainstAptly(t *testing.T) {
 	if slices.ContainsFunc(publications,
 		func(p domain.AptlyPublication) bool { return p.Prefix == signed.Prefix || p.Prefix == unsigned.Prefix }) {
 		t.Fatalf("publications left: %+v", publications)
+	}
+}
+
+// removeTestRepositoryKey deletes the key of the test repository from the
+// keyring of aptly, with DELETE /api/gpg/key, which Apothikarios never uses,
+// so that the keyring is left empty for other tests, as the aptly image
+// comes (REQ-023), and checks that it is no longer listed.
+//
+// This function was written by an AI agent (Claude).
+func removeTestRepositoryKey(t *testing.T) {
+	t.Helper()
+	baseURL := requireEnv(t, envAptlyURL)
+	client := &http.Client{Timeout: requestTimeout}
+	ctx := context.WithoutCancel(t.Context())
+	status, body, err := do(ctx, client, http.MethodDelete, baseURL+"/api/gpg/key", map[string]string{"GpgKeyID": testRepositoryFingerprint}, nil)
+	if err != nil || status != http.StatusOK {
+		t.Errorf("deleting the key of the test repository: status %d, error %v, body %q", status, err, body)
+		return
+	}
+	status, body, err = do(ctx, client, http.MethodGet, baseURL+"/api/gpg/keys", nil, nil)
+	if err != nil || status != http.StatusOK || strings.Contains(string(body), testRepositoryKeyID) {
+		t.Errorf("the key of the test repository is still listed: status %d, error %v, body %q", status, err, body)
 	}
 }
 
