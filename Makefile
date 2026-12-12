@@ -4,11 +4,20 @@
 
 PROJECT_NAME := apothikarios
 
-.PHONY: lint test tests tests_unit test_integration \
+# The version of the executable, from the Git tag: the tag itself on a tagged
+# commit, and <tag>-<commits>-g<hash>[-dirty] or the bare hash otherwise
+# (command line milestone). It is injected with -ldflags into main.version.
+VERSION ?= $(shell git describe --tags --always --dirty 2>/dev/null)
+BUILD_DIR ?= build
+
+.PHONY: build lint test tests tests_unit test_integration \
 	test_domain test_domain_unit test_app test_app_unit test_cli test_cli_unit \
 	test_config test_config_unit test_state test_state_unit test_aptly test_aptly_unit \
 	test_debfile test_debfile_unit test_webhook test_webhook_unit test_systemd test_systemd_unit \
 	race coverage coverhtml help
+
+build: ## Build the executable with the version given by git describe
+	@CGO_ENABLED=0 go build -ldflags "-X main.version=$(VERSION)" -o $(BUILD_DIR)/$(PROJECT_NAME) ./cmd/apothikarios
 
 lint: ## Lint the code and the tests (go vet)
 	@go vet --tags=integration_tests ./...

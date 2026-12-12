@@ -39,7 +39,7 @@ type apiVersion struct {
 // This function was written by an AI agent (Claude).
 func (c *Client) CheckVersion(ctx context.Context) error {
 	return traced(ctx, "Client.CheckVersion", "aptly version cannot be checked",
-		outcome{message: "aptly version is supported"}, nil, func(ctx context.Context) error {
+		"aptly version is supported", nil, func(ctx context.Context) error {
 			answer, err := getJSON[apiVersion](ctx, c, "/version")
 			if err != nil {
 				return err
@@ -81,7 +81,7 @@ func checkVersion(version string) error {
 // This function was written by an AI agent (Claude).
 func (c *Client) CleanupDatabase(ctx context.Context) error {
 	return traced(ctx, "Client.CleanupDatabase", "aptly database cannot be cleaned up",
-		outcome{message: "aptly database has been cleaned up", info: true}, nil, func(ctx context.Context) error {
+		"aptly database has been cleaned up", nil, func(ctx context.Context) error {
 			_, err := c.runTask(ctx, request{method: http.MethodPost, path: "/db/cleanup"}, false)
 			return err
 		})

@@ -11,6 +11,7 @@ stages:
   - lint
   - unit_tests
   - integration_tests
+  - build
   - coverage
   - sonarqube-check
   - sonarqube-vulnerability-report
@@ -135,6 +136,26 @@ aptly_socket_tests:
   script:
     - aptly api serve -config="${APTLY_CONFIG}" -no-lock -listen="unix://${APOTHIKARIOS_TEST_APTLY_SOCKET}" &
     - ./aptly-socket.test -test.v -test.run '^(TestAptlyVersionThroughSocket|TestClientThroughSocket)$'
+
+# Builds the executable with the version given by git describe (make build).
+# GIT_DEPTH 0 fetches the whole history, so that git describe finds the last
+# tag however far it is.
+build:
+  stage: build
+  variables:
+    GIT_DEPTH: "0"
+  before_script:
+    - *install_mod
+  script:
+    - make build
+    - build/apothikarios --version
+  artifacts:
+    name: "build-$CI_PIPELINE_ID"
+    paths:
+      - build/apothikarios
+    expire_in: 1 day
+  dependencies:
+    - lint_code
 
 coverage:
   stage: coverage

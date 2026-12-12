@@ -38,7 +38,7 @@ func TestDryRun(t *testing.T) {
 	for _, record := range logRecords(t, logs) {
 		if record["msg"] == "dry run would send a webhook" {
 			reported++
-			if record["level"] != "INFO" || record["event"] != "mirror.updated" || record["endpoints"] != float64(2) || record["operation"] != "DryRunNotifier.Notify" {
+			if record["level"] != "DEBUG" || record["event"] != "mirror.updated" || record["endpoints"] != float64(2) || record["operation"] != "DryRunNotifier.Notify" {
 				t.Fatalf("record %v", record)
 			}
 		}

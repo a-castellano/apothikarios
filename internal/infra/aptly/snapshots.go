@@ -70,7 +70,7 @@ func snapshotPath(name string, part ...string) string {
 func (c *Client) ListSnapshots(ctx context.Context) ([]domain.Snapshot, error) {
 	var snapshots []domain.Snapshot
 	err := traced(ctx, "Client.ListSnapshots", "snapshots cannot be listed",
-		outcome{message: "snapshots have been listed"}, nil, func(ctx context.Context) error {
+		"snapshots have been listed", nil, func(ctx context.Context) error {
 			answer, err := getJSON[[]apiSnapshot](ctx, c, "/snapshots")
 			for _, s := range answer {
 				snapshots = append(snapshots, domain.Snapshot{Name: s.Name, CreatedAt: s.CreatedAt})
@@ -85,7 +85,7 @@ func (c *Client) ListSnapshots(ctx context.Context) ([]domain.Snapshot, error) {
 // This function was written by an AI agent (Claude).
 func (c *Client) CreateSnapshot(ctx context.Context, source domain.ResourceRef, name string) error {
 	return traced(ctx, "Client.CreateSnapshot", "snapshot cannot be created",
-		outcome{message: "snapshot has been created", info: true},
+		"snapshot has been created",
 		[]attribute.KeyValue{attribute.String(attributeSnapshot, name)}, func(ctx context.Context) error {
 			var path string
 			switch source.Kind {
@@ -108,7 +108,7 @@ func (c *Client) CreateSnapshot(ctx context.Context, source domain.ResourceRef, 
 // This function was written by an AI agent (Claude).
 func (c *Client) MergeSnapshots(ctx context.Context, name string, sources []string, rule domain.MergeRule) error {
 	return traced(ctx, "Client.MergeSnapshots", "snapshots cannot be merged",
-		outcome{message: "snapshots have been merged", info: true},
+		"snapshots have been merged",
 		[]attribute.KeyValue{attribute.String(attributeSnapshot, name), attribute.Int(attributeCount, len(sources))},
 		func(ctx context.Context) error {
 			query := url.Values{}
@@ -133,7 +133,7 @@ func (c *Client) MergeSnapshots(ctx context.Context, name string, sources []stri
 func (c *Client) SnapshotPackageKeys(ctx context.Context, name string) ([]string, error) {
 	var keys []string
 	err := traced(ctx, "Client.SnapshotPackageKeys", "packages of the snapshot cannot be listed",
-		outcome{message: "packages of the snapshot have been listed"},
+		"packages of the snapshot have been listed",
 		[]attribute.KeyValue{attribute.String(attributeSnapshot, name)}, func(ctx context.Context) error {
 			var err error
 			keys, err = getJSON[[]string](ctx, c, snapshotPath(name, "packages"))
@@ -150,7 +150,7 @@ func (c *Client) SnapshotPackageKeys(ctx context.Context, name string) ([]string
 func (c *Client) DiffSnapshots(ctx context.Context, older, newer string) ([]domain.PackageKeyPair, error) {
 	var pairs []domain.PackageKeyPair
 	err := traced(ctx, "Client.DiffSnapshots", "snapshots cannot be compared",
-		outcome{message: "snapshots have been compared"},
+		"snapshots have been compared",
 		[]attribute.KeyValue{attribute.String(attributeSnapshot, newer)}, func(ctx context.Context) error {
 			answer, err := getJSON[[]apiPackageDiff](ctx, c, snapshotPath(older, "diff", segment(newer)))
 			for _, line := range answer {
@@ -177,7 +177,7 @@ func valueOf(text *string) string {
 // This function was written by an AI agent (Claude).
 func (c *Client) DeleteSnapshot(ctx context.Context, name string) error {
 	return traced(ctx, "Client.DeleteSnapshot", "snapshot cannot be deleted",
-		outcome{message: "snapshot has been deleted", info: true},
+		"snapshot has been deleted",
 		[]attribute.KeyValue{attribute.String(attributeSnapshot, name)}, func(ctx context.Context) error {
 			_, err := c.runTask(ctx, request{method: http.MethodDelete, path: snapshotPath(name)}, false)
 			return err

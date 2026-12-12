@@ -48,7 +48,7 @@ func (d *DryRunNotifier) Notify(ctx context.Context, change domain.Change) {
 	d.mutex.Lock()
 	d.webhooks = append(d.webhooks, webhook)
 	d.mutex.Unlock()
-	log.InfoContext(ctx, "dry run would send a webhook", logKeyWebhookID, webhook.ID, logKeyEvent, webhook.Event, logKeyEndpoints, d.endpoints)
+	log.DebugContext(ctx, "dry run would send a webhook", logKeyWebhookID, webhook.ID, logKeyEvent, webhook.Event, logKeyEndpoints, d.endpoints)
 }
 
 // Wait returns at once: a dry run has nothing to deliver.

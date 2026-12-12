@@ -82,7 +82,7 @@ func mirrorPath(name string, part ...string) string {
 func (c *Client) ListMirrors(ctx context.Context) ([]domain.AptlyMirror, error) {
 	var mirrors []domain.AptlyMirror
 	err := traced(ctx, "Client.ListMirrors", "mirrors cannot be listed",
-		outcome{message: "mirrors have been listed"}, nil, func(ctx context.Context) error {
+		"mirrors have been listed", nil, func(ctx context.Context) error {
 			answer, err := getJSON[[]apiMirror](ctx, c, "/mirrors")
 			for _, m := range answer {
 				mirrors = append(mirrors, domain.AptlyMirror{
@@ -101,7 +101,7 @@ func (c *Client) ListMirrors(ctx context.Context) ([]domain.AptlyMirror, error) 
 // This function was written by an AI agent (Claude).
 func (c *Client) CreateMirror(ctx context.Context, mirror domain.Mirror) error {
 	return traced(ctx, "Client.CreateMirror", "mirror cannot be created",
-		outcome{message: "mirror has been created", info: true},
+		"mirror has been created",
 		[]attribute.KeyValue{attribute.String(attributeMirror, mirror.Name)}, func(ctx context.Context) error {
 			_, err := c.do(ctx, request{method: http.MethodPost, path: "/mirrors", body: mirrorCreation{
 				Name:             mirror.Name,
@@ -122,7 +122,7 @@ func (c *Client) CreateMirror(ctx context.Context, mirror domain.Mirror) error {
 // This function was written by an AI agent (Claude).
 func (c *Client) UpdateMirror(ctx context.Context, mirror domain.Mirror) error {
 	return traced(ctx, "Client.UpdateMirror", "mirror cannot be updated",
-		outcome{message: "mirror has been updated", info: true},
+		"mirror has been updated",
 		[]attribute.KeyValue{attribute.String(attributeMirror, mirror.Name)}, func(ctx context.Context) error {
 			_, err := c.runTask(ctx, request{method: http.MethodPut, path: mirrorPath(mirror.Name),
 				body: mirrorUpdate{IgnoreSignatures: !mirror.VerifySignatures}}, false)
@@ -137,7 +137,7 @@ func (c *Client) UpdateMirror(ctx context.Context, mirror domain.Mirror) error {
 // This function was written by an AI agent (Claude).
 func (c *Client) DeleteMirror(ctx context.Context, name string) error {
 	return traced(ctx, "Client.DeleteMirror", "mirror cannot be deleted",
-		outcome{message: "mirror has been deleted", info: true},
+		"mirror has been deleted",
 		[]attribute.KeyValue{attribute.String(attributeMirror, name)}, func(ctx context.Context) error {
 			_, err := c.runTask(ctx, request{method: http.MethodDelete, path: mirrorPath(name)}, false)
 			return err
@@ -153,7 +153,7 @@ func (c *Client) DeleteMirror(ctx context.Context, name string) error {
 func (c *Client) MirrorPackageKeys(ctx context.Context, name string) ([]string, error) {
 	var keys []string
 	err := traced(ctx, "Client.MirrorPackageKeys", "packages of the mirror cannot be listed",
-		outcome{message: "packages of the mirror have been listed"},
+		"packages of the mirror have been listed",
 		[]attribute.KeyValue{attribute.String(attributeMirror, name)}, func(ctx context.Context) error {
 			var err error
 			keys, err = getJSON[[]string](ctx, c, mirrorPath(name, "packages"))

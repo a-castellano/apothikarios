@@ -86,34 +86,20 @@ func failSpan(ctx context.Context, span trace.Span, log logger.Client, errorStri
 	span.SetStatus(codes.Error, errorString)
 }
 
-// outcome is what an operation logs when it succeeds.
-//
-// This type was written by an AI agent (Claude).
-type outcome struct {
-	// message is the log message.
-	message string
-	// info says whether the message is logged at Info level, for operations
-	// that change aptly, rather than at Debug level, for those that only
-	// read it.
-	info bool
-}
-
 // traced runs an operation of the client in a span of its own. When the
 // operation fails, the error is recorded in the span with the given
-// description (failSpan); when it succeeds, the outcome is logged.
+// description (failSpan); when it succeeds, successMessage is logged at the
+// Debug level, as every record that is not the result of a command
+// (decision 0008).
 //
 // This function was written by an AI agent (Claude).
-func traced(ctx context.Context, operation, errorString string, success outcome, attributes []attribute.KeyValue, run func(context.Context) error) error {
+func traced(ctx context.Context, operation, errorString, successMessage string, attributes []attribute.KeyValue, run func(context.Context) error) error {
 	ctx, span, log := startSpan(ctx, operation, attributes...)
 	defer span.End()
 	if err := run(ctx); err != nil {
 		failSpan(ctx, span, log, errorString, err)
 		return err
 	}
-	if success.info {
-		log.InfoContext(ctx, success.message)
-	} else {
-		log.DebugContext(ctx, success.message)
-	}
+	log.DebugContext(ctx, successMessage)
 	return nil
 }

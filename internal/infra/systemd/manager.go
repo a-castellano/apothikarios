@@ -110,7 +110,7 @@ func (m *Manager) Install(ctx context.Context, settings domain.TimerSettings) er
 		failSpan(ctx, span, log, "timer cannot be installed", err)
 		return err
 	}
-	log.InfoContext(ctx, "timer has been installed", logKeyDirectory, m.directory)
+	log.DebugContext(ctx, "timer has been installed", logKeyDirectory, m.directory)
 	return nil
 }
 
@@ -156,9 +156,9 @@ func (m *Manager) Update(ctx context.Context, settings domain.TimerSettings) (do
 	span.SetAttributes(attribute.String(attributeUpdate, string(update)))
 	switch update {
 	case domain.TimerRewritten:
-		log.InfoContext(ctx, "timer has been rewritten with the new execution_schedule")
+		log.DebugContext(ctx, "timer has been rewritten with the new execution_schedule")
 	case domain.TimerRemoved:
-		log.InfoContext(ctx, "timer has been removed because execution_schedule was removed")
+		log.DebugContext(ctx, "timer has been removed because execution_schedule was removed")
 	default:
 		log.DebugContext(ctx, "timer needs no change", logKeyUpdate, string(update))
 	}
@@ -182,7 +182,7 @@ func (m *Manager) update(ctx context.Context, log logger.Client, settings domain
 	}
 	installed, named := installedConfigPath(service)
 	if !named || filepath.Clean(installed) != filepath.Clean(settings.ConfigPath) {
-		log.InfoContext(ctx, "timer belongs to another configuration file and is left as it is",
+		log.DebugContext(ctx, "timer belongs to another configuration file and is left as it is",
 			logKeyConfigPath, settings.ConfigPath, logKeyInstalledConfigPath, installed)
 		return domain.TimerOtherConfiguration, nil
 	}

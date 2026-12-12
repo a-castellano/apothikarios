@@ -121,7 +121,7 @@ func (s *Store) LoadState(ctx context.Context) (domain.State, error) {
 	text, err := os.ReadFile(s.path)
 	if errors.Is(err, fs.ErrNotExist) {
 		span.SetAttributes(attribute.Bool(attributeStateFound, false))
-		log.InfoContext(ctx, "state file does not exist yet, starting with an empty state")
+		log.DebugContext(ctx, "state file does not exist yet, starting with an empty state")
 		return domain.State{}, nil
 	}
 	if err != nil {
