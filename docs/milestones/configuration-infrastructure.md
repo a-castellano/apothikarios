@@ -1,7 +1,7 @@
 # Configuration infrastructure
 
 - Order: 10
-- Status: Not started
+- Status: Done
 
 ## Goal
 
@@ -23,18 +23,18 @@ The URL of the schema line is the one where the schema is published, which the [
 
 ## Acceptance criteria
 
-- [ ] Tests check the order of precedence of the location: `--config`, `APOTHIKARIOS_CONFIG`, and the default for root and for another user, with and without `XDG_CONFIG_HOME`.
-- [ ] A test checks that a file that is not valid YAML reports the line of the error and is not validated against the schema.
-- [ ] A test checks that a file with several schema errors reports all of them, each naming the resource and the property.
-- [ ] A test checks that a resource with a name that YAML reads as a number is validated as a string.
-- [ ] A test checks that a name with `~` is reported as a name that cannot contain `~`, naming the map where it is.
-- [ ] A test checks that a signing key with `keyring` and without `secret_keyring` passes the schema.
-- [ ] Tests check that reading and validating a file leaves it byte for byte as it was, whether its schema line is missing, points to another version or is correct.
-- [ ] A test checks that a file the user cannot write is reported as an error.
-- [ ] A test checks that the file that `config init` creates has the schema line and an example configuration that is entirely commented out.
-- [ ] Tests check that the schema line points to `<tag>.schema.json` in a binary built from a tag, and to `dev.schema.json` in any other binary.
-- [ ] A test checks that the example configuration, once uncommented, passes the schema and the configuration checks.
-- [ ] A test checks that creating the file creates the missing directories with mode `0700` and the file with mode `0600`, and leaves existing directories as they were.
-- [ ] All code has explicit comments: what each function does, the definition of each type, struct and interface and of each of their fields, and detailed explanations of the complex parts of functions.
-- [ ] All tests pass.
-- [ ] Coverage is very high. It does not need to reach 100% when that would require checking impossible cases, or cases that are very complex to validate.
+- [x] Tests check the order of precedence of the location: `--config`, `APOTHIKARIOS_CONFIG`, and the default for root and for another user, with and without `XDG_CONFIG_HOME`.
+- [x] A test checks that a file that is not valid YAML reports the line of the error and is not validated against the schema.
+- [x] A test checks that a file with several schema errors reports all of them, each naming the resource and the property.
+- [x] A test checks that a resource with a name that YAML reads as a number is validated as a string.
+- [x] A test checks that a name with `~` is reported as a name that cannot contain `~`, naming the map where it is.
+- [x] A test checks that a signing key with `keyring` and without `secret_keyring` passes the schema.
+- [x] Tests check that reading and validating a file leaves it byte for byte as it was, whether its schema line is missing, points to another version or is correct.
+- [x] A test checks that a file the user cannot write is reported as an error.
+- [x] A test checks that the file that `config init` creates has the schema line and an example configuration that is entirely commented out.
+- [x] Tests check that the schema line points to `<tag>.schema.json` in a binary built from a tag, and to `dev.schema.json` in any other binary.
+- [x] A test checks that the example configuration, once uncommented, passes the schema and the configuration checks.
+- [x] A test checks that creating the file creates the missing directories with mode `0700` and the file with mode `0600`, and leaves existing directories as they were.
+- [x] All code has explicit comments: what each function does, the definition of each type, struct and interface and of each of their fields, and detailed explanations of the complex parts of functions.
+- [x] All tests pass.
+- [x] Coverage is very high. It does not need to reach 100% when that would require checking impossible cases, or cases that are very complex to validate.

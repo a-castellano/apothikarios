@@ -19,7 +19,7 @@ Milestones are listed in the order in which they are carried out.
 | 7 | [GPG keys](gpg-keys.md) | Done |
 | 8 | [Configuration schema](configuration-schema.md) | Done |
 | 9 | [Schema publication](schema-publication.md) | Done |
-| 10 | [Configuration infrastructure](configuration-infrastructure.md) | Not started |
+| 10 | [Configuration infrastructure](configuration-infrastructure.md) | Done |
 | 11 | [State file and lock](state-file-and-lock.md) | Not started |
 | 12 | [Reading .deb files](deb-files.md) | Not started |
 | 13 | [aptly API client](aptly-api-client.md) | Not started |
