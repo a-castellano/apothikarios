@@ -1,7 +1,7 @@
 # Schema publication
 
 - Order: 9
-- Status: In progress
+- Status: Done
 
 ## Goal
 
@@ -23,5 +23,5 @@ The developer settled how the schema is published:
 
 ## Acceptance criteria
 
-- [ ] A schema can be uploaded through the CI job, and a check confirms that it can be downloaded from its URL.
-- [ ] The documentation recommends the schema line and gives the URL of the schema of each version.
+- [x] A schema can be uploaded through the CI job, and a check confirms that it can be downloaded from its URL.
+- [x] The documentation recommends the schema line and gives the URL of the schema of each version.

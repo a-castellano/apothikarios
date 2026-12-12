@@ -174,8 +174,6 @@ sonarqube-vulnerability-report:
   rules:
     - if: $CI_COMMIT_TAG
     - if: $CI_COMMIT_BRANCH == "develop"
-    # Only until milestone 9 is done, so that its branch tests the publication.
-    - if: $CI_COMMIT_BRANCH == "milestone_09_schema_publication"
 
 deploy_schema:
   stage: deploy_schema
