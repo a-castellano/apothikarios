@@ -43,33 +43,48 @@ func parseControl(text []byte) (controlFields, error) {
 	scanner.Buffer(make([]byte, 0, 4096), maxControlSize)
 	for line := 1; scanner.Scan(); line++ {
 		content := scanner.Text()
-		switch {
-		case strings.TrimSpace(content) == "":
+		if strings.TrimSpace(content) == "" {
 			if len(values) > 0 {
-				return fieldsOf(values)
+				break
 			}
-		case content[0] == ' ' || content[0] == '\t':
-			if len(values) == 0 {
-				return controlFields{}, fmt.Errorf("%w: line %d continues a field that does not exist", ErrInvalidControl, line)
-			}
-		case content[0] == '#':
-			// A comment, which dpkg also skips.
-		default:
-			name, value, found := strings.Cut(content, ":")
-			key := strings.ToLower(strings.TrimSpace(name))
-			if !found || key == "" {
-				return controlFields{}, fmt.Errorf("%w: line %d is not a field", ErrInvalidControl, line)
-			}
-			if _, repeated := values[key]; repeated {
-				return controlFields{}, fmt.Errorf("%w: the field %s appears twice", ErrInvalidControl, strings.TrimSpace(name))
-			}
-			values[key] = strings.TrimSpace(value)
+			continue
+		}
+		if err := parseLine(values, content, line); err != nil {
+			return controlFields{}, err
 		}
 	}
 	if err := scanner.Err(); err != nil {
 		return controlFields{}, fmt.Errorf("%w: %w", ErrInvalidControl, err)
 	}
 	return fieldsOf(values)
+}
+
+// parseLine reads a line of the control file that is not empty into the
+// fields read so far, keyed by their names in lowercase: a field, a
+// continuation of the field before it, which is not needed, or a comment,
+// which dpkg also skips.
+//
+// This function was written by an AI agent (Claude).
+func parseLine(values map[string]string, content string, line int) error {
+	switch content[0] {
+	case ' ', '\t':
+		if len(values) == 0 {
+			return fmt.Errorf("%w: line %d continues a field that does not exist", ErrInvalidControl, line)
+		}
+		return nil
+	case '#':
+		return nil
+	}
+	name, value, found := strings.Cut(content, ":")
+	key := strings.ToLower(strings.TrimSpace(name))
+	if !found || key == "" {
+		return fmt.Errorf("%w: line %d is not a field", ErrInvalidControl, line)
+	}
+	if _, repeated := values[key]; repeated {
+		return fmt.Errorf("%w: the field %s appears twice", ErrInvalidControl, strings.TrimSpace(name))
+	}
+	values[key] = strings.TrimSpace(value)
+	return nil
 }
 
 // fieldsOf takes the three fields that identify a package out of the fields
