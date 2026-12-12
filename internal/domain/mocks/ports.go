@@ -806,3 +806,86 @@ func (mr *MockExecutionLockMockRecorder) Release(ctx any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Release", reflect.TypeOf((*MockExecutionLock)(nil).Release), ctx)
 }
+
+// MockTimerManager is a mock of TimerManager interface.
+type MockTimerManager struct {
+	ctrl     *gomock.Controller
+	recorder *MockTimerManagerMockRecorder
+	isgomock struct{}
+}
+
+// MockTimerManagerMockRecorder is the mock recorder for MockTimerManager.
+type MockTimerManagerMockRecorder struct {
+	mock *MockTimerManager
+}
+
+// NewMockTimerManager creates a new mock instance.
+func NewMockTimerManager(ctrl *gomock.Controller) *MockTimerManager {
+	mock := &MockTimerManager{ctrl: ctrl}
+	mock.recorder = &MockTimerManagerMockRecorder{mock}
+	return mock
+}
+
+// EXPECT returns an object that allows the caller to indicate expected use.
+func (m *MockTimerManager) EXPECT() *MockTimerManagerMockRecorder {
+	return m.recorder
+}
+
+// Install mocks base method.
+func (m *MockTimerManager) Install(ctx context.Context, settings domain.TimerSettings) error {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "Install", ctx, settings)
+	ret0, _ := ret[0].(error)
+	return ret0
+}
+
+// Install indicates an expected call of Install.
+func (mr *MockTimerManagerMockRecorder) Install(ctx, settings any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Install", reflect.TypeOf((*MockTimerManager)(nil).Install), ctx, settings)
+}
+
+// LingeringEnabled mocks base method.
+func (m *MockTimerManager) LingeringEnabled(ctx context.Context) (bool, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "LingeringEnabled", ctx)
+	ret0, _ := ret[0].(bool)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// LingeringEnabled indicates an expected call of LingeringEnabled.
+func (mr *MockTimerManagerMockRecorder) LingeringEnabled(ctx any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "LingeringEnabled", reflect.TypeOf((*MockTimerManager)(nil).LingeringEnabled), ctx)
+}
+
+// Units mocks base method.
+func (m *MockTimerManager) Units(settings domain.TimerSettings) (domain.TimerUnits, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "Units", settings)
+	ret0, _ := ret[0].(domain.TimerUnits)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// Units indicates an expected call of Units.
+func (mr *MockTimerManagerMockRecorder) Units(settings any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Units", reflect.TypeOf((*MockTimerManager)(nil).Units), settings)
+}
+
+// Update mocks base method.
+func (m *MockTimerManager) Update(ctx context.Context, settings domain.TimerSettings) (domain.TimerUpdate, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "Update", ctx, settings)
+	ret0, _ := ret[0].(domain.TimerUpdate)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// Update indicates an expected call of Update.
+func (mr *MockTimerManagerMockRecorder) Update(ctx, settings any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Update", reflect.TypeOf((*MockTimerManager)(nil).Update), ctx, settings)
+}

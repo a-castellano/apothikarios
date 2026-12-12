@@ -378,3 +378,27 @@ func TestDueActions(t *testing.T) {
 		t.Fatalf("got %+v without actions", due)
 	}
 }
+
+// TestScheduleValues checks the explicit lists of values of a parsed
+// schedule, in increasing order, which the systemd timer writes, with
+// Sunday written as 7 listed as 0.
+//
+// This test was written by an AI agent (Claude).
+func TestScheduleValues(t *testing.T) {
+	parsed, err := Schedule{Weekday: "5,7,1-2", Hour: "*/6", Minute: "45,0-30/15"}.Parse()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := parsed.Weekdays(); !slices.Equal(got, []int{0, 1, 2, 5}) {
+		t.Fatalf("weekdays %v", got)
+	}
+	if got := parsed.Hours(); !slices.Equal(got, []int{0, 6, 12, 18}) {
+		t.Fatalf("hours %v", got)
+	}
+	if got := parsed.Minutes(); !slices.Equal(got, []int{0, 15, 30, 45}) {
+		t.Fatalf("minutes %v", got)
+	}
+	if got := (ParsedSchedule{}).Minutes(); len(got) != 0 {
+		t.Fatalf("empty schedule: %v", got)
+	}
+}

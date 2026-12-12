@@ -145,6 +145,40 @@ func (s Schedule) Parse() (ParsedSchedule, error) {
 	return ParsedSchedule{weekdays: weekdays, hours: hours, minutes: minutes}, nil
 }
 
+// Weekdays returns the weekdays that the schedule matches, in increasing
+// order, from 0 (Sunday) to 6 (Saturday).
+//
+// This function was written by an AI agent (Claude).
+func (p ParsedSchedule) Weekdays() []int {
+	return p.weekdays.values()
+}
+
+// Hours returns the hours that the schedule matches, in increasing order.
+//
+// This function was written by an AI agent (Claude).
+func (p ParsedSchedule) Hours() []int {
+	return p.hours.values()
+}
+
+// Minutes returns the minutes that the schedule matches, in increasing
+// order.
+//
+// This function was written by an AI agent (Claude).
+func (p ParsedSchedule) Minutes() []int {
+	return p.minutes.values()
+}
+
+// values returns the values of the set, in increasing order.
+//
+// This function was written by an AI agent (Claude).
+func (s valueSet) values() []int {
+	var values []int
+	for value, ok := s.next(0); ok; value, ok = s.next(value + 1) {
+		values = append(values, value)
+	}
+	return values
+}
+
 // parseField parses one field of a schedule into the set of values it
 // matches, and returns an error for every element of its list that is not
 // valid.
