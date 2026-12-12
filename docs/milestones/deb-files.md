@@ -1,7 +1,7 @@
 # Reading .deb files
 
 - Order: 12
-- Status: Not started
+- Status: Done
 
 ## Goal
 
@@ -20,12 +20,12 @@ Read the packages of the directory of a local repo: the name, the version and th
 
 ## Acceptance criteria
 
-- [ ] Tests read the name, the version and the architecture of `.deb` files whose `control` archive is compressed with gzip, xz and zstd.
-- [ ] A test checks that two files with the same package and different content have different SHA256.
-- [ ] A test checks that files in nested subdirectories are found, and that files that are not `.deb` files are ignored.
-- [ ] A test checks that a file named `.deb` that is not a package, or whose `control` file is missing, is reported as an error for that file, and that the other files are still read.
-- [ ] A test checks that a package is identified by its contents, whatever the name of its file.
-- [ ] A test checks that a name ending in `.DEB` is ignored, that a symbolic link to a `.deb` file is read and a symbolic link to a directory is not followed, and that a subdirectory that cannot be read is an error of the whole directory.
-- [ ] All code has explicit comments: what each function does, the definition of each type, struct and interface and of each of their fields, and detailed explanations of the complex parts of functions.
-- [ ] All tests pass.
-- [ ] Coverage is very high. It does not need to reach 100% when that would require checking impossible cases, or cases that are very complex to validate.
+- [x] Tests read the name, the version and the architecture of `.deb` files whose `control` archive is compressed with gzip, xz and zstd.
+- [x] A test checks that two files with the same package and different content have different SHA256.
+- [x] A test checks that files in nested subdirectories are found, and that files that are not `.deb` files are ignored.
+- [x] A test checks that a file named `.deb` that is not a package, or whose `control` file is missing, is reported as an error for that file, and that the other files are still read.
+- [x] A test checks that a package is identified by its contents, whatever the name of its file.
+- [x] A test checks that a name ending in `.DEB` is ignored, that a symbolic link to a `.deb` file is read and a symbolic link to a directory is not followed, and that a subdirectory that cannot be read is an error of the whole directory.
+- [x] All code has explicit comments: what each function does, the definition of each type, struct and interface and of each of their fields, and detailed explanations of the complex parts of functions.
+- [x] All tests pass.
+- [x] Coverage is very high. It does not need to reach 100% when that would require checking impossible cases, or cases that are very complex to validate.
