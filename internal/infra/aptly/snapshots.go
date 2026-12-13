@@ -183,3 +183,19 @@ func (c *Client) DeleteSnapshot(ctx context.Context, name string) error {
 			return err
 		})
 }
+
+// ForceDeleteSnapshot removes a snapshot from aptly, as a task, with
+// force=1, which aptly requires for a snapshot that the snapshots of a merge
+// were made from (REQ-107). aptly still refuses to remove a published
+// snapshot.
+//
+// This function was written by an AI agent (Claude).
+func (c *Client) ForceDeleteSnapshot(ctx context.Context, name string) error {
+	return traced(ctx, "Client.ForceDeleteSnapshot", "snapshot cannot be deleted",
+		"snapshot has been deleted",
+		[]attribute.KeyValue{attribute.String(attributeSnapshot, name)}, func(ctx context.Context) error {
+			force := url.Values{"force": {"1"}}
+			_, err := c.runTask(ctx, request{method: http.MethodDelete, path: snapshotPath(name), query: force}, false)
+			return err
+		})
+}

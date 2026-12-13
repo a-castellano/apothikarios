@@ -10,8 +10,8 @@ The development of this project (pipelines, issues, etc.) should be followed dir
 
 You describe in a single YAML file the mirrors, local repos, merges and publications that aptly must have, and how each one behaves: when a mirror is updated, when snapshots are taken and how many are kept, which snapshots a merge combines, and which components a publication serves. Apothikarios reads that file and talks to the aptly API to make aptly match it:
 
-- It creates the resources of the configuration that aptly does not have, and reports those that aptly has but the configuration does not.
-- It adds the packages of a directory to each local repo, updates mirrors on their schedules, and takes a snapshot only when something changed.
+- It creates the resources of the configuration that aptly does not have, and reports those that aptly has but the configuration does not. When you accept it, it removes them, with the snapshots it made for them.
+- It adds the packages of a directory to each local repo, updates mirrors on their schedules, or at once with `mirror update`, and takes a snapshot only when something changed.
 - It regenerates merges when their sources get new snapshots, and switches publications to the new snapshots, with pinning to fixed snapshots and promotion between components, so that a `main` component only publishes what a `latest` component published before.
 - It removes the old snapshots that the retention of each resource no longer keeps.
 - It sends a webhook for every change, with the packages that each new snapshot adds and removes.

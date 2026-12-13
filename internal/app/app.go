@@ -17,6 +17,11 @@ var ErrInvalidConfiguration = errors.New("the configuration is not valid")
 // exist where the command looks for it: in the configuration, or in aptly.
 var ErrResourceNotFound = errors.New("resource not found")
 
+// ErrSnapshotPublished is a snapshot of a resource missing from the
+// configuration that a publication still publishes, so that neither the
+// snapshot nor its resource can be removed (REQ-107, decision 0008).
+var ErrSnapshotPublished = errors.New("snapshot is still published")
+
 // InvalidConfigurationError reports every problem of a configuration that
 // does not pass the configuration check (REQ-013, REQ-014).
 //

@@ -70,7 +70,9 @@ func jsonText(t *testing.T, value any) string {
 // cleanup and the timer, with the resources missing from the
 // configuration, the packages missing from a directory and the kept
 // snapshots as warnings, and the failures, the discrepancies and the other
-// errors as errors.
+// errors as errors. The merge missing from the configuration, with the
+// number of its snapshots, was added for the milestone of the snapshots of
+// removed resources.
 //
 // This test was written by an AI agent (Claude).
 func TestExecutionReport(t *testing.T) {
@@ -86,7 +88,7 @@ func TestExecutionReport(t *testing.T) {
 			{Event: domain.EventVerificationKeyAdded, At: createdAt, Resource: domain.ResourceRef{Kind: domain.KindVerificationKey, Name: "nodesource"}, KeyIDs: []string{"1655A0AB68576280"}},
 			{Event: domain.EventPublicationUpdated, At: createdAt, Resource: ubuntu, Components: map[string]string{"main": "s1"}, Err: errors.New("aptly refused")},
 		},
-		Unmanaged:       []domain.UnmanagedResource{{Kind: domain.KindMirror, Name: "old"}},
+		Unmanaged:       []domain.UnmanagedResource{{Kind: domain.KindMirror, Name: "old"}, {Kind: domain.KindMerge, Name: "gone", Snapshots: []string{"m1", "m2"}, OnlySnapshots: true}},
 		Discrepancies:   []domain.Discrepancy{{Resource: nodejs, Field: "url", Configured: "https://a", Actual: ""}},
 		MissingPackages: []app.MissingPackages{{Repo: "tools", Packages: []domain.Package{{Key: "Pall hello 1.0 abc"}}}},
 		Waiting:         []app.Waiting{{Resource: domain.ResourceRef{Kind: domain.KindMerge, Name: "web"}, For: []string{"mirror nodejs"}}},
@@ -105,7 +107,7 @@ func TestExecutionReport(t *testing.T) {
 		"failed: publication.updated  publication ubuntu\n", "waiting: merge web for mirror nodejs\n",
 		"blocked: publication ubuntu by mirror nodejs\n", "aptly database has been cleaned up\n", "timer: other configuration\n",
 		"webhook that would be sent: snapshot.created id-1\n",
-		"warning: mirror old is in aptly but not in the configuration\n",
+		"warning: mirror old is in aptly but not in the configuration\n", "warning: merge gone is in aptly but not in the configuration, with 2 snapshots\n",
 		"warning: package Pall hello 1.0 abc of local repo tools is not in its directory\n",
 		"warning: snapshot s0 of mirror nodejs is kept because aptly does not allow removing it: used by merge web\n",
 		`"msg":"step has failed"`, `"error":"publication.updated  publication ubuntu: aptly refused"`,
@@ -125,7 +127,7 @@ func TestExecutionReport(t *testing.T) {
 		`"database_cleaned":true`, `"timer":"other_configuration"`, `"aborted":false`, `"webhooks":[{`) {
 		t.Fatalf("result %s", jsonText(t, doc["result"]))
 	}
-	if len(stringsOf(t, doc["warnings"])) != 3 || len(stringsOf(t, doc["errors"])) != 3 {
+	if len(stringsOf(t, doc["warnings"])) != 4 || len(stringsOf(t, doc["errors"])) != 3 {
 		t.Fatalf("document %v", doc)
 	}
 
@@ -151,14 +153,19 @@ func TestExecutionReport(t *testing.T) {
 
 // TestStateCheckReport checks the report of state check, with every kind
 // of finding as its result, and a state that follows the configuration.
+// The snapshots of the resources missing from the configuration, a merge
+// among them, were added for the milestone of the snapshots of removed
+// resources.
 //
 // This test was written by an AI agent (Claude).
 func TestStateCheckReport(t *testing.T) {
 	result := app.StateCheckResult{
-		LockHolder:                &domain.LockHolder{PID: 42, Machine: "repo", StartedAt: createdAt},
-		ToCreate:                  []domain.ResourceRef{{Kind: domain.KindMirror, Name: "nodejs"}},
-		Discrepancies:             []domain.Discrepancy{{Resource: domain.ResourceRef{Kind: domain.KindMirror, Name: "web"}, Field: "distribution", Configured: "noble", Actual: "jammy"}},
-		Unmanaged:                 []domain.UnmanagedResource{{Kind: domain.KindLocalRepo, Name: "old"}},
+		LockHolder:    &domain.LockHolder{PID: 42, Machine: "repo", StartedAt: createdAt},
+		ToCreate:      []domain.ResourceRef{{Kind: domain.KindMirror, Name: "nodejs"}},
+		Discrepancies: []domain.Discrepancy{{Resource: domain.ResourceRef{Kind: domain.KindMirror, Name: "web"}, Field: "distribution", Configured: "noble", Actual: "jammy"}},
+		Unmanaged: []domain.UnmanagedResource{{Kind: domain.KindLocalRepo, Name: "old"},
+			{Kind: domain.KindMerge, Name: "gone", Snapshots: []string{"merge~gone~snapshot~managed~20261201060000"}, OnlySnapshots: true},
+			{Kind: domain.KindMirror, Name: "older", Snapshots: []string{"m1", "m2"}}},
 		VerificationKeysToAdd:     []string{"nodesource"},
 		UnmanagedVerificationKeys: []domain.AptlyVerificationKey{{KeyID: "ABCDEF0123456789", UserIDs: []string{"Someone <a@example.com>"}}},
 		MissingSnapshots:          []*domain.SnapshotsNotFoundError{{Owner: domain.SnapshotOwner{Kind: domain.KindMirror, Name: "nodejs"}, Names: []string{"s9"}}},
@@ -167,14 +174,15 @@ func TestStateCheckReport(t *testing.T) {
 	if !containsAll(text,
 		"lock is held by process 42 on repo since 2026-12-01T06:05:12Z\n", "to create: mirror nodejs\n", "verification key to add: nodesource\n",
 		"differs: mirror web: distribution is \"noble\" in the configuration and \"jammy\" in aptly\n",
-		"not in the configuration: local_repo old\n", "verification key not in the configuration: ABCDEF0123456789 Someone <a@example.com>\n",
+		"not in the configuration: local_repo old\n", "not in the configuration: merge gone, with 1 snapshot\n",
+		"not in the configuration: mirror older, with 2 snapshots\n", "verification key not in the configuration: ABCDEF0123456789 Someone <a@example.com>\n",
 		"snapshots that do not exist: mirror nodejs has no snapshots named s9\n") || strings.Contains(text, "follows") {
 		t.Fatalf("text %s", text)
 	}
 	if !containsAll(jsonText(t, doc["result"]),
 		`"lock_holder":{"machine":"repo","pid":42,"started_at":"2026-12-01T06:05:12Z"}`,
 		`"discrepancies":[{"actual":"jammy","configured":"noble","field":"distribution","resource":{"kind":"mirror","name":"web"}}]`,
-		`"unmanaged":[{"kind":"local_repo","name":"old"}]`, `"verification_keys_to_add":["nodesource"]`,
+		`"unmanaged":[{"kind":"local_repo","name":"old","snapshots":[]},{"kind":"merge","name":"gone","snapshots":["merge~gone~snapshot~managed~20261201060000"]},{"kind":"mirror","name":"older","snapshots":["m1","m2"]}]`, `"verification_keys_to_add":["nodesource"]`,
 		`"unmanaged_verification_keys":[{"key_id":"ABCDEF0123456789","user_ids":["Someone <a@example.com>"]}]`,
 		`"missing_snapshots":[{"resource":{"kind":"mirror","name":"nodejs"},"snapshots":["s9"]}]`) {
 		t.Fatalf("result %s", jsonText(t, doc["result"]))

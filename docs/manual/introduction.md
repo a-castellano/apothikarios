@@ -20,7 +20,7 @@ Snapshots are not resources: the configuration says which resources have snapsho
 The configuration file says what aptly must have:
 
 - A resource of the configuration that does not exist in aptly is created by the next execution.
-- A resource that exists in aptly but not in the configuration is reported. Apothikarios removes it only if you accept it when it asks.
+- A resource that exists in aptly but not in the configuration is reported. Apothikarios removes it, with the snapshots it made for it, only if you accept it when it asks.
 - A resource that exists in both, but with different settings, is a discrepancy. Apothikarios reports it as an error and does not touch the resource. Mirrors and local repos cannot be modified in aptly, so changing what defines an existing one, such as the URL of a mirror, makes it differ from the configuration.
 
 Switching the snapshot that a publication publishes is not a discrepancy: that is how publications are updated.

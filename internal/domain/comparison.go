@@ -46,6 +46,10 @@ type AptlyResources struct {
 	LocalRepos []AptlyLocalRepo
 	// Publications are the publications of aptly.
 	Publications []AptlyPublication
+	// Snapshots are the snapshots of aptly. Those that Apothikarios made for
+	// a resource missing from the configuration go with that resource
+	// (REQ-107, decision 0005).
+	Snapshots []Snapshot
 }
 
 // Discrepancy is a setting of a resource that differs between the
@@ -64,14 +68,27 @@ type Discrepancy struct {
 }
 
 // UnmanagedResource is a resource of aptly that the configuration does not
-// define (REQ-034). Publications are named by their prefix and distribution.
+// define (REQ-034), with the snapshots that Apothikarios made for it
+// (REQ-107). Publications of aptly are named by their prefix and
+// distribution.
 //
 // This type was written by an AI agent (Claude).
 type UnmanagedResource struct {
 	// Kind is the kind of the resource.
 	Kind ResourceKind
-	// Name is the name of the resource in aptly.
+	// Name is the name of the resource in aptly or, when aptly only has its
+	// snapshots, the name in its snapshot names.
 	Name string
+	// Snapshots are the names of the snapshots that Apothikarios made for
+	// the resource, oldest first: those of a mirror, a local repo or a
+	// merge, and the merges generated for the components of a publication
+	// (decision 0005).
+	Snapshots []string
+	// OnlySnapshots says that aptly has only the snapshots of the resource:
+	// a merge, which aptly stores as snapshots, or a mirror, a local repo
+	// or a publication that aptly no longer has, for example after a
+	// removal that failed halfway.
+	OnlySnapshots bool
 }
 
 // Comparison is the result of comparing the resources of the configuration
@@ -85,7 +102,8 @@ type Comparison struct {
 	// Discrepancies are the settings that differ (REQ-033).
 	Discrepancies []Discrepancy
 	// Unmanaged are the resources of aptly missing from the configuration,
-	// which are a configuration warning (REQ-034).
+	// with their snapshots, which are a configuration warning (REQ-034,
+	// REQ-107).
 	Unmanaged []UnmanagedResource
 }
 
@@ -104,7 +122,9 @@ type Comparison struct {
 //     publish snapshots (REQ-064) and have the same components. The
 //     snapshot each component publishes is not a discrepancy (REQ-033).
 //
-// Merges are not compared: aptly stores them as snapshots.
+// Merges are not compared: aptly stores them as snapshots. A merge missing
+// from the configuration is still reported, through its snapshots, like
+// the snapshots of the other resources missing from it (REQ-107).
 //
 // This function was written by an AI agent (Claude).
 func CompareWithAptly(ctx context.Context, desired Resources, actual AptlyResources) Comparison {
@@ -115,6 +135,7 @@ func CompareWithAptly(ctx context.Context, desired Resources, actual AptlyResour
 	compareMirrors(desired.Mirrors, actual.Mirrors, &result)
 	compareLocalRepos(desired.LocalRepos, actual.LocalRepos, &result)
 	comparePublications(desired.Publications, actual.Publications, &result)
+	compareSnapshots(desired, actual, &result)
 
 	slices.SortFunc(result.Unmanaged, func(a, b UnmanagedResource) int {
 		if c := strings.Compare(string(a.Kind), string(b.Kind)); c != 0 {
@@ -125,6 +146,122 @@ func CompareWithAptly(ctx context.Context, desired Resources, actual AptlyResour
 	span.SetAttributes(attribute.Int(attributeDiscrepancies, len(result.Discrepancies)))
 	log.DebugContext(ctx, "configuration compared with aptly", logKeyCount, len(result.Discrepancies))
 	return result
+}
+
+// compareSnapshots gives each resource missing from the configuration the
+// snapshots that Apothikarios made for it (REQ-107, decision 0005).
+// Snapshots are grouped by the resource in their names, and the groups of a
+// resource of the configuration, or whose names do not follow the pattern,
+// are left out. A group goes with the resource of aptly missing from the
+// configuration that it belongs to: a mirror or a local repo by its name,
+// and a publication through the snapshots it publishes, since its snapshots
+// carry the name it had in the configuration and aptly names it by prefix
+// and distribution. A group without such a resource is reported on its own,
+// as a resource of which aptly only has the snapshots.
+//
+// This function was written by an AI agent (Claude).
+func compareSnapshots(desired Resources, actual AptlyResources, result *Comparison) {
+	groups, order := missingSnapshotGroups(desired, actual.Snapshots)
+	entries := map[ResourceRef]int{}
+	for i, resource := range result.Unmanaged {
+		if resource.Kind != KindPublication {
+			entries[ResourceRef{Kind: resource.Kind, Name: resource.Name}] = i
+		}
+	}
+	publisher := unmanagedPublishers(result.Unmanaged, actual.Publications)
+	for _, ref := range order {
+		snapshots := groups[ref]
+		entry, found := entries[ref]
+		if ref.Kind == KindPublication {
+			entry, found = publishedBy(snapshots, publisher)
+		}
+		if found {
+			result.Unmanaged[entry].Snapshots = append(result.Unmanaged[entry].Snapshots, snapshots...)
+			continue
+		}
+		result.Unmanaged = append(result.Unmanaged, UnmanagedResource{Kind: ref.Kind, Name: ref.Name, Snapshots: snapshots, OnlySnapshots: true})
+	}
+}
+
+// missingSnapshotGroups returns the names of the snapshots of each resource
+// missing from the configuration, oldest first, and those resources in the
+// order of their first snapshot, so that the result is always the same.
+// The merges generated for the components of a publication are grouped
+// under the publication.
+//
+// This function was written by an AI agent (Claude).
+func missingSnapshotGroups(desired Resources, snapshots []Snapshot) (map[ResourceRef][]string, []ResourceRef) {
+	configured := map[ResourceRef]bool{}
+	for _, mirror := range desired.Mirrors {
+		configured[mirror.Ref()] = true
+	}
+	for _, repo := range desired.LocalRepos {
+		configured[repo.Ref()] = true
+	}
+	for _, merge := range desired.Merges {
+		configured[merge.Ref()] = true
+	}
+	for _, publication := range desired.Publications {
+		configured[publication.Ref()] = true
+	}
+	sorted := slices.Clone(snapshots)
+	sortByCreation(sorted)
+	groups := map[ResourceRef][]string{}
+	var order []ResourceRef
+	for _, snapshot := range sorted {
+		parsed, ok := ParseSnapshotName(snapshot.Name)
+		if !ok {
+			continue
+		}
+		ref := ResourceRef{Kind: parsed.Owner.Kind, Name: parsed.Owner.Name}
+		if configured[ref] {
+			continue
+		}
+		if _, seen := groups[ref]; !seen {
+			order = append(order, ref)
+		}
+		groups[ref] = append(groups[ref], snapshot.Name)
+	}
+	return groups, order
+}
+
+// unmanagedPublishers returns, for each snapshot that a publication of
+// aptly missing from the configuration publishes, the entry of that
+// publication among the unmanaged resources.
+//
+// This function was written by an AI agent (Claude).
+func unmanagedPublishers(unmanaged []UnmanagedResource, publications []AptlyPublication) map[string]int {
+	entries := map[string]int{}
+	for i, resource := range unmanaged {
+		if resource.Kind == KindPublication {
+			entries[resource.Name] = i
+		}
+	}
+	publisher := map[string]int{}
+	for _, publication := range publications {
+		entry, ok := entries[publication.Key().String()]
+		if !ok {
+			continue
+		}
+		for _, snapshot := range publication.Sources {
+			publisher[snapshot] = entry
+		}
+	}
+	return publisher
+}
+
+// publishedBy returns the entry of the publication of aptly, missing from
+// the configuration, that publishes any of the snapshots, and whether there
+// is one.
+//
+// This function was written by an AI agent (Claude).
+func publishedBy(snapshots []string, publisher map[string]int) (int, bool) {
+	for _, snapshot := range snapshots {
+		if entry, ok := publisher[snapshot]; ok {
+			return entry, true
+		}
+	}
+	return 0, false
 }
 
 // compareMirrors adds to the result the mirrors to create, their

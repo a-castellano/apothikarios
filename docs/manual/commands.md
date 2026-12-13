@@ -156,7 +156,7 @@ With `--output json`, `result` holds the `path` of the file and whether it is `v
 - the resources of the configuration that aptly does not have yet, which the next `state maintain` creates;
 - the verification keys of the configuration that aptly does not have yet;
 - the resources whose settings differ from aptly, with the field and both values;
-- the mirrors, local repos and publications of aptly that are not in the configuration;
+- the mirrors, local repos, merges and publications of aptly that are not in the configuration, with the number of snapshots that Apothikarios made for each one (see [Resources missing from the configuration](#resources-missing-from-the-configuration));
 - the verification keys of aptly that are not in the configuration, unless `report_unmanaged_keys` is `false`;
 - the snapshots named in a `list` or a `pinned_snapshot` that do not exist in aptly.
 
@@ -173,7 +173,8 @@ aptly follows the configuration
 ```console
 $ apothikarios state check
 differs: mirror nodejs: original_repo.url is "https://deb.nodesource.com/node_24.x" in the configuration and "https://deb.nodesource.com/node_26.x" in aptly
-not in the configuration: mirror old-nodejs
+not in the configuration: merge old-combined, with 1 snapshot
+not in the configuration: mirror old-nodejs, with 2 snapshots
 not in the configuration: publication old/nodistro
 verification key not in the configuration: 3F4AEF2547056F49 Old repository key <repo@example.com>
 lock is held by process 4211 on aptly-01 since 2026-12-13T10:00:02Z
@@ -194,6 +195,19 @@ With `--output json`, `result` holds one list per kind of finding, and `lock_hol
   },
   "warnings": [],
   "errors": []
+}
+```
+
+Each entry of `unmanaged` holds the `kind` and the `name` of a resource, and its `snapshots`, from the oldest to the newest:
+
+```json
+{
+  "kind": "mirror",
+  "name": "old-example",
+  "snapshots": [
+    "mirror~old-example~snapshot~managed~20261213194803",
+    "mirror~old-example~snapshot~custom~20261213194919"
+  ]
 }
 ```
 
@@ -252,14 +266,53 @@ timer: not installed
 
 ### Resources missing from the configuration
 
-A mirror, local repo or publication that is in aptly but not in the configuration is reported with a warning. In a terminal, `state maintain` also asks, for each one, whether to remove it:
+A mirror, local repo, merge or publication that is in aptly but not in the configuration is reported with a warning, with the number of snapshots that Apothikarios made for it. A merge is reported through its snapshots, since in aptly it is nothing else. In a terminal, `state maintain` also asks, for each one, whether to remove it with its snapshots. Publications come first, then merges, then mirrors and local repos, so that what uses a snapshot is removed before the snapshot:
 
 ```console
 $ apothikarios state maintain
-mirror old-nodejs is in aptly but not in the configuration. Remove it? [y/N]
+publication old-example/testing is in aptly but not in the configuration, with 1 snapshot. Remove it? [y/N] y
+publication old/testing is in aptly but not in the configuration. Remove it? [y/N] y
+merge old-combined is in aptly but not in the configuration, with 1 snapshot. Remove it? [y/N] y
+local repo old-internal is in aptly but not in the configuration, with 1 snapshot. Remove it? [y/N] y
+mirror old-example is in aptly but not in the configuration, with 2 snapshots. Remove it? [y/N] y
+done: publication.removed  publication old-example/testing
+done: snapshot.removed  publication old-example/testing  snapshot publication~old-example~main~snapshot~managed~20261213195523
+done: publication.removed  publication old/testing
+done: snapshot.removed  merge old-combined  snapshot merge~old-combined~snapshot~managed~20261213195419
+done: snapshot.removed  local_repo old-internal  snapshot local_repo~old-internal~snapshot~managed~20261213195311
+done: local_repo.removed  local_repo old-internal
+done: snapshot.removed  mirror old-example  snapshot mirror~old-example~snapshot~scheduled~20261213195408
+done: snapshot.removed  mirror old-example  snapshot mirror~old-example~snapshot~custom~20261213195513
+done: mirror.removed  mirror old-example
+aptly database has been cleaned up
+timer: not installed
 ```
 
-Without a terminal, it only warns, so that a scheduled execution never removes anything and never fails because of them. A dry run only warns too. Merges are not reported, since in aptly they are snapshots, which belong to their resource.
+What goes with each resource:
+
+- A publication is removed first, and then the snapshots that Apothikarios generated for its components (see [Several snapshots of a mirror](publications.md#several-snapshots-of-a-mirror)).
+- A merge is removed by removing its snapshots.
+- A mirror or a local repo is removed after its snapshots, since aptly refuses to remove one that still has snapshots. That includes the snapshots that the snapshots of a merge were made from, which aptly only removes when forced: the snapshots of the merge keep their packages.
+
+Each removal sends its webhook: `publication.removed`, `local_repo.removed` or `mirror.removed` for the resource, and `snapshot.removed` for each snapshot. After removing anything, `state maintain` cleans up the database of aptly.
+
+aptly refuses to remove a snapshot that a publication still publishes. Before removing anything of a resource, `state maintain` checks its snapshots: if a publication still publishes one of them, nothing of that resource is removed, its removal fails, the resource is reported again, and the command ends with exit code `2`. Here, the removal of `old/testing` was declined, and that publication publishes the snapshot of the merge:
+
+```console
+$ apothikarios state maintain
+publication old-example/testing is in aptly but not in the configuration, with 1 snapshot. Remove it? [y/N] y
+publication old/testing is in aptly but not in the configuration. Remove it? [y/N] n
+merge old-combined is in aptly but not in the configuration, with 1 snapshot. Remove it? [y/N] y
+...
+failed: snapshot.removed  merge old-combined  snapshot merge~old-combined~snapshot~managed~20261213194813
+...
+warning: publication old/testing is in aptly but not in the configuration
+warning: merge old-combined is in aptly but not in the configuration, with 1 snapshot
+```
+
+Its error log names the publication: `snapshot is still published by publication old/testing`. Once the publication is removed, or publishes something else, the merge can be removed.
+
+Without a terminal, `state maintain` only warns, so that a scheduled execution never removes anything and never fails because of them. A dry run only warns too.
 
 ## List and inspect
 

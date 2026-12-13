@@ -79,10 +79,10 @@ The events are the changes that Apothikarios makes in aptly:
 | Event | When |
 | ----- | ---- |
 | `mirror.created`, `local_repo.created`, `publication.created` | A resource of the configuration is created in aptly. |
-| `mirror.removed`, `local_repo.removed`, `publication.removed` | A resource missing from the configuration is removed from aptly, after you accept it in `state maintain`. |
+| `mirror.removed`, `local_repo.removed`, `publication.removed` | A resource missing from the configuration is removed from aptly, after you accept it in `state maintain`. A merge has no event of its own: removing it sends the `snapshot.removed` of each of its snapshots. |
 | `mirror.updated` | A mirror is updated. |
 | `local_repo.updated` | Packages are added to a local repo, or removed from it by a synchronization. |
-| `snapshot.created`, `snapshot.removed` | A snapshot of a resource is created, or removed by a cleaning. |
+| `snapshot.created`, `snapshot.removed` | A snapshot of a resource is created, or removed by a cleaning or with its resource. |
 | `merge.created` | A merge is generated. |
 | `publication.updated` | A publication switches the snapshot of one or more components, promotions included. |
 | `verification_key.added` | A GPG verification key is added to aptly. |

@@ -94,4 +94,4 @@ When a mirror changes in the upstream repository, aptly replaces its package lis
 
 ## Removing a mirror
 
-A mirror that is in aptly but no longer in the configuration is reported by `state check` and `state maintain`, and removed only if you accept it (see [Commands](commands.md#state-maintain)). aptly refuses to remove a mirror that still has snapshots, and Apothikarios never forces it.
+A mirror that is in aptly but no longer in the configuration is reported by `state check` and `state maintain`, and removed only if you accept it (see [Commands](commands.md#resources-missing-from-the-configuration)). Its snapshots are removed first, since aptly refuses to remove a mirror that still has snapshots, including those that the snapshots of a merge were made from: the merge keeps its packages. If a publication still publishes one of its snapshots, nothing of the mirror is removed.
