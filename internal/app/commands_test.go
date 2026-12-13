@@ -192,7 +192,9 @@ func TestCreateSnapshot(t *testing.T) {
 // a scheduled one (REQ-097), which the command reports as a warning, and
 // with an error when it is a manual one; both
 // return the error, so that the command tells them apart by the terminal.
-// A lock that cannot be taken for another reason is an error too.
+// A lock that cannot be taken for another reason is an error too. The same
+// holds for local-repo sync and, added for the manual mirror update
+// milestone, mirror update.
 //
 // This test was written by an AI agent (Claude).
 func TestLockRejection(t *testing.T) {
@@ -222,6 +224,10 @@ func TestLockRejection(t *testing.T) {
 			h.lock.EXPECT().Acquire(gomock.Any()).Return(test.err)
 			if _, err := h.app().SyncLocalRepo(ctx, "internal", false); !errors.Is(err, test.err) {
 				t.Fatalf("local-repo sync: got %v, want %v", err, test.err)
+			}
+			h.lock.EXPECT().Acquire(gomock.Any()).Return(test.err)
+			if _, err := h.app().UpdateMirror(ctx, "debian", false); !errors.Is(err, test.err) {
+				t.Fatalf("mirror update: got %v, want %v", err, test.err)
 			}
 		})
 	}

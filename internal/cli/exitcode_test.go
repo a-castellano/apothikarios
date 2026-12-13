@@ -53,7 +53,8 @@ func TestExitCode(t *testing.T) {
 // that does not exist; 3 for an execution aborted because aptly is not
 // available, whose error is reported once; and 0 and 4 for a scheduled and
 // a manual execution rejected by the lock, the scheduled one with a
-// warning instead of an error.
+// warning instead of an error. The cases of mirror update, 2, 3 and 4, were
+// added for the manual mirror update milestone.
 //
 // This test was written by an AI agent (Claude).
 func TestExitCodesOfCommands(t *testing.T) {
@@ -130,6 +131,30 @@ func TestExitCodesOfCommands(t *testing.T) {
 			errors: []string{"local repo cannot be synchronized: another execution holds the lock: process 7 on repo, since 2026-12-12T10:00:00Z"},
 		},
 		{
+			name: "mirror update with a failed resource", args: []string{"mirror", "update", "nodejs"}, code: ExitFailed,
+			expect: func(h *harness) {
+				failed := domain.Change{Event: domain.EventMirrorUpdated, Resource: domain.ResourceRef{Kind: domain.KindMirror, Name: "nodejs"}, Err: errors.New("download failed")}
+				h.useCases.EXPECT().UpdateMirror(anything, "nodejs", false).Return(app.ExecutionResult{Changes: []domain.Change{failed}}, nil)
+			},
+			errors: []string{"step has failed: mirror.updated  mirror nodejs: download failed"},
+		},
+		{
+			name: "mirror update with aptly not available", args: []string{"mirror", "update", "nodejs"}, code: ExitAptlyUnavailable,
+			expect: func(h *harness) {
+				aborted := domain.Change{Event: domain.EventExecutionAborted, Err: unavailable}
+				h.useCases.EXPECT().UpdateMirror(anything, "nodejs", false).Return(app.ExecutionResult{Aborted: true, Changes: []domain.Change{aborted}}, unavailable)
+			},
+			errors: []string{"step has failed: execution.aborted: aptly is not available: connection refused"},
+		},
+		{
+			name: "mirror update rejected by the lock", args: []string{"mirror", "update", "nodejs"}, code: ExitLockHeld,
+			terminal: &fakeTerminal{interactive: true},
+			expect: func(h *harness) {
+				h.useCases.EXPECT().UpdateMirror(anything, "nodejs", false).Return(app.ExecutionResult{}, held)
+			},
+			errors: []string{"mirror cannot be updated: another execution holds the lock: process 7 on repo, since 2026-12-12T10:00:00Z"},
+		},
+		{
 			name: "config init over an existing file", args: []string{"config", "init"}, code: ExitNotStarted,
 			expect: func(h *harness) {
 				h.useCases.EXPECT().InitConfiguration(anything).Return(fmt.Errorf("%w: /etc/apothikarios/config.yaml", config.ErrExists))
@@ -168,7 +193,8 @@ func TestExitCodesOfCommands(t *testing.T) {
 
 // TestUseCaseErrors checks that a use case that fails while it runs ends
 // the command with 2 and reports the error with what the command was
-// trying to do.
+// trying to do. The case of mirror update, with a mirror that is not in the
+// configuration, was added for the manual mirror update milestone.
 //
 // This test was written by an AI agent (Claude).
 func TestUseCaseErrors(t *testing.T) {
@@ -195,6 +221,9 @@ func TestUseCaseErrors(t *testing.T) {
 			h.useCases.EXPECT().InspectPublication(anything, "ubuntu").Return(app.PublicationInfo{}, failure)
 		}},
 		{[]string{"state", "check"}, "state cannot be checked", func(h *harness) { h.useCases.EXPECT().CheckState(anything).Return(app.StateCheckResult{}, failure) }},
+		{[]string{"mirror", "update", "nodejs"}, "mirror cannot be updated", func(h *harness) {
+			h.useCases.EXPECT().UpdateMirror(anything, "nodejs", false).Return(app.ExecutionResult{}, fmt.Errorf("%w: mirror nodejs is not in the configuration", app.ErrResourceNotFound))
+		}},
 		{[]string{"snapshot", "create", "mirror", "nodejs"}, "snapshot cannot be created", func(h *harness) {
 			h.useCases.EXPECT().CreateSnapshot(anything, domain.KindMirror, "nodejs", false).Return(app.ExecutionResult{}, failure)
 		}},

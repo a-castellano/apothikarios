@@ -13,7 +13,7 @@ import (
 )
 
 // execution holds the work in progress of a use case that changes aptly:
-// state maintain, local-repo sync or snapshot create. In a dry run it calls
+// state maintain, mirror update, local-repo sync or snapshot create. In a dry run it calls
 // only the ports that read, and keeps in memory what the changes it would
 // make leave behind, such as the snapshots it would create, so that the
 // steps after them are decided as they would be (REQ-103).
@@ -51,8 +51,11 @@ type execution struct {
 	unusable map[domain.ResourceRef]bool
 	// toCreate holds the resources that aptly does not have yet.
 	toCreate map[domain.ResourceRef]bool
-	// state is the state file. Only state maintain loads it and uses it.
+	// state is the state file. state maintain and mirror update load it.
 	state *domain.State
+	// schedules says that the execution runs the scheduled actions that are
+	// due. Only state maintain does: the other use cases leave them for it.
+	schedules bool
 	// uploaded says that files were uploaded to aptly, so that its upload
 	// directory is removed when the execution finishes.
 	uploaded bool

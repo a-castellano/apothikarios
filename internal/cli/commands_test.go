@@ -28,7 +28,8 @@ type commandCase struct {
 	expect func(h *harness, dryRun bool)
 }
 
-// commandCases are every command of decision 0008.
+// commandCases are every command of decision 0008. The case of mirror
+// update was added for the manual mirror update milestone.
 //
 // This function was written by an AI agent (Claude).
 func commandCases() []commandCase {
@@ -51,6 +52,9 @@ func commandCases() []commandCase {
 		}},
 		{args: []string{"mirror", "inspect", "nodejs"}, output: true, expect: func(h *harness, _ bool) {
 			h.useCases.EXPECT().InspectMirror(anything, "nodejs").Return(app.MirrorInfo{}, nil)
+		}},
+		{args: []string{"mirror", "update", "nodejs"}, dryRun: true, expect: func(h *harness, dryRun bool) {
+			h.useCases.EXPECT().UpdateMirror(anything, "nodejs", dryRun).Return(app.ExecutionResult{DryRun: dryRun}, nil)
 		}},
 		{args: []string{"local-repo", "list"}, output: true, expect: func(h *harness, _ bool) {
 			h.useCases.EXPECT().ListLocalRepos(anything).Return(nil, nil)

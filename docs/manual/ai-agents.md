@@ -66,6 +66,7 @@ Exit code `0` and `"valid": true` mean the configuration is valid. Exit code `1`
 | `state maintain` | yes | yes | no |
 | `mirror list`, `local-repo list`, `merge list`, `publication list` | no | no | yes |
 | `mirror inspect <name>`, `local-repo inspect <name>`, `merge inspect <name>`, `publication inspect <name>` | no | no | yes |
+| `mirror update <name>` | yes | yes | no |
 | `local-repo packages <name>` | no | no | yes |
 | `local-repo sync <name>` | yes | yes | no |
 | `snapshot create <mirror\|local-repo> <name>` | yes | yes | no |

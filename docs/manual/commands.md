@@ -14,6 +14,7 @@ apothikarios [--config <path>] <noun> <verb> [arguments] [options]
 | [`state maintain`](#state-maintain) | Brings aptly to the state that the configuration defines. |
 | [`mirror list`, `local-repo list`, `merge list`, `publication list`](#list-and-inspect) | List the resources of each kind, read from aptly. |
 | [`mirror inspect`, `local-repo inspect`, `merge inspect`, `publication inspect`](#list-and-inspect) | Show one resource, read from aptly. |
+| [`mirror update`](#mirror-update) | Updates a mirror outside its schedule, and what depends on it. |
 | [`local-repo packages`](#local-repo-packages) | Lists the packages of a local repo. |
 | [`local-repo sync`](#local-repo-sync) | Synchronizes a local repo one to one with its directory. |
 | [`snapshot create`](#snapshot-create) | Creates a snapshot of a mirror or a local repo, even when nothing changed. |
@@ -28,7 +29,7 @@ Every command except `config init` checks the configuration first, as `config ch
 | Option | Applies to | Meaning |
 | ------ | ---------- | ------- |
 | `--config <path>` | every command | The configuration file. It takes precedence over `APOTHIKARIOS_CONFIG`, which takes precedence over the default location (see [Configuration](configuration.md#where-the-file-is-stored)). |
-| `--dry-run` | `state maintain`, `local-repo sync`, `snapshot create`, `timer install` | Reports what the command would do, without changing aptly, the state file, the systemd units or the configuration. |
+| `--dry-run` | `state maintain`, `mirror update`, `local-repo sync`, `snapshot create`, `timer install` | Reports what the command would do, without changing aptly, the state file, the systemd units or the configuration. |
 | `--output text\|json` | `config check`, `state check`, the `list` and `inspect` commands, `local-repo packages` | The format of the result: `text`, the default, or `json`, for scripts. |
 | `--help`, `-h` | every command | Shows the help of the command. |
 | `--version`, `-v` | the executable | Prints the version of Apothikarios. |
@@ -111,7 +112,7 @@ dry run: nothing has been changed
 would do: snapshot.created  mirror nodejs  snapshot mirror~nodejs~snapshot~custom~20261213095623
 ```
 
-A dry run of `state maintain` reports what the current state of aptly already decides: the resources to create, the keys to add, the mirrors whose update is due, the packages to add to or remove from local repos, and the snapshots, merges, publication changes and cleanings that the current snapshots call for. It cannot guess what a mirror update would bring, so it does not report what would follow from it.
+A dry run of `state maintain` reports what the current state of aptly already decides: the resources to create, the keys to add, the mirrors whose update is due, the packages to add to or remove from local repos, and the snapshots, merges, publication changes and cleanings that the current snapshots call for. It cannot guess what a mirror update would bring, so it does not report what would follow from it. Neither does a dry run of [`mirror update`](#mirror-update), which only reports that the mirror would be updated.
 
 ## config init
 
@@ -348,6 +349,29 @@ With `--output json`, `list` returns an array and `inspect` an object, with the 
 ```
 
 Inspecting a resource that aptly does not have is an error, with exit code `2`.
+
+## mirror update
+
+`apothikarios mirror update <mirror>` updates a mirror of the configuration at once, whether its `update_schedule` is due or not, and then does what follows from the update as the configuration says, as `state maintain` does after a scheduled update: the snapshot of the mirror, when it uses `snapshot_on_new_packages` and the update changed its packages, the merges that use it with `regenerate_on_new_snapshot`, and the publications that follow them with `update_on_new_snapshot`, promotions included. A merge or a publication of that chain that aptly does not have yet is created once what it uses has a snapshot. If aptly does not have the mirror yet, it is created first, with the verification keys it needs. It accepts `--dry-run`, and takes the lock.
+
+For example, a mirror added to the configuration is created by the next `state maintain`, but stays empty until the first time of its schedule (see [Mirrors](mirrors.md#the-first-update)). `mirror update` fills it at once, and creates the merge and the publication that were waiting for it:
+
+```console
+$ apothikarios state maintain
+...
+done: mirror.created  mirror example
+waiting: merge combined for mirror example
+waiting: publication combined for main
+timer: not installed
+$ apothikarios mirror update example
+to create: publication combined
+done: mirror.updated  mirror example  packages +1 -0
+done: snapshot.created  mirror example  snapshot mirror~example~snapshot~managed~20261213173444  packages +1 -0
+done: merge.created  merge combined  snapshot merge~combined~snapshot~managed~20261213173454  packages +2 -0
+done: publication.created  publication combined
+```
+
+It only works on that mirror and on what depends on it. A snapshot or a publication on a schedule waits for its schedule, and the scheduled actions of the other resources, cleanings included, wait for the next `state maintain`. The update counts in the state file as an update of the mirror: an update that its `update_schedule` already called for is not repeated, and the next one comes at the next time of the schedule. A mirror without `update_schedule` is only updated by this command.
 
 ## local-repo packages
 

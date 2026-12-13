@@ -23,7 +23,7 @@ Package filters, `udeb` packages, installer files and AppStream metadata are not
 The other fields of a mirror say how Apothikarios handles it, and they can change at any time:
 
 - `verify_signatures`: whether the signatures of the original repository are verified, with the [verification keys](gpg-keys.md#verification-keys) of the configuration. It is optional and `true` by default, so turning verification off is always written on purpose.
-- `update_schedule`: when the mirror is updated. It is optional: without it, Apothikarios never updates the mirror.
+- `update_schedule`: when the mirror is updated. It is optional: without it, Apothikarios never updates the mirror on its own, and the mirror only changes with [`mirror update`](commands.md#mirror-update).
 - `snapshot_trigger`, and `snapshot_schedule` with `snapshot_on_schedule`: when its snapshots are taken. `snapshot_trigger` is required. With `snapshot_on_new_packages`, a snapshot is taken after each update that changes the packages of the mirror.
 - `snapshot_retention` and `snapshot_clean_schedule`: which snapshots are kept, and when the others are removed. Both are optional.
 - `comment`: free text for yourself. It is optional.
@@ -88,7 +88,7 @@ mirrors:
 
 ## The first update
 
-A new mirror is created on the next execution, but it is empty until its first update, which happens at the first occurrence of `update_schedule` after Apothikarios first saw the mirror. A mirror with `minute: 10` and `hour: 6` added at noon downloads its packages the next morning at 06:10. Until the mirror has packages, it has no snapshot, and the merges and publications that use it wait.
+A new mirror is created on the next execution, but it is empty until its first update, which happens at the first occurrence of `update_schedule` after Apothikarios first saw the mirror. A mirror with `minute: 10` and `hour: 6` added at noon downloads its packages the next morning at 06:10. Until the mirror has packages, it has no snapshot, and the merges and publications that use it wait. To fill it at once, run `apothikarios mirror update <name>`, which also creates what was waiting for it (see [Commands](commands.md#mirror-update)).
 
 When a mirror changes in the upstream repository, aptly replaces its package list with the new one: packages removed upstream disappear from the mirror, and only its older snapshots still hold them. A merge or a publication can keep them by using several snapshots of the mirror (see [Merges](merges.md#choosing-the-snapshots-of-a-source)).
 

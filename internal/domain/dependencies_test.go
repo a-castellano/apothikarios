@@ -46,6 +46,39 @@ func describe(blocked []BlockedResource) string {
 	return strings.Join(lines, "\n")
 }
 
+// TestDependenciesChain checks the chain of a resource: the resource first,
+// then every resource that depends on it, directly or through others, in
+// the order of Order (REQ-106).
+//
+// This test was written by an AI agent (Claude).
+func TestDependenciesChain(t *testing.T) {
+	dependencies := NewDependencies(validConfiguration().Resources)
+	cases := []struct {
+		resource ResourceRef
+		want     []ResourceRef
+	}{
+		// nodejs is published by itself and is a source of the merge
+		// ubuntu, which publication ubuntu publishes.
+		{refNodejs, []ResourceRef{refNodejs, refUbuntu, refPubNodejs, refPubUbuntu}},
+		// resolute is only a source of the merge ubuntu, so publication
+		// nodejs is not in its chain.
+		{refResolute, []ResourceRef{refResolute, refUbuntu, refPubUbuntu}},
+		// tools is a source of the merge and a component of publication
+		// ubuntu: the publication comes once.
+		{refTools, []ResourceRef{refTools, refUbuntu, refPubUbuntu}},
+		{refUbuntu, []ResourceRef{refUbuntu, refPubUbuntu}},
+		// Nothing depends on a publication.
+		{refPubNodejs, []ResourceRef{refPubNodejs}},
+	}
+	for _, c := range cases {
+		t.Run(c.resource.String(), func(t *testing.T) {
+			if got := dependencies.Chain(c.resource); !slices.Equal(got, c.want) {
+				t.Fatalf("got %v, want %v", got, c.want)
+			}
+		})
+	}
+}
+
 // TestDependenciesOrder checks the order in which resources are processed:
 // local repos and mirrors, then merges, then publications, each kind in the
 // order of the configuration (REQ-065).

@@ -72,6 +72,8 @@ An action is due when its schedule ([0003](0003-schedule-syntax.md)) has an occu
 
 Only the execution that holds the lock writes the state file. It writes it after each scheduled action that succeeds, not only at the end, so that the actions already done are not repeated if the execution stops halfway. An action that fails leaves its entry as it was (`REQ-100`). Each write is atomic: Apothikarios writes a temporary file in the same directory and renames it over the state file, so that the file is never left half written and a command that reads it never sees it half written.
 
+A mirror updated with `mirror update` ([0008](0008-command-line-interface.md)) is recorded as a successful execution of its `update_schedule`, when it has one (`REQ-105`): `last_success` takes the moment of the update, and so does `first_seen` if the entry does not exist yet, as with a mirror that the command has just created. The schedule then goes on from its first occurrence after the update, and an update that was already due is not repeated. A failed update leaves the entry as it was, as a failed scheduled one does. The command makes no other change to the state file: no other resource has a scheduled action that it runs, `last_execution` records only the executions of `state maintain`, and the removal of the entries described below is also left to `state maintain`.
+
 Each execution that holds the lock removes the entries of the resources that are no longer in the configuration (`REQ-036`).
 
 The entry of an action whose schedule is removed from a resource that is still in the configuration, such as a local repo that loses its `snapshot_schedule`, is removed too, so that adding the schedule again later starts from a new `first_seen`.

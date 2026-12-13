@@ -297,6 +297,21 @@ func (mr *MockUseCasesMockRecorder) SyncLocalRepo(ctx, name, dryRun any) *gomock
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "SyncLocalRepo", reflect.TypeOf((*MockUseCases)(nil).SyncLocalRepo), ctx, name, dryRun)
 }
 
+// UpdateMirror mocks base method.
+func (m *MockUseCases) UpdateMirror(ctx context.Context, name string, dryRun bool) (app.ExecutionResult, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "UpdateMirror", ctx, name, dryRun)
+	ret0, _ := ret[0].(app.ExecutionResult)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// UpdateMirror indicates an expected call of UpdateMirror.
+func (mr *MockUseCasesMockRecorder) UpdateMirror(ctx, name, dryRun any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "UpdateMirror", reflect.TypeOf((*MockUseCases)(nil).UpdateMirror), ctx, name, dryRun)
+}
+
 // MockDryRunReporter is a mock of DryRunReporter interface.
 type MockDryRunReporter struct {
 	ctrl     *gomock.Controller

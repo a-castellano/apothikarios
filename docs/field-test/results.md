@@ -267,6 +267,24 @@ At 18:02, the copy of the configuration was put back, the same as before the cha
 [["resources","mirror","golang","update_schedule"],{"first_seen":"2026-12-13T11:52:34Z","last_success":"2026-12-13T17:00:32Z"}]
 ```
 
+## 2026-12-13 18:50: the disk that the mirrors need
+
+While the first update of the security mirrors ran, the execution of 18:15, aptly already used 93 GB of the 145 GB disk, with 48 GB free. The size of each mirror, added up from the `Size` fields of the `amd64` `Packages` index of its original repository:
+
+| Mirror | Packages | Size |
+| ------ | -------- | ---- |
+| `ubuntu-security-main` | 4286 | 43.9 GB |
+| `ubuntu-security-restricted` | 3791 | 61.1 GB |
+| `percona-mysql-resolute` | 49 | 9.9 GB |
+| `docker-resolute` | 210 | 5.3 GB |
+| `nodejs` | 26 | 1.1 GB |
+| `golang` | 20 | 0.2 GB |
+| `percona-valkey-91-resolute` and `percona-telemetry-resolute` | 62 | 0.1 GB |
+
+Once every mirror has its first update, on 2026-12-14, aptly needs about 120 GB, which leaves about 20 GB free. The security pocket changes several times a day, and the snapshots that its retention keeps, the last 8 or those younger than 7 days, hold the packages that each change replaces; a single kernel update can bring several gigabytes, mostly in `restricted`, with the NVIDIA modules and drivers of each kernel. Within a week, the disk could fill up. The publications take no space of their own: their files are hard links to those of the pool.
+
+The developer decided to remove `ubuntu-security-restricted` from the configuration, and from aptly, which frees about 61 GB, once the manual mirror update milestone is validated and before the package of Apothikarios is upgraded on the server. Since the components of a publication cannot change, the publication `ubuntu-security` has to be removed and created again with `main` only, and the snapshots of the mirror have to be gone before aptly allows removing it. The change will be recorded here as an example of removing a mirror. Until then, each review checks the free disk.
+
 ---
 
 _Written by an AI agent (Claude) at the developer's request, while it carried out the plan._

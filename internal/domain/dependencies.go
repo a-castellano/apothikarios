@@ -151,6 +151,32 @@ func (d Dependencies) DependsOn(resource ResourceRef) []ResourceRef {
 	return append([]ResourceRef(nil), d.direct[resource]...)
 }
 
+// Chain returns a resource and every resource that depends on it, directly
+// or through others: what follows when the resource changes, such as the
+// merges and publications of a mirror updated by a command (REQ-106). The
+// resource comes first, and the others in the order of Order, so each one
+// comes after everything it depends on.
+//
+// The resources are walked in the order of Order, so the dependencies of
+// each resource have already been walked: a resource is in the chain when
+// any resource it depends on directly is.
+//
+// This function was written by an AI agent (Claude).
+func (d Dependencies) Chain(resource ResourceRef) []ResourceRef {
+	inChain := map[ResourceRef]bool{resource: true}
+	chain := []ResourceRef{resource}
+	for _, ref := range d.order {
+		if inChain[ref] {
+			continue
+		}
+		if slices.ContainsFunc(d.direct[ref], func(dependency ResourceRef) bool { return inChain[dependency] }) {
+			inChain[ref] = true
+			chain = append(chain, ref)
+		}
+	}
+	return chain
+}
+
 // Blocked returns the resources that cannot be updated in this execution
 // because a resource they depend on, directly or through others, failed a
 // step that blocks its dependents (REQ-098). They are returned in the order

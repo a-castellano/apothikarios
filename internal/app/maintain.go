@@ -63,6 +63,7 @@ func (a *App) MaintainState(ctx context.Context, dryRun bool) (ExecutionResult, 
 		return ExecutionResult{DryRun: dryRun}, err
 	}
 	e := a.newExecution(services, configuration, dryRun)
+	e.schedules = true
 	if !dryRun {
 		if err := a.acquireLock(ctx, services.Lock); err != nil {
 			if !a.quietlyRejected(err) {
@@ -137,11 +138,12 @@ func (e *execution) prepareState(ctx context.Context) error {
 }
 
 // due reports whether a scheduled action of a resource is due at the start
-// of the execution (REQ-088, decision 0007).
+// of the execution (REQ-088, decision 0007). Only state maintain runs
+// scheduled actions: for the other use cases, none is due (REQ-106).
 //
 // This function was written by an AI agent (Claude).
 func (e *execution) due(ref domain.ResourceRef, field string, schedule *domain.Schedule) bool {
-	if schedule == nil {
+	if schedule == nil || !e.schedules {
 		return false
 	}
 	parsed, err := schedule.Parse()
@@ -163,12 +165,21 @@ func (e *execution) recordSuccess(ctx context.Context, ref domain.ResourceRef, f
 	key := domain.ActionKey{Resource: ref, Field: field}
 	record := e.state.Actions[key]
 	record.LastSuccess = e.app.now()
+	e.saveRecord(ctx, key, record)
+}
+
+// saveRecord sets the record of a scheduled action and saves the state
+// file, unless the execution is a dry run. A state file that cannot be saved
+// is an error of the result, which does not stop the execution.
+//
+// This function was written by an AI agent (Claude).
+func (e *execution) saveRecord(ctx context.Context, key domain.ActionKey, record domain.ActionRecord) {
 	e.state.Actions[key] = record
 	if e.dryRun {
 		return
 	}
 	if err := e.services.State.SaveState(ctx, *e.state); err != nil {
-		log := loggerFor(ctx, "execution.recordSuccess")
+		log := loggerFor(ctx, "execution.saveRecord")
 		log.ErrorContext(ctx, errorStateNotSaved, logKeyAction, key.String(), logKeyError, err)
 		e.result.Errors = append(e.result.Errors, err)
 	}
@@ -280,18 +291,7 @@ func (e *execution) maintain(ctx context.Context) error {
 	}
 
 	comparison := domain.CompareWithAptly(ctx, e.configuration.Resources, actual.resources)
-	e.result.ToCreate = comparison.ToCreate
-	for _, ref := range comparison.ToCreate {
-		e.toCreate[ref] = true
-		log.DebugContext(ctx, "resource will be created", logKeyResource, ref.String())
-	}
-	e.result.Discrepancies = comparison.Discrepancies
-	for _, discrepancy := range comparison.Discrepancies {
-		log.ErrorContext(ctx, "resource differs from aptly", logKeyResource, discrepancy.Resource.String(), logKeyDiscrepancy, discrepancy.Field)
-		// The developer settled that a resource that differs from aptly is
-		// a failed resource.
-		e.failResource(discrepancy.Resource, domain.StepUpdate)
-	}
+	e.applyComparison(ctx, comparison, func(domain.ResourceRef) bool { return true })
 
 	keys := domain.CompareVerificationKeys(ctx, e.configuration.GPG.Verification, actual.keys)
 	if err := e.addVerificationKeys(ctx, keys.ToAdd); err != nil {
@@ -302,7 +302,7 @@ func (e *execution) maintain(ctx context.Context) error {
 	}
 
 	e.dependencies = domain.NewDependencies(e.configuration.Resources)
-	if err := e.maintainResources(ctx); err != nil {
+	if err := e.maintainResources(ctx, e.dependencies.Order()); err != nil {
 		return err
 	}
 	if err := e.clean(ctx); err != nil {
@@ -312,19 +312,46 @@ func (e *execution) maintain(ctx context.Context) error {
 	return nil
 }
 
-// maintainResources works on every resource of the configuration in the
-// order of their dependencies: local repos and mirrors, then merges, then
+// applyComparison takes from the comparison of the configuration with aptly
+// the resources that the execution works on, those for which include is
+// true: the resources that aptly does not have, which are created, and the
+// resources that differ from aptly, which the developer settled are failed
+// resources.
+//
+// This function was written by an AI agent (Claude).
+func (e *execution) applyComparison(ctx context.Context, comparison domain.Comparison, include func(domain.ResourceRef) bool) {
+	log := loggerFor(ctx, "execution.applyComparison")
+	for _, ref := range comparison.ToCreate {
+		if !include(ref) {
+			continue
+		}
+		e.result.ToCreate = append(e.result.ToCreate, ref)
+		e.toCreate[ref] = true
+		log.DebugContext(ctx, "resource will be created", logKeyResource, ref.String())
+	}
+	for _, discrepancy := range comparison.Discrepancies {
+		if !include(discrepancy.Resource) {
+			continue
+		}
+		e.result.Discrepancies = append(e.result.Discrepancies, discrepancy)
+		log.ErrorContext(ctx, "resource differs from aptly", logKeyResource, discrepancy.Resource.String(), logKeyDiscrepancy, discrepancy.Field)
+		e.failResource(discrepancy.Resource, domain.StepUpdate)
+	}
+}
+
+// maintainResources works on the given resources, which come in the order
+// of their dependencies: local repos and mirrors, then merges, then
 // publications (REQ-065), skipping those that a failure blocks (REQ-098).
 //
 // This function was written by an AI agent (Claude).
-func (e *execution) maintainResources(ctx context.Context) error {
+func (e *execution) maintainResources(ctx context.Context, refs []domain.ResourceRef) error {
 	resources := e.configuration.Resources
 	localRepos := byName(resources.LocalRepos, func(r domain.LocalRepo) string { return r.Name })
 	mirrors := byName(resources.Mirrors, func(m domain.Mirror) string { return m.Name })
 	merges := byName(resources.Merges, func(m domain.Merge) string { return m.Name })
 	publications := byName(resources.Publications, func(p domain.Publication) string { return p.Name })
 
-	for _, ref := range e.dependencies.Order() {
+	for _, ref := range refs {
 		if !e.usable(ref) {
 			continue
 		}
