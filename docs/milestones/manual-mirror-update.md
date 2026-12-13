@@ -21,6 +21,11 @@ Let the user update a mirror of the configuration at any time, outside its sched
 - The manual: the command, its arguments, its options and an example in [the commands](../manual/commands.md), and the command in [the reference for AI agents](../manual/ai-agents.md).
 - A check on the field test server ([the field test](../field-test/plan.md)): `mirror update` on a mirror that has not been updated yet, recorded in [the results](../field-test/results.md).
 
+The developer settled these points, which the milestone leaves open:
+
+- The check on the field test server runs once the milestone is merged into `develop`: the developer publishes the package in the Windmaker APT repository, and the server gets it as an upgrade of the installed package, which tests the upgrade too. The branch code is not run on the server before that.
+- The mirror of the check is `docker-resolute`, whose first scheduled update is on 2026-12-14 at 11:20.
+
 ## Acceptance criteria
 
 - [ ] Tests check that `mirror update` takes exactly one mirror, and that a name that is not a mirror of the configuration is an error.
