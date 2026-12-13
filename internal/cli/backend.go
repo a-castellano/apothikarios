@@ -27,6 +27,8 @@ type UseCases interface {
 	ListMirrors(ctx context.Context) ([]app.MirrorInfo, error)
 	// InspectMirror is mirror inspect.
 	InspectMirror(ctx context.Context, name string) (app.MirrorInfo, error)
+	// UpdateMirror is mirror update.
+	UpdateMirror(ctx context.Context, name string, dryRun bool) (app.ExecutionResult, error)
 	// ListLocalRepos is local-repo list.
 	ListLocalRepos(ctx context.Context) ([]app.LocalRepoInfo, error)
 	// InspectLocalRepo is local-repo inspect.

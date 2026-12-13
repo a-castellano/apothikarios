@@ -140,7 +140,7 @@ func executionOutcome(ctx context.Context, backend Backend, result app.Execution
 	return outcome{report: executionReport(result, webhooks), failed: result.Failed(), err: err, reported: result.Aborted}
 }
 
-// mirrorCommand returns mirror list and mirror inspect.
+// mirrorCommand returns mirror list, inspect and update.
 //
 // This function was written by an AI agent (Claude).
 func (c *commandLine) mirrorCommand() *cobra.Command {
@@ -162,7 +162,13 @@ func (c *commandLine) mirrorCommand() *cobra.Command {
 			return outcome{report: mirrorReport(mirror)}
 		}}
 	}))
-	return nounCommand("mirror", "List and inspect mirrors", listCommand, inspectCommand)
+	updateCommand := c.withDryRun(c.verbCommand("update "+argumentName, "Update a mirror outside its schedule, and what depends on it", cobra.ExactArgs(1), func(args []string) commandSpec {
+		return commandSpec{errorString: "mirror cannot be updated", readsConfiguration: true, run: func(ctx context.Context, backend Backend) outcome {
+			result, err := backend.UseCases.UpdateMirror(ctx, args[0], c.dryRun)
+			return executionOutcome(ctx, backend, result, err)
+		}}
+	}))
+	return nounCommand("mirror", "List, inspect and update mirrors", listCommand, inspectCommand, updateCommand)
 }
 
 // localRepoCommand returns local-repo list, inspect, packages and sync.
