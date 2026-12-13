@@ -13,6 +13,7 @@ Several requirements constrain the interface:
 - Every command runs the configuration check before doing anything else (`REQ-029`).
 - The user can list resources and inspect each one, with the information read from aptly (`REQ-101`), and see the state of a publication as a fragment of the configuration (`REQ-102`).
 - The user can force a one-to-one synchronization of a local repo (`REQ-040`), list its packages (`REQ-042`), and force a snapshot even when nothing changed (`REQ-070`).
+- The user can update a mirror of the configuration at any time, outside its schedule, and what depends on it follows as the configuration says (`REQ-105`, `REQ-106`).
 - Every command that changes something can run as a dry run, which reports what it would do without changing aptly or the configuration (`REQ-103`).
 - An execution that fails on some resources goes on with the others (`REQ-098`), and one that cannot rely on aptly aborts (`REQ-099`).
 - An execution that finds another one running is rejected (`REQ-093`); when it is a scheduled one, that is not a failure (`REQ-097`).
@@ -39,6 +40,7 @@ The nouns for resources are the same words as the keys of the configuration, wri
 | `mirror list`, `local-repo list`, `merge list`, `publication list`             | List the resources of each kind, read from aptly (`REQ-101`).                                                                                                                    |
 | `mirror inspect`, `local-repo inspect`, `merge inspect`, `publication inspect` | Show the information of one resource, read from aptly (`REQ-101`). `publication inspect` also shows the state of the publication as a fragment of the configuration (`REQ-102`). |
 | `local-repo packages`                                                          | Lists the packages of a local repo (`REQ-042`).                                                                                                                                  |
+| `mirror update`                                                                | Updates a mirror outside its schedule, and then what depends on it as the configuration says (`REQ-105`, `REQ-106`).                                                             |
 | `local-repo sync`                                                              | Forces a one-to-one synchronization of a local repo with its directory (`REQ-040`).                                                                                              |
 | `snapshot create`                                                              | Creates a snapshot of a mirror or a local repo even when nothing changed (`REQ-070`). Its name carries the `custom` origin ([0005](0005-snapshot-naming.md)).                    |
 | `timer show`, `timer install`                                                  | Show the systemd user timer configuration, or configure the timer (`REQ-090`).                                                                                                   |
@@ -47,10 +49,18 @@ The commands that work on one resource take its name as an argument, for example
 
 `snapshot create` takes the kind and the name of the resource as arguments, with the same nouns as the commands: `apothikarios snapshot create mirror nodejs` or `apothikarios snapshot create local-repo windmaker`.
 
+`mirror update` takes the name of one mirror of the configuration: `apothikarios mirror update golang`. To update several mirrors, it is run once for each one. It works only on that mirror and on what depends on it:
+
+1. If aptly does not have the mirror yet, it creates it first, with the verification keys that the mirror needs, as `state maintain` would.
+2. It updates the mirror.
+3. It does what follows from the update as the configuration says, as `state maintain` does after a scheduled update: the snapshot of the mirror, if it takes one on new packages and the update brought changes, the merges regenerated on each new snapshot of a source, and the publications updated on each new snapshot of an origin. A merge or a publication of that chain that aptly does not have yet is created once its origins have a snapshot. A snapshot or a publication on a schedule waits for it.
+
+Nothing else is done: the scheduled actions of the other resources, the cleanings included, wait for the next `state maintain`. Like `state maintain`, `mirror update` holds the lock while it runs (`REQ-093`), sends the webhooks of each change ([0010](0010-webhooks.md)), and ends with the same exit codes. The update is recorded in the state file as a successful update of the mirror ([0007](0007-state-file-and-lock.md)).
+
 ### Global options
 
 - `--config <path>`: the path of the configuration file. It takes precedence over `APOTHIKARIOS_CONFIG`, which takes precedence over the default location ([0006](0006-locations.md)).
-- `--dry-run`: reports what the command would do, without changing aptly or the configuration (`REQ-103`). It applies to every command that can change something: `state maintain`, `local-repo sync`, `snapshot create` and `timer install`.
+- `--dry-run`: reports what the command would do, without changing aptly or the configuration (`REQ-103`). It applies to every command that can change something: `state maintain`, `mirror update`, `local-repo sync`, `snapshot create` and `timer install`.
 - `--output <format>`: `text`, the default, or `json`, for scripts. It applies to the commands that report information: `config check`, `state check`, the `list` and `inspect` commands, and `local-repo packages`.
 
 Every command also accepts `--help`, and the executable accepts `--version`, which prints the version of Apothikarios, the same one that the URL of the schema carries ([0004](0004-configuration-validation-with-json-schema.md)).
@@ -86,6 +96,7 @@ An execution counts as scheduled when it runs without a terminal, as it does fro
 - A verb followed by a noun, as in `check-config` or `maintain-state`, which the first list of commands mixed with nouns followed by verbs. Discarded in favour of a single style.
 - Short names for the resource commands, such as `repo` and `publish`. Discarded because they differ from the keys of the configuration and from the kinds in snapshot names ([0005](0005-snapshot-naming.md)).
 - Commands that define or modify resources, both in the configuration and in aptly, including a `merge create` for one-off extraordinary merges. Left out of the first version: resources are defined in the configuration only, and an extraordinary merge is declared there ([0002](0002-configuration-schema.md#merges)).
+- Several mirrors in a single `mirror update`. Discarded: it takes one mirror, like the other commands that work on one resource.
 - Only the `APOTHIKARIOS_CONFIG` variable to choose the configuration file. An option is added too, since it is the usual way in a command line, and it wins over the variable.
 - A single non-zero exit code for every problem. Discarded because a script cannot then tell a configuration error from a partial failure or from aptly being down.
 
