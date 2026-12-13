@@ -12,6 +12,7 @@ stages:
   - unit_tests
   - integration_tests
   - build
+  - package_tests
   - coverage
   - sonarqube-check
   - sonarqube-vulnerability-report
@@ -137,9 +138,9 @@ aptly_socket_tests:
     - aptly api serve -config="${APTLY_CONFIG}" -no-lock -listen="unix://${APOTHIKARIOS_TEST_APTLY_SOCKET}" &
     - ./aptly-socket.test -test.v -test.run '^(TestAptlyVersionThroughSocket|TestClientThroughSocket)$'
 
-# Builds the executable with the version given by git describe (make build).
-# GIT_DEPTH 0 fetches the whole history, so that git describe finds the last
-# tag however far it is.
+# Builds the executable with the version given by the Git tags (make build,
+# packaging/version.sh). GIT_DEPTH 0 fetches the whole history, so that the
+# last tag is found however far it is.
 build:
   stage: build
   variables:
@@ -156,6 +157,37 @@ build:
     expire_in: 1 day
   dependencies:
     - lint_code
+
+# Builds the .deb package of every architecture with nfpm (make package),
+# with the version given by the Git tags, as build does. For now the packages
+# are only built and kept as artifacts: they are not uploaded anywhere
+# (packaging milestone).
+package:
+  stage: build
+  variables:
+    GIT_DEPTH: "0"
+  before_script:
+    - *install_mod
+  script:
+    - make package
+  artifacts:
+    name: "package-$CI_PIPELINE_ID"
+    paths:
+      - build/package/*.deb
+    expire_in: 1 day
+  dependencies:
+    - lint_code
+
+# Installs the amd64 package in a container of the developer's base image and
+# checks that apothikarios --version prints the version of the package
+# (packaging milestone).
+install_package:
+  stage: package_tests
+  image: harbor.windmaker.net/limani/base
+  needs:
+    - package
+  script:
+    - packaging/install-test.sh build/package/apothikarios_*_amd64.deb
 
 coverage:
   stage: coverage

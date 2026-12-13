@@ -4,20 +4,42 @@
 
 PROJECT_NAME := apothikarios
 
-# The version of the executable, from the Git tag: the tag itself on a tagged
-# commit, and <tag>-<commits>-g<hash>[-dirty] or the bare hash otherwise
-# (command line milestone). It is injected with -ldflags into main.version.
-VERSION ?= $(shell git describe --tags --always --dirty 2>/dev/null)
+# The version of the executable and of the package, from the Git tags, as a
+# Debian version (packaging/version.sh): 0.1.0 on the tag v0.1.0,
+# 0.1.0+git3.abc1234 after it, 0.0.0~git<date>.<hash> without tags. It is
+# injected with -ldflags into main.version. Without Git it is empty, and the
+# executable reports itself as dev.
+VERSION ?= $(shell packaging/version.sh 2>/dev/null)
 BUILD_DIR ?= build
+LDFLAGS = -X main.version=$(VERSION)
 
-.PHONY: build lint test tests tests_unit test_integration \
-	test_domain test_domain_unit test_app test_app_unit test_cli test_cli_unit \
+# The architectures that make package builds a package for.
+ARCHS ?= amd64 arm64
+NFPM_CONFIG := $(CURDIR)/packaging/nfpm/nfpm.yaml
+
+.PHONY: build package lint test tests tests_unit test_integration \
+	test_domain test_domain_unit test_app test_app_unit test_cli test_cli_unit test_packaging test_packaging_unit \
 	test_config test_config_unit test_state test_state_unit test_aptly test_aptly_unit \
 	test_debfile test_debfile_unit test_webhook test_webhook_unit test_systemd test_systemd_unit \
 	race coverage coverhtml help
 
-build: ## Build the executable with the version given by git describe
-	@CGO_ENABLED=0 go build -ldflags "-X main.version=$(VERSION)" -o $(BUILD_DIR)/$(PROJECT_NAME) ./cmd/apothikarios
+build: ## Build the executable with the version given by the Git tags
+	@CGO_ENABLED=0 go build -ldflags "$(LDFLAGS)" -o $(BUILD_DIR)/$(PROJECT_NAME) ./cmd/apothikarios
+
+# For each architecture, package stages the executable built for it, the
+# embedded schema and the changelog in $(BUILD_DIR)/package/<arch>/ and runs
+# nfpm there (packaging/nfpm/nfpm.yaml says why), which writes
+# $(BUILD_DIR)/package/apothikarios_<version>_<arch>.deb.
+package: ## Build the .deb package of every architecture of ARCHS with nfpm
+	@test -n "$(VERSION)" || { echo "the version cannot be computed: Git is needed" >&2; exit 1; }
+	@set -e; for arch in $(ARCHS); do \
+		stage="$(BUILD_DIR)/package/$$arch"; \
+		rm -rf "$$stage"; \
+		mkdir -p "$$stage"; \
+		CGO_ENABLED=0 GOOS=linux GOARCH=$$arch go build -ldflags "$(LDFLAGS)" -o "$$stage/$(PROJECT_NAME)" ./cmd/apothikarios; \
+		cp internal/infra/config/config.schema.json packaging/nfpm/changelog.yaml "$$stage/"; \
+		(cd "$$stage" && ARCH=$$arch VERSION="$(VERSION)" nfpm package --config "$(NFPM_CONFIG)" --packager deb --target ..); \
+	done
 
 lint: ## Lint the code and the tests (go vet)
 	@go vet --tags=integration_tests ./...
@@ -55,6 +77,11 @@ test_cli: ## Run cli tests
 	@go test --tags=cli_tests -short ./...
 test_cli_unit: ## Run cli unit tests only
 	@go test --tags=cli_unit_tests -short ./...
+
+test_packaging: ## Run the tests of the version and the package
+	@go test --tags=packaging_tests -short ./...
+test_packaging_unit: ## Run the tests of the version and the package (all of them are unit tests)
+	@go test --tags=packaging_unit_tests -short ./...
 
 test_config: ## Run config tests
 	@go test --tags=config_tests -short ./...
