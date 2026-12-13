@@ -180,6 +180,28 @@ $ curl -sS --unix-socket /run/aptly/aptly.sock http://localhost/api/version
 
 Since Caddy serves `/var/lib/aptly/public`, `aptly serve` is not used.
 
+### The temporary directory of aptly
+
+Added on 2026-12-13 at 19:55, after finding 6 of [the results](results.md): `/tmp` is a tmpfs of 2 GB, too small for the `Contents` index that aptly generates there while it publishes the security mirror. aptly takes its temporary directory from `TMPDIR`, so it gets one on disk, next to its pool:
+
+```sh
+sudo install -d -o aptly-api -g aptly-api -m 0700 /var/lib/aptly/tmp
+```
+
+At the end of `/etc/default/aptly-api`:
+
+```sh
+# temporary files of aptly, such as the Contents index of a publication,
+# on disk instead of the 2 GB tmpfs of /tmp
+TMPDIR=/var/lib/aptly/tmp
+```
+
+```console
+$ sudo systemctl restart aptly-api
+$ sudo cat /proc/$(systemctl show -p MainPID --value aptly-api)/environ | tr '\0' '\n' | grep TMPDIR
+TMPDIR=/var/lib/aptly/tmp
+```
+
 ## GPG
 
 ### GnuPG for aptly

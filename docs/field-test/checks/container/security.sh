@@ -1,7 +1,7 @@
 # Check: the ubuntu-security publication.
 #
-#   security.sh index        compares its main and restricted components with
-#                            those of security.ubuntu.com
+#   security.sh index        compares its main component with that of
+#                            security.ubuntu.com
 #   security.sh upgradable original|repo
 #                            prints the upgrades of the container, with the
 #                            security source of the image (original) or with
@@ -19,7 +19,7 @@ case "${1:-}" in
 index)
 	add_publication ubuntu-security
 	apt_update || { result FAIL "apt-get update"; exit 1; }
-	for component in main restricted; do
+	for component in main; do
 		packages "$(index_file "$REPO/ubuntu" resolute-security "$component")" >"/tmp/$component.ours"
 		packages "$(index_file security.ubuntu.com/ubuntu resolute-security "$component")" >"/tmp/$component.theirs"
 		compare_sets "ubuntu-security $component" "/tmp/$component.ours" "/tmp/$component.theirs"
@@ -28,10 +28,10 @@ index)
 upgradable)
 	if [ "${2:-}" = "repo" ]; then
 		# The image declares the security pocket in a deb822 stanza of its own:
-		# point it to the publication, which only has main and restricted.
+		# point it to the publication, which only has main.
 		sed -i -E "/^URIs: http:\/\/security.ubuntu.com\/ubuntu\/?$/,/^Signed-By:/ {
 			s|^URIs: .*|URIs: $(uri ubuntu-security)|
-			s|^Components: .*|Components: main restricted|
+			s|^Components: .*|Components: main|
 			s|^Signed-By: .*|Signed-By: /etc/apt/keyrings/repo-windmaker.gpg|
 		}" /etc/apt/sources.list.d/ubuntu.sources
 		grep -q "$REPO/ubuntu" /etc/apt/sources.list.d/ubuntu.sources ||

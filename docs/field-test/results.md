@@ -13,6 +13,7 @@ Every problem found, and its state. Each one is described in the entry where it 
 | 3 | 2026-12-13 | The systemd user manager of `ventus` did not have the `aptly-api` group, because it had started before `ventus` joined it | server | Fixed: the manager was restarted |
 | 4 | 2026-12-13 | The webhook recorder listened on every interface: a Caddy site address does not limit the interface | server | Fixed: `bind 127.0.0.1` |
 | 5 | 2026-12-13 | `review-server.sh` read the time of the previous review as UTC, so it left out the webhooks of the first hour, and sorted the executions by CPU time instead of their duration | review script | Fixed in `checks/review-server.sh` |
+| 6 | 2026-12-13 | aptly could not create the publication `lab-security` twice, because `/tmp`, a 2 GB tmpfs where aptly writes the `Contents` index of a publication, ran out of space | server | Fixed: `TMPDIR` on disk for aptly; it had recovered by the execution of 19:15, as designed |
 
 None of them is a problem of Apothikarios. Three observations about it, which do not break anything:
 
@@ -284,6 +285,113 @@ While the first update of the security mirrors ran, the execution of 18:15, aptl
 Once every mirror has its first update, on 2026-12-14, aptly needs about 120 GB, which leaves about 20 GB free. The security pocket changes several times a day, and the snapshots that its retention keeps, the last 8 or those younger than 7 days, hold the packages that each change replaces; a single kernel update can bring several gigabytes, mostly in `restricted`, with the NVIDIA modules and drivers of each kernel. Within a week, the disk could fill up. The publications take no space of their own: their files are hard links to those of the pool.
 
 The developer decided to remove `ubuntu-security-restricted` from the configuration, and from aptly, which frees about 61 GB, once the manual mirror update milestone is validated and before the package of Apothikarios is upgraded on the server. Since the components of a publication cannot change, the publication `ubuntu-security` has to be removed and created again with `main` only, and the snapshots of the mirror have to be gone before aptly allows removing it. The change will be recorded here as an example of removing a mirror. Until then, each review checks the free disk.
+
+## 2026-12-13 19:35: the executions since 17:45
+
+`review-server.sh` from 17:45, run at 19:43: six executions of the timer, four ended with exit code `0` and two with `2`. Only the executions of the timer are counted, not those run by hand in the next entries.
+
+| Execution | Exit code | Duration | Result |
+| --------- | --------- | -------- | ------ |
+| 17:45 | `0` | 3 s | Nothing due. |
+| 18:00 | `0` | 53 s | The first update of `golang`, brought forward ([its entry](#2026-12-13-1750-the-first-update-of-golang-brought-forward)). |
+| 18:15 | `2` | 46 min 55 s | The first update of both security mirrors: `ubuntu-security-main` +4286 packages and `ubuntu-security-restricted` +3791, each with its first snapshot; then `lab-security-daily` and `ubuntu-security` created. `lab-security` failed, at 18:54 (finding 6). |
+| 19:02 | `2` | 3 min 3 s | The times of 18:30 and 18:45 came while the execution of 18:15 was still running, so systemd started the service once, as soon as it ended. `lab-security` failed again (finding 6). |
+| 19:15 | `0` | 3 min 33 s | `lab-security` created. |
+| 19:30 | `0` | 33 s | The first update of `percona-valkey-91-resolute`, +57 packages, its snapshot, and the publication `percona-valkey`. |
+
+Finding 6: twice, aptly could not create `lab-security`, with the error of its task:
+
+```text
+unable to publish: unable to generate contents index: write /tmp/aptly1343812683/Contents-amd64: no space left on device
+```
+
+`/tmp` is a tmpfs of 2 GB, and aptly writes there the `Contents` index of a publication while it generates it. `lab-security` has two components, `pre` and `pro`, with the same snapshot of the 4286 packages of `ubuntu-security-main`. The publications `ubuntu-security` and `lab-security-daily`, with the same snapshot, were created by the same execution of 18:15, and `lab-security` itself was created at 19:15 without any change, so the cause of the intermittence is not known; at 19:35, `/tmp` used 8 KB. Apothikarios did what the failure policy says: it recorded the failure, sent its `publication.create_failed` webhook, went on with the rest, ended with exit code `2`, and the next executions tried again. At the developer's request, aptly got a temporary directory on disk at 19:55 ([its entry](#2026-12-13-1955-a-temporary-directory-on-disk-for-aptly)).
+
+The first-day timeline of the first review expected `lab-security-daily` at 21:30, its update schedule; it was created by the execution of 18:15, as soon as its snapshot existed: a publication on a schedule that aptly does not have yet is created at once, and only its later updates wait for the schedule.
+
+## 2026-12-13 19:35: removing the restricted security mirror
+
+As the developer decided at [18:50](#2026-12-13-1850-the-disk-that-the-mirrors-need), `ubuntu-security-restricted` was removed from the configuration and from aptly, before the upgrade of Apothikarios. The free disk had gone from 48 GB at 18:50 to 41 GB.
+
+The components of an existing publication cannot change: removing `restricted` from `ubuntu-security` would make it differ from aptly. And aptly refuses to remove a mirror that still has snapshots, which Apothikarios never removes for a resource that is not in the configuration. So it took three steps, with a copy of the configuration kept as `config.yaml.before-restricted-removal` until the change was checked, and then deleted.
+
+1. The mirror and the publication `ubuntu-security` removed from the configuration, `config check` passed, and `state maintain` run in a terminal (`ssh -t`), which asked about both, publications first. The publication was accepted and the mirror declined, since aptly would refuse it while it still had its snapshot:
+
+   ```text
+   publication ubuntu/resolute-security is in aptly but not in the configuration. Remove it? [y/N] y
+   mirror ubuntu-security-restricted is in aptly but not in the configuration. Remove it? [y/N] n
+   done: publication.removed  publication ubuntu/resolute-security
+   aptly database has been cleaned up
+   warning: mirror ubuntu-security-restricted is in aptly but not in the configuration
+   ```
+
+2. Its only snapshot removed with the aptly API, since nothing published it any more:
+
+   ```text
+   curl --unix-socket /run/aptly/aptly.sock -X DELETE \
+     http://localhost/api/snapshots/mirror~ubuntu-security-restricted~snapshot~managed~20261213174934
+   ```
+
+3. The publication `ubuntu-security` added back to the configuration, at the same place, with `main` only, and `state maintain` run in a terminal again, accepting the removal of the mirror:
+
+   ```text
+   mirror ubuntu-security-restricted is in aptly but not in the configuration. Remove it? [y/N] y
+   to create: publication ubuntu-security
+   done: mirror.removed  mirror ubuntu-security-restricted
+   done: publication.created  publication ubuntu-security
+   aptly database has been cleaned up
+   ```
+
+   The execution took 1 min 53 s, most of it the cleanup of the database, which removed the files of the mirror from the pool.
+
+Both executions ended with exit code `0`. Between them, from 19:35 to 19:38, the clients of `ubuntu-security` had no repository. The webhook recorder got `publication.removed`, `mirror.removed` and `publication.created`, and the state file has no entry of `ubuntu-security-restricted` left. The publication `ubuntu` has the component `main` only, with the same snapshot as before, and `state check` says that aptly follows the configuration.
+
+| | Before | After |
+| - | ------ | ----- |
+| Pool of aptly | 93 GB (18:50) | 44 GB |
+| Free disk | 41 GB | 98 GB |
+
+The checks expected `ubuntu-security` with `main` and `restricted`: `run.sh` and `container/security.sh` now check `main` only. `run.sh signatures security` passed: every signed publication accepted with the key, and `ubuntu-security main: the same 4286 packages` as `security.ubuntu.com`, with the same 24 upgrades.
+
+## 2026-12-13 19:40: the upgrade and the first manual mirror update
+
+The package of the [manual mirror update milestone](../milestones/manual-mirror-update.md), `0.0.0~git20261213180851.922cd06`, was published in the Windmaker repository, and the server was upgraded with `apt-get install apothikarios` at 19:39, with no execution running. `apothikarios --version` gives the new version, and `mirror --help` lists `update`.
+
+The milestone checks `mirror update` on `docker-resolute`, a mirror that had not been updated yet: its update schedule is every day at 11:20, so its first update was due on 2026-12-14. The dry run:
+
+```text
+$ apothikarios mirror update docker-resolute --dry-run
+dry run: nothing has been changed
+to create: publication docker
+would do: mirror.updated  mirror docker-resolute
+waiting: publication docker for main
+webhook that would be sent: mirror.updated c4358db4-4676-45ad-b595-c687d71dd825
+```
+
+The publication `docker` waits in the dry run, since what the update would bring cannot be known without running it. The update, at 19:39:46:
+
+```text
+$ apothikarios mirror update docker-resolute
+to create: publication docker
+done: mirror.updated  mirror docker-resolute  packages +210 -0
+done: snapshot.created  mirror docker-resolute  snapshot mirror~docker-resolute~snapshot~managed~20261213184046  packages +210 -0
+done: publication.created  publication docker
+```
+
+It took 3 minutes, with exit code `0`: the mirror, its first snapshot and the publication `docker`, in a single execution. The webhook recorder got `mirror.updated`, `snapshot.created` and `publication.created`. The state file records the update as the last success of the update schedule, keeps its `first_seen`, and leaves the last execution as it was, the `state maintain` of 19:36:
+
+```text
+"docker-resolute": {"update_schedule": {"first_seen": "2026-12-13T11:52:34Z", "last_success": "2026-12-13T18:40:46Z"}, ...}
+"last_execution": {"started_at": "2026-12-13T18:36:00Z", "finished_at": "2026-12-13T18:37:53Z", "result": "success"}
+```
+
+So the next scheduled update of `docker-resolute` is the next occurrence of its schedule, 2026-12-14 11:20. The execution of the timer at 19:45 took 3 s, with exit code `0`: it did not update `docker-resolute`, whose `last_success` stayed at 18:40:46Z, and it only reported the publication `percona` still to create, waiting for its mirrors.
+
+`run.sh mirrors` passed: `docker: the same 210 packages` as `download.docker.com`, with `docker-ce 5:29.10.2-1~ubuntu.26.04~resolute` and `containerd.io 2.4.3-1~ubuntu.26.04~resolute` on both sides.
+
+## 2026-12-13 19:55: a temporary directory on disk for aptly
+
+At the developer's request, after finding 6, aptly writes its temporary files to `/var/lib/aptly/tmp`, on the disk of its pool, instead of the 2 GB tmpfs of `/tmp`: `TMPDIR` in `/etc/default/aptly-api`, as [the setup](setup.md#the-temporary-directory-of-aptly) describes. aptly was restarted at 19:55, between two executions of the timer, and its API answered at once. The next reviews check that the publications of the security mirror are created and updated without errors, and that `/var/lib/aptly/tmp` does not keep what aptly leaves behind.
 
 ---
 

@@ -1,7 +1,7 @@
 # Manual mirror update
 
 - Order: 20
-- Status: In progress
+- Status: Done
 
 ## Goal
 
@@ -37,7 +37,7 @@ The developer settled these points, which the milestone leaves open:
 - [x] Tests check that `--dry-run` changes neither aptly nor the state file, and reports the webhooks that would be sent.
 - [x] An integration test against aptly updates a mirror with `mirror update` and checks its snapshot, a merge and a publication that follow from it.
 - [x] The manual describes `mirror update`, with an example, and the reference for AI agents lists it.
-- [ ] On the field test server, `mirror update` on a mirror that has not been updated yet does the update and its chain in a single execution, and its next scheduled update comes at the next occurrence of its schedule; the result is recorded in the results of the field test.
+- [x] On the field test server, `mirror update` on a mirror that has not been updated yet does the update and its chain in a single execution, and its next scheduled update comes at the next occurrence of its schedule; the result is recorded in the results of the field test.
 - [x] All code has explicit comments: what each function does, the definition of each type, struct and interface and of each of their fields, and detailed explanations of the complex parts of functions.
 - [x] All tests pass.
 - [x] Coverage is very high. It does not need to reach 100% when that would require checking impossible cases, or cases that are very complex to validate.

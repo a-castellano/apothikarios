@@ -31,7 +31,7 @@ percona-valkey     percona-valkey     resolute          main
 docker             docker             resolute          main
 caddy              caddy              any               main
 nodejs             nodejs             any               main
-ubuntu-security    ubuntu             resolute-security main,restricted
+ubuntu-security    ubuntu             resolute-security main
 lab                lab                resolute          latest,testing,stable
 lab-security       lab-security       resolute-security pre,pro
 lab-nodejs         lab-nodejs         any               main

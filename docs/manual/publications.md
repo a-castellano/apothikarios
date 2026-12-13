@@ -186,7 +186,7 @@ publications:
       and safepoint a known good state.
 ```
 
-`apothikarios publication inspect` shows what each component publishes, and the current state of the publication as a fragment of the configuration, with every component pinned to the snapshot it publishes. Copy the component you want to keep into the configuration under a new name to create a safepoint (see [Commands](commands.md#list-and-inspect)).
+`apothikarios publication inspect` shows what each component publishes, and the current state of the publication as a fragment of the configuration, with every component pinned to the snapshot it publishes. Copy the pin of the component you want to keep from that fragment to create a safepoint (see [Commands](commands.md#list-and-inspect)). A safepoint is a component like any other, so it is written in the configuration when the publication is created: adding a component to a publication that aptly already has makes it differ (see [What cannot change](#what-cannot-change)). To add one later, remove the publication and create it again with its new components, in two executions (see [the example of a security patch](security-patch.md#remove-the-publication-and-create-it-again-with-other-components)).
 
 aptly stores the files of a publication by component, so when two components publish the same packages, each file is published twice. On a local filesystem aptly links them and the cost is small; on storage such as S3, they are real copies.
 

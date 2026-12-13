@@ -70,7 +70,7 @@ A mirror keeps every version that its upstream repository lists, so an upstream 
 
 ### security
 
-1. `index`: one container compares the `main` and `restricted` components of `ubuntu-security` with those of `security.ubuntu.com`.
+1. `index`: one container compares the `main` component of `ubuntu-security` with that of `security.ubuntu.com`. Until 2026-12-13 it also compared `restricted`, which was removed from the test (see the results).
 2. `upgradable`: two containers list the upgrades of the image, one with its own security source and one with `ubuntu-security` in its place, and `run.sh` compares both lists. Upgrades published after the latest snapshot of the security mirrors are the expected differences.
 
 ### install

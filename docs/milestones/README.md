@@ -29,7 +29,7 @@ Milestones are listed in the order in which they are carried out.
 | 17 | [Command line](command-line.md) | Done |
 | 18 | [Packaging](packaging.md) | Done |
 | 19 | [Documentation](documentation.md) | Done |
-| 20 | [Manual mirror update](manual-mirror-update.md) | In progress |
+| 20 | [Manual mirror update](manual-mirror-update.md) | Done |
 
 ## Rules for every milestone
 
