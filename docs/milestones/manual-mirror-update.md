@@ -1,7 +1,7 @@
 # Manual mirror update
 
 - Order: 20
-- Status: Not started
+- Status: In progress
 
 ## Goal
 
@@ -28,16 +28,16 @@ The developer settled these points, which the milestone leaves open:
 
 ## Acceptance criteria
 
-- [ ] Tests check that `mirror update` takes exactly one mirror, and that a name that is not a mirror of the configuration is an error.
-- [ ] Tests check that a mirror that aptly does not have is created, with its verification keys, before it is updated.
-- [ ] Tests check the chain: the snapshot taken on new packages and not without changes, the merges regenerated and the publications updated with their promotions, the merges and publications of the chain created when aptly does not have them, and the snapshots and publications on a schedule left for it.
-- [ ] Tests check that nothing outside the chain is done: no scheduled action of another resource, and no cleaning.
-- [ ] Tests check the state file: `last_success` written after a successful update, `first_seen` when the entry is missing, nothing written after a failed update or for a mirror without `update_schedule`, and no `last_execution`.
-- [ ] Tests check the lock, with the exit codes `0` and `4`, the webhooks of each change, and the failure policy with the exit codes `2` and `3`.
-- [ ] Tests check that `--dry-run` changes neither aptly nor the state file, and reports the webhooks that would be sent.
-- [ ] An integration test against aptly updates a mirror with `mirror update` and checks its snapshot, a merge and a publication that follow from it.
-- [ ] The manual describes `mirror update`, with an example, and the reference for AI agents lists it.
+- [x] Tests check that `mirror update` takes exactly one mirror, and that a name that is not a mirror of the configuration is an error.
+- [x] Tests check that a mirror that aptly does not have is created, with its verification keys, before it is updated.
+- [x] Tests check the chain: the snapshot taken on new packages and not without changes, the merges regenerated and the publications updated with their promotions, the merges and publications of the chain created when aptly does not have them, and the snapshots and publications on a schedule left for it.
+- [x] Tests check that nothing outside the chain is done: no scheduled action of another resource, and no cleaning.
+- [x] Tests check the state file: `last_success` written after a successful update, `first_seen` when the entry is missing, nothing written after a failed update or for a mirror without `update_schedule`, and no `last_execution`.
+- [x] Tests check the lock, with the exit codes `0` and `4`, the webhooks of each change, and the failure policy with the exit codes `2` and `3`.
+- [x] Tests check that `--dry-run` changes neither aptly nor the state file, and reports the webhooks that would be sent.
+- [x] An integration test against aptly updates a mirror with `mirror update` and checks its snapshot, a merge and a publication that follow from it.
+- [x] The manual describes `mirror update`, with an example, and the reference for AI agents lists it.
 - [ ] On the field test server, `mirror update` on a mirror that has not been updated yet does the update and its chain in a single execution, and its next scheduled update comes at the next occurrence of its schedule; the result is recorded in the results of the field test.
-- [ ] All code has explicit comments: what each function does, the definition of each type, struct and interface and of each of their fields, and detailed explanations of the complex parts of functions.
-- [ ] All tests pass.
-- [ ] Coverage is very high. It does not need to reach 100% when that would require checking impossible cases, or cases that are very complex to validate.
+- [x] All code has explicit comments: what each function does, the definition of each type, struct and interface and of each of their fields, and detailed explanations of the complex parts of functions.
+- [x] All tests pass.
+- [x] Coverage is very high. It does not need to reach 100% when that would require checking impossible cases, or cases that are very complex to validate.
