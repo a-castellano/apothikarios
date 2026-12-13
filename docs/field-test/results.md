@@ -431,6 +431,81 @@ A single execution of 23 seconds, with exit code `0`, removed the snapshot, forc
 
 The packages of `sandbox` are still in `/home/ventus/packages/sandbox`, which Apothikarios never changes. The scenarios of [the plan](plan.md) that add and remove packages in `sandbox` cannot run on this server any more, unless `sandbox` goes back into the configuration.
 
+## 2026-12-13 22:37: `sandbox` back in the configuration
+
+At the developer's request, so that every scenario of [the plan](plan.md#scenarios) can run, `sandbox` went back into the configuration, both the local repo and its line in the sources of `lab`: the copy made at 22:00 was restored, after checking that it differed from the configuration only in those lines, and then removed. A `state maintain`, run without a terminal at 22:37, created it again:
+
+```text
+$ apothikarios state maintain
+to create: local_repo sandbox
+to create: publication percona
+done: local_repo.created  local_repo sandbox
+done: local_repo.updated  local_repo sandbox  packages +4 -0
+waiting: merge lab for local_repo sandbox
+waiting: merge percona-resolute-final for mirror percona-mysql-resolute, mirror percona-telemetry-resolute
+waiting: publication percona for percona-mysql
+timer: unchanged
+```
+
+`sandbox` has its 4 packages again, and no snapshot: it takes them on its schedule, at 10:10 and 16:10. Until then, the merge `lab` waits for it, and the publication `lab` keeps publishing `merge~lab~snapshot~managed~20261213170043`. `state check` reports that aptly follows the configuration, apart from the publication `percona` still to create.
+
+## 2026-12-13 22:45: `lab-safepoint`, for scenario 3
+
+[Scenario 3](plan.md#scenarios) adds a pinned safepoint. A component cannot be added to a publication that aptly already has (see [What cannot change](../manual/publications.md#what-cannot-change)): the publication has to be removed and created again. At the developer's request, so that the scenario does not touch `lab`, it runs on a publication of its own, `lab-safepoint`, added to [the plan](plan.md#resources-for-validation): `latest` publishes the merge `lab`, and `stable` is promoted from `latest`. The configuration was copied to `config.yaml.before-lab-safepoint`, which serves to remove the publication when the scenario is over, and the publication was added after `lab`:
+
+```yaml
+  lab-safepoint:
+    prefix: "lab-safepoint"
+    distribution: "resolute"
+    signing_key: repo
+    update_trigger: "update_on_new_snapshot"
+    components:
+      latest: { merge: lab }
+      stable: { promoted_from: latest }
+    comment: For scenario 3 of the field test, a safepoint added by removing the publication and creating it again.
+```
+
+The execution of the timer at 22:45 created it, with both components on the snapshot that `lab` publishes:
+
+```text
+to create: publication lab-safepoint
+to create: publication percona
+done: publication.created  publication lab-safepoint
+waiting: merge lab for local_repo sandbox
+...
+```
+
+The checks of `run.sh` include it now: `stages` prints its components, read from its `Release` file since the scenario changes them, checks that `stable` follows `latest`, and, once it has a `safepoint`, that the safepoint does not change ([the checks](checks.md#stages)). At 22:46, `signatures` passed with `lab-safepoint` among the signed publications, and `stages` showed its two components with the same 20 packages as `lab`.
+
+### What comes next
+
+The next review covers the period from 19:35 on 2026-12-13, the end of [the previous one](#2026-12-13-1935-the-executions-since-1745), and follows [the review procedure](review.md):
+
+```sh
+ssh ventus@repo.windmaker.net bash -s 2026-12-13 19:35 < docs/field-test/checks/review-server.sh
+docs/field-test/checks/run.sh
+```
+
+The configuration of the server is the one of [the plan](plan.md), without `ubuntu-security-restricted`, which was removed at 19:35. `sandbox` was removed at 22:00 and created again at 22:37, and `lab-safepoint` was added at 22:45, so the period has the `done` lines and webhooks of all three. Each scheduled action happens in the first execution of the timer after its time, so an update at 00:05 shows up in the execution of 00:15. Every execution reports `waiting: merge lab for local_repo sandbox` until the first snapshot of `sandbox`. Until about 19:00 on 2026-12-14, the review should find:
+
+| Time | Expected |
+| ---- | -------- |
+| 2026-12-13 21:30 | `lab-security-daily` switches to the latest snapshot of `ubuntu-security-main`, if it does not publish it yet. |
+| 2026-12-13 22:15 | The cleaning of `lab`, with nothing to remove: the merge has a single snapshot. |
+| 2026-12-13 23:30 | The cleaning of `ubuntu-security-main`, with nothing to remove: its snapshots are younger than 7 days. |
+| 2026-12-14 00:15, 06:15, 12:15, 18:15 | The updates of `ubuntu-security-main`. Each one that brings changes gives a snapshot, `ubuntu-security` and the `pre` component of `lab-security` switched to it, and `pro` switched to what `pre` had before. These are the first updates of the security mirror with `TMPDIR` on disk: they must end without errors (finding 6), and `sudo ls -A /var/lib/aptly/tmp` must be empty between executions. |
+| 2026-12-14 03:30, 15:30 | The updates of `nodejs`, with `nodejs` and `lab-nodejs` following each new snapshot. |
+| 2026-12-14 08:30 | The second update of `golang`. If it brings changes: a snapshot and the publication `golang` switched to it. The merge `lab` still waits for `sandbox`. |
+| 2026-12-14 09:30, 09:45 | The first updates of `percona-mysql-resolute` and `percona-telemetry-resolute`; then the merge `percona-resolute-final` and the publication `percona`, the last resources still to create. From then on, `state check` lists nothing to create, and the `percona` check of `run.sh` runs instead of being skipped. |
+| 2026-12-14 10:15 | The first snapshot of `sandbox`, with the `scheduled` origin; then a new snapshot of the merge `lab`, from the last two snapshots of `golang`, or its only one if the update of 08:30 brought nothing, and that of `sandbox`, and the publication `lab` with `latest` on the new merge, `testing` on what `latest` had and `stable` on what `testing` had. `lab-safepoint` too: `latest` on the new merge, and `stable` on what `latest` had. From then on, its two components differ, as scenario 3 needs. |
+| 2026-12-14 11:30 | The first scheduled update of `docker-resolute`, which was updated by hand at 19:39 on 2026-12-13. |
+| 2026-12-14 13:30, 14:00 | The update of `caddy`, and its scheduled snapshot, taken only if the update changed its packages. |
+| 2026-12-14 16:15 | No new snapshot of `sandbox`, unless its directory changed: a scheduled snapshot of a resource that did not change is skipped. |
+
+There are no cleanings on Sunday until 2026-12-20. The update of `percona-valkey-91-resolute`, at 19:30, and the cleaning of `sandbox`, at 22:00, come after the review.
+
+The [scenarios](plan.md#scenarios) are still to do, when the developer asks for them. Scenario 3 runs on `lab-safepoint` once `latest` and `stable` publish different snapshots, after 10:15; moving the merge `lab` afterwards, as scenario 2 does, shows the safepoint staying while the others move. When it is over, the developer decides whether `lab-safepoint` stays; `config.yaml.before-lab-safepoint` is the configuration without it.
+
 ---
 
 _Written by an AI agent (Claude) at the developer's request, while it carried out the plan._

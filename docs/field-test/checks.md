@@ -12,7 +12,7 @@ The scripts are stored in [`checks/`](checks/):
 | `container/mirrors.sh` | the containers | The check of the publications copied from `packages.windmaker.net`. |
 | `container/security.sh` | the containers | The check of `ubuntu-security`. |
 | `container/install.sh` | the containers | Installs packages from the publications and runs them. |
-| `container/stages.sh` | the containers | What `lab`, `lab-security`, `lab-nodejs` and `lab-security-daily` offer. |
+| `container/stages.sh` | the containers | What `lab`, `lab-security`, `lab-nodejs`, `lab-security-daily` and `lab-safepoint` offer. |
 
 ## Running them
 
@@ -79,13 +79,13 @@ One container installs, from the publications, `apothikarios`, `caddy`, `nodejs`
 
 ### stages
 
-One container prints, for each component of `lab`, `lab-security`, `lab-nodejs` and `lab-security-daily`, a digest of its list of packages and the number of packages, and checks:
+One container prints, for each component of `lab`, `lab-security`, `lab-nodejs`, `lab-security-daily` and `lab-safepoint`, a digest of its list of packages and the number of packages, and checks:
 
 - `lab`: the highest version of `golang-go` goes from newest to oldest along `latest`, `testing` and `stable`;
 - `lab-nodejs`: the `nodejs` versions it offers, which build up over the last three snapshots of the mirror;
 - `lab-security-daily`: the `Date` of its `Release` file, which changes once a day, after 21:30.
 
-`run.sh` then compares the digests with those of the previous run. When a component changed, the component promoted from it must now offer what it offered before: `testing` what `latest` offered, `stable` what `testing` offered, and `pro` what `pre` offered. When it did not change, neither must the promoted one. A component that changed more than once between two runs gives a `DIFF`, since the run in between is missing: the `publication.updated` webhooks of the server then show each step.
+`run.sh` then compares the digests with those of the previous run. When a component changed, the component promoted from it must now offer what it offered before: `testing` what `latest` offered, `stable` what `testing` offered, `pro` what `pre` offered, and in `lab-safepoint`, `stable` what `latest` offered. When it did not change, neither must the promoted one. The `safepoint` component of `lab-safepoint`, pinned during [scenario 3](plan.md#scenarios), must offer the same packages in every run. The components of `lab-safepoint` are read from its `Release` file, since that scenario changes them. A component that changed more than once between two runs gives a `DIFF`, since the run in between is missing: the `publication.updated` webhooks of the server then show each step.
 
 ---
 

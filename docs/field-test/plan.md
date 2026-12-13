@@ -172,7 +172,8 @@ These resources do not exist in `packages.windmaker.net`. They exercise the feat
 
 - Local repo `sandbox`: a few packages, synchronized one to one with its directory (`maintain_sync_with_folder`), with snapshots on a schedule, twice a day, and a short retention cleaned every day. The scenarios add and remove packages in its directory.
 - Merge `lab`: the last two snapshots of the `golang` mirror, then `sandbox`, with the newest version winning and a new merge for each new snapshot of a source.
-- Publication `lab` (prefix `lab`, distribution `resolute`): component `latest` publishes the merge `lab`, `testing` is promoted from `latest`, and `stable` from `testing`. A pinned safepoint is added during the scenarios.
+- Publication `lab` (prefix `lab`, distribution `resolute`): component `latest` publishes the merge `lab`, `testing` is promoted from `latest`, and `stable` from `testing`.
+- Publication `lab-safepoint` (prefix `lab-safepoint`, distribution `resolute`): component `latest` publishes the merge `lab`, and `stable` is promoted from `latest`. Scenario 3 adds a pinned safepoint to it. It was added to the configuration on 2026-12-13, after the setup, so that the scenario does not touch `lab`.
 - Publication `lab-security` (prefix `lab-security`, distribution `resolute-security`): the two stages of a promotion on an origin that changes several times a day. Component `pre` publishes the latest snapshot of the `ubuntu-security-main` mirror, and `pro` is promoted from `pre`, so that `pro` always publishes what `pre` published before its last change. `lab` shows the same with three stages, but only moves when the Go PPA or `sandbox` change; `lab-security` moves without intervention.
 - Publication `lab-nodejs` (prefix `lab-nodejs`, distribution `any`): the last three snapshots of the `nodejs` mirror, merged with `no_remove`, so that it keeps the Node.js versions that NodeSource drops. It is not signed, to test `sign: false`.
 - Publication `lab-security-daily` (prefix `lab-security-daily`, distribution `resolute-security`): the `ubuntu-security-main` mirror, updated on a schedule once a day, while the mirror is updated four times a day. Its snapshots pile up and only the latest one is published.
@@ -465,6 +466,15 @@ publications:
       latest: { merge: lab }
       testing: { promoted_from: latest }
       stable: { promoted_from: testing }
+  lab-safepoint:
+    prefix: "lab-safepoint"
+    distribution: "resolute"
+    signing_key: repo
+    update_trigger: "update_on_new_snapshot"
+    components:
+      latest: { merge: lab }
+      stable: { promoted_from: latest }
+    comment: For scenario 3 of the field test, a safepoint added by removing the publication and creating it again.
   lab-security:
     prefix: "lab-security"
     distribution: "resolute-security"
@@ -531,7 +541,7 @@ Once the first day has filled the mirrors, each scenario makes a temporary chang
 | - | -------- | -------- |
 | 1 | A new package in the directory of `any`, such as an `apothikarios` package built from the current code | `local_repo.updated`, `snapshot.created`, `publication.updated` of `any` in the next execution, and the new version in the client |
 | 2 | A package removed from the directory of `sandbox`, and another one added | the package removed from the repo by the synchronization, and a new snapshot only at the next snapshot schedule; the merge `lab` regenerated and `lab` updated, with `latest` moving and `testing` and `stable` following one step behind |
-| 3 | A safepoint: a component of `lab` pinned to the snapshot that `stable` publishes, copied from `apothikarios publication inspect lab` | the pinned component stays on its snapshot while the others move |
+| 3 | A safepoint in `lab-safepoint`, once `latest` and `stable` publish different snapshots: a component `safepoint` pinned to the snapshot that `stable` publishes, copied from `apothikarios publication inspect lab-safepoint`. First added to the configuration as it is, then the publication removed from the configuration, its removal accepted in a terminal, and the publication added back with the three components (see [Remove the publication and create it again](../manual/security-patch.md#remove-the-publication-and-create-it-again-with-other-components)); then the merge `lab` moved, for example with scenario 2 | added as it is, the publication differs from the configuration: `state check` reports its components, and `state maintain` does not touch it. Created again, `safepoint` stays on its snapshot while `latest` and `stable` move |
 | 4 | `apothikarios snapshot create mirror golang` | a snapshot with the `custom` origin, counted by the retention |
 | 5 | A publication removed from the configuration | a warning in the scheduled executions, and the question in a manual one, answered no; then the publication restored |
 | 6 | A field of `original_repo` changed for a mirror, such as its architectures | `state check` reports the field and both values, and `state maintain` blocks the mirror and what depends on it; then the change undone |

@@ -1,5 +1,5 @@
-# Check: publications with stages (lab, lab-security), lab-nodejs and
-# lab-security-daily. It prints what each component offers now; run.sh keeps
+# Check: publications with stages (lab, lab-security, lab-safepoint),
+# lab-nodejs and lab-security-daily. It prints what each component offers now; run.sh keeps
 # that output and compares it with the previous run, to check the promotions.
 #
 # For each component it prints one line:
@@ -11,7 +11,7 @@
 . /checks/common.sh
 
 install_key
-for name in lab lab-security lab-security-daily; do
+for name in lab lab-security lab-security-daily lab-safepoint; do
 	published "$name" && add_publication "$name"
 done
 if published lab-nodejs; then
@@ -19,7 +19,7 @@ if published lab-nodejs; then
 fi
 apt_update || { result FAIL "apt-get update"; exit 1; }
 
-for name in lab lab-security lab-nodejs lab-security-daily; do
+for name in lab lab-security lab-nodejs lab-security-daily lab-safepoint; do
 	if ! published "$name"; then
 		result SKIP "$name is not published yet"
 		continue

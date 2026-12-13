@@ -23,6 +23,8 @@ STATE_DIR="${STATE_DIR:-$HOME/.local/state/apothikarios-field-test}"
 HERE="$(cd "$(dirname "$0")" && pwd)"
 
 # name prefix distribution components, as in the configuration of the test.
+# Components * are read from the Release file of the publication, for a
+# publication whose components change during a scenario.
 PUBLICATIONS='
 any                .                  any               main
 golang             golang             resolute          golang
@@ -36,6 +38,7 @@ lab                lab                resolute          latest,testing,stable
 lab-security       lab-security       resolute-security pre,pro
 lab-nodejs         lab-nodejs         any               main
 lab-security-daily lab-security-daily resolute-security main
+lab-safepoint      lab-safepoint      resolute          *
 '
 
 input="$(mktemp -d)"
@@ -49,8 +52,11 @@ while read -r name prefix suite components; do
 	[ -z "$name" ] && continue
 	base="https://$REPO"
 	[ "$prefix" != "." ] && base="$base/$prefix"
-	if curl -fsS -o /dev/null "$base/dists/$suite/InRelease" 2>/dev/null ||
-		curl -fsS -o /dev/null "$base/dists/$suite/Release" 2>/dev/null; then
+	if curl -fsS -o "$input/release" "$base/dists/$suite/InRelease" 2>/dev/null ||
+		curl -fsS -o "$input/release" "$base/dists/$suite/Release" 2>/dev/null; then
+		if [ "$components" = "*" ]; then
+			components="$(awk '/^Components: /{ $1 = ""; sub(/^ /, ""); gsub(/ /, ","); print; exit }' "$input/release")"
+		fi
 		echo "$name $prefix $suite $components" >>"$input/publications"
 	else
 		echo "SKIP $name is not published yet"
@@ -114,6 +120,8 @@ check_stages() {
 		promotion lab latest testing "$previous" "$STATE_DIR/stages.$run_id"
 		promotion lab testing stable "$previous" "$STATE_DIR/stages.$run_id"
 		promotion lab-security pre pro "$previous" "$STATE_DIR/stages.$run_id"
+		promotion lab-safepoint latest stable "$previous" "$STATE_DIR/stages.$run_id"
+		pinned lab-safepoint safepoint "$previous" "$STATE_DIR/stages.$run_id"
 	else
 		echo "INFO stages: no previous run to compare the promotions with"
 	fi
@@ -141,6 +149,21 @@ promotion() {
 		echo "PASS $name: $from changed, and $to now offers what $from offered before"
 	else
 		echo "DIFF $name: $from changed, but $to does not offer what $from offered in the previous run; $from may have changed more than once since then: check the publication.updated webhooks"
+	fi
+}
+
+# pinned <publication> <component> <previous> <current>: a pinned component
+# offers the same packages in both runs.
+pinned() {
+	local name="$1" component="$2" before now
+	before="$(awk -v n="$name" -v c="$component" '$2 == n && $3 == c { print $4 }' "$3")"
+	now="$(awk -v n="$name" -v c="$component" '$2 == n && $3 == c { print $4 }' "$4")"
+	if [ -z "$before" ] || [ -z "$now" ]; then
+		echo "SKIP $name: $component is not in both runs"
+	elif [ "$before" = "$now" ]; then
+		echo "PASS $name: $component, which is pinned, did not change"
+	else
+		echo "FAIL $name: $component changed, although it is pinned"
 	fi
 }
 
