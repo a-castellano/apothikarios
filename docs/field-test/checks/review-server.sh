@@ -15,7 +15,8 @@ set -uo pipefail
 
 since="$*"
 [ -n "$since" ] || { echo "usage: review-server.sh <since>" >&2; exit 2; }
-since_utc="$(date -u -d "$since" +%Y-%m-%dT%H:%M:%SZ)"
+# date -u would also read the time as UTC: read it in local time first.
+since_utc="$(date -u -d "@$(date -d "$since" +%s)" +%Y-%m-%dT%H:%M:%SZ)"
 section() { printf '\n==== %s\n' "$1"; }
 
 section "machine"
@@ -33,7 +34,7 @@ echo "finished: $(grep -c '^Finished apothikarios.service' <<<"$journal")"
 echo "failed:   $(grep -c 'Failed with result' <<<"$journal")"
 grep -E 'Main process exited|Failed with result' <<<"$journal" | sort | uniq -c
 echo "-- report lines, by kind"
-grep -oE '^(done|failed|blocked|waiting|warning|would do): [a-z_.]+|^nothing to do|^aptly database has been cleaned up|^timer: .*' <<<"$journal" | sort | uniq -c
+grep -oE '^(to create|done|failed|blocked|waiting|warning|would do): [a-z_.]+|^nothing to do|^aptly database has been cleaned up|^timer: .*' <<<"$journal" | sort | uniq -c
 echo "-- failed, blocked and warning lines"
 grep -E '^(failed|blocked|warning):' <<<"$journal" | sort | uniq -c
 echo "-- error records"
@@ -41,9 +42,24 @@ grep '"level":"ERROR"' <<<"$journal" | jq -r '[.time, .msg, .error // ""] | @tsv
 echo "-- changes made"
 journalctl --user -u apothikarios.service --since "$since" -o short-iso --no-pager | grep -E ' (done|failed): ' | cut -c1-250
 
-section "longest executions since $since"
-journalctl --user -u apothikarios.service --since "$since" -o cat --no-pager |
-	grep -oE 'Consumed .* wall clock time' | sort -t' ' -k5 -h | tail -3
+section "longest executions since $since, with the time they ended"
+# systemd writes the wall clock time as "12.780s", "1min 2.345s" or
+# "1h 2min 3.456s": it is turned into seconds to sort it.
+journalctl --user -u apothikarios.service --since "$since" -o short-iso --no-pager |
+	sed -nE 's/^([^ ]+) .* over (.*) wall clock time.*/\1\t\2/p' |
+	awk -F'\t' '{
+		seconds = 0
+		n = split($2, part, " ")
+		for (i = 1; i <= n; i++) {
+			value = part[i] + 0
+			if (part[i] ~ /ms$/) seconds += value / 1000
+			else if (part[i] ~ /us$/) seconds += value / 1000000
+			else if (part[i] ~ /min$/) seconds += value * 60
+			else if (part[i] ~ /h$/) seconds += value * 3600
+			else seconds += value
+		}
+		printf "%10.3fs  %s\n", seconds, $1
+	}' | sort -n | tail -3
 
 section "state check"
 apothikarios state check

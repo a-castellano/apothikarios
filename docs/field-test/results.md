@@ -12,11 +12,13 @@ Every problem found, and its state. Each one is described in the entry where it 
 | 2 | 2026-12-13 | The keyserver failed once while aptly added the Caddy verification key; the mirror that needed it could not be created in that execution | upstream | Recovered by the next execution, as designed |
 | 3 | 2026-12-13 | The systemd user manager of `ventus` did not have the `aptly-api` group, because it had started before `ventus` joined it | server | Fixed: the manager was restarted |
 | 4 | 2026-12-13 | The webhook recorder listened on every interface: a Caddy site address does not limit the interface | server | Fixed: `bind 127.0.0.1` |
+| 5 | 2026-12-13 | `review-server.sh` read the time of the previous review as UTC, so it left out the webhooks of the first hour, and sorted the executions by CPU time instead of their duration | review script | Fixed in `checks/review-server.sh` |
 
-None of them is a problem of Apothikarios. Two observations about it, which do not break anything:
+None of them is a problem of Apothikarios. Three observations about it, which do not break anything:
 
 - After `config init`, the message says `edit it and run the command again`, which reads oddly when the command was `config init` itself, which has nothing to run again.
 - aptly 1.6.3 answers `{"Version":"1.6.3\n"}`, with a newline in the version; Apothikarios accepts it.
+- Every aptly task that does not end at once takes at least 10 seconds, the first interval at which Apothikarios asks for its state ([decision 0012](../decisions/0012-aptly-api-client.md)): a snapshot of 4 packages makes an execution of 13 seconds. With an execution every 15 minutes, it does not matter.
 
 ## 2026-12-13: setup and first checks
 
@@ -111,6 +113,159 @@ The setup is finished. The first review, done as [the review procedure](review.m
 On 2026-12-14, the other mirrors get their first update: `nodejs` again at 03:20, `golang` at 08:20, which also creates the merge `lab` and the publications `golang` and `lab`, the Percona mirrors at 09:20 and 09:40, with the merge `percona-resolute-final` and the publication `percona`, and `docker-resolute` at 11:20. From then on, every publication exists, and every check of `run.sh` runs.
 
 The scenarios of the plan are still to do, when the developer asks for them.
+
+## 2026-12-13 17:45: first review, from 13:00
+
+The first review, done as [the review procedure](review.md) says, covers the executions from 13:00 to 17:30.
+
+### Executions
+
+19 executions of the timer, one every 15 minutes, all of them ended with `Result=success` and exit code `0`. No `failed:`, `blocked:` or `warning:` line, and no error record. Each execution reported `timer: unchanged`, and the merges and publications whose origins have no snapshot yet as `waiting:`: both merges in each execution, and the publications, 11 until 13:45, 10 until 15:15 and 8 since 15:30.
+
+The longest executions were those that made changes, since each aptly task takes at least 10 seconds (see the observations above):
+
+```text
+    13.192s  2026-12-13T16:15:33+01:00
+    32.734s  2026-12-13T14:00:52+01:00
+    52.863s  2026-12-13T15:31:12+01:00
+```
+
+### What changed
+
+Every change of the timeline that [the previous entry](#what-comes-next) expected up to 16:15 happened at its time, in the first execution after it:
+
+```text
+2026-12-13T13:30:32+01:00 done: mirror.updated  mirror caddy  packages +41 -0
+2026-12-13T14:00:52+01:00 done: snapshot.created  mirror caddy  snapshot mirror~caddy~snapshot~scheduled~20261213130022  packages +41 -0
+2026-12-13T14:00:52+01:00 done: publication.created  publication caddy
+2026-12-13T15:31:12+01:00 done: mirror.updated  mirror nodejs  packages +26 -0
+2026-12-13T15:31:12+01:00 done: snapshot.created  mirror nodejs  snapshot mirror~nodejs~snapshot~managed~20261213143032  packages +26 -0
+2026-12-13T15:31:12+01:00 done: publication.created  publication lab-nodejs
+2026-12-13T15:31:12+01:00 done: publication.created  publication nodejs
+2026-12-13T16:15:33+01:00 done: snapshot.created  local_repo sandbox  snapshot local_repo~sandbox~snapshot~scheduled~20261213151522  packages +4 -0
+```
+
+- `caddy` took its snapshot at 14:00 with the `scheduled` origin, and its publication was created with it.
+- `nodejs`, updated at 15:30, took a snapshot with the `managed` origin in the same execution, since it takes them on new packages, and both publications that use it, `nodejs` and `lab-nodejs`, were created with it.
+- `sandbox` took its first snapshot at 16:15, with the `scheduled` origin. The merge `lab` still waits for `golang`, which is first updated tomorrow at 08:20.
+- No snapshot was removed: no cleaning time has come yet.
+
+The recorder received 8 webhooks, one for each `done:` line and none more: `mirror.updated` (2), `snapshot.created` (3) and `publication.created` (3). Each publication was created with the snapshot that its webhook names.
+
+`state check` at 17:43 ended with `aptly follows the configuration` and exit code `0`, with the 8 publications whose origins have no snapshot yet as `to create:`: `docker`, `golang`, `lab`, `lab-security`, `lab-security-daily`, `percona`, `percona-valkey` and `ubuntu-security`.
+
+### Checks
+
+`run.sh` at 17:43, from a machine of the network. `any`, `caddy`, `nodejs` and `lab-nodejs` were published; the checks of the other 8 publications were skipped. Every check that ran passed:
+
+```text
+== signatures
+PASS apt-get update accepts every signed publication with the key: any caddy nodejs
+PASS without the key, APT refuses any with NO_PUBKEY
+E: The repository 'http://repo.windmaker.net/lab-nodejs any Release' is not signed.
+PASS without trusted=yes, APT refuses the unsigned lab-nodejs
+PASS with trusted=yes, APT accepts lab-nodejs
+PASS over https://, with the certificate of repo.windmaker.net checked, APT accepts any
+== mirrors
+PASS any: the same 35 packages
+...
+PASS caddy: the same 41 packages
+INFO caddy: caddy 2.11.9 here, 2.11.9 upstream
+PASS nodejs: the same 26 packages
+INFO nodejs: nodejs 26.15.0-1nodesource1 here, 26.15.0-1nodesource1 upstream
+== install
+PASS apothikarios 0.0.0~git20261213104058.9dc8cde from any installs; apothikarios --version: apothikarios 0.0.0~git20261213104058.9dc8cde
+PASS caddy 2.11.9 from caddy installs; caddy version: v2.11.9 h1:...
+PASS nodejs 26.15.0-1nodesource1 from nodejs installs; node --version: v26.15.0
+== stages
+INFO lab-nodejs: nodejs versions offered: 26.0.0-1nodesource1 ... 26.15.0-1nodesource1
+PASS lab-nodejs offers nodejs
+INFO stage lab-nodejs main 4b34a6d2d7720575 26
+INFO stages: no previous run to compare the promotions with
+```
+
+`caddy` and `nodejs` have the same packages as their upstream repositories, and their main packages install and run. `lab-nodejs` publishes a single snapshot of `nodejs` so far, so it offers the 23 `nodejs` versions that the mirror has; the versions that NodeSource drops will only show once the mirror has three snapshots. This run recorded the stages, which the next one compares with.
+
+### Disk
+
+aptly used 2.0 GB, against 456 MB at 13:05: the packages of `caddy` and `nodejs` in its pool. `du` gives 2.0 GB for `pool` and for `public` alike, and 2.0 GB for both together, since the published files are hard links to those of the pool.
+
+### Findings
+
+The first run of `review-server.sh` gave one `mirror.updated` webhook against two `mirror.updated` lines in the reports: the update of `caddy` at 13:30 had no webhook. Its webhook was in the log of the recorder:
+
+```text
+["2026-12-13T12:30:32Z","mirror.updated","caddy","8674001f-295e-4306-b430-d5882e96fa67"]
+```
+
+The script turned the time of the previous review into UTC with `date -u -d "2026-12-13 13:00"`, which also reads the time it is given as UTC, so it only looked at the webhooks from 14:00 on. The same run listed executions of about 3 seconds as the longest ones, since it sorted the `Consumed` lines of systemd by their fifth word, `over`, instead of by their duration. Both are fixed in the script, and its second run gave the results above (finding 5). Neither is a problem of Apothikarios.
+
+### What comes next
+
+The rest of the timeline of the first day, from 18:15 on: the first update of the security mirrors, with `ubuntu-security` and `lab-security` created, `percona-valkey` at 19:30, `lab-security-daily` at 21:30, the first cleanings of `sandbox`, `lab` and the security mirrors, and at 00:15 the first promotion of `lab-security`. The next review starts at 17:45.
+
+## 2026-12-13 17:50: the first update of golang brought forward
+
+At the developer's request, the first update of the mirror `golang`, due on 2026-12-14 at 08:20, was brought forward to the execution of 18:00, so that the merge `lab` and the publications `golang` and `lab` could be seen the same day.
+
+Apothikarios has no command to update a mirror outside its schedule: the commands of [decision 0008](../decisions/0008-command-line-interface.md) only force a snapshot (`snapshot create`) or the synchronization of a local repo (`local-repo sync`), and `REQ-088` says that the scheduled action of a new resource does not run before the first time of its schedule. `snapshot create mirror golang` does not help either, since Apothikarios does not take a snapshot of an empty mirror. The way to do it is to change the schedule of the mirror in the configuration, as a user would, and to restore it afterwards.
+
+### The change
+
+At 17:50, with a copy of the configuration kept aside, the `update_schedule` of `golang` was moved to 17:55, the first time before the execution of 18:00 that does not fall on the update of the security mirrors at 18:15:
+
+```text
+149c149
+<     update_schedule: { weekday: "*", hour: 8, minute: 20 }
+---
+>     update_schedule: { weekday: "*", hour: 17, minute: 55 }
+```
+
+`apothikarios config check` found it valid, and `state check` still ended with `aptly follows the configuration`: a schedule is not a field that aptly holds, so changing it is not a difference with aptly.
+
+### The execution of 18:00
+
+It ran in 53.2 seconds, with exit code `0`, and did in a single execution every step that follows from the update:
+
+```text
+to create: publication docker
+to create: publication golang
+to create: publication lab
+...
+done: mirror.updated  mirror golang  packages +20 -0
+done: snapshot.created  mirror golang  snapshot mirror~golang~snapshot~managed~20261213170032  packages +20 -0
+done: merge.created  merge lab  snapshot merge~lab~snapshot~managed~20261213170043  packages +20 -0
+done: publication.created  publication golang
+done: publication.created  publication lab
+timer: unchanged
+```
+
+The `to create:` lines list what aptly lacked when the execution started, before its work, as [the manual](../manual/commands.md#state-maintain) says, so `golang` and `lab` are listed and then created.
+
+The recorder received 5 webhooks, one for each `done:` line:
+
+```text
+2026-12-13T17:00:32Z  mirror.updated       mirror golang                                                 +20 -0
+2026-12-13T17:00:42Z  snapshot.created     mirror golang   mirror~golang~snapshot~managed~20261213170032 +20 -0
+2026-12-13T17:00:53Z  merge.created        merge lab       merge~lab~snapshot~managed~20261213170043     +20 -0
+2026-12-13T17:01:03Z  publication.created  publication golang  golang=mirror~golang~snapshot~managed~20261213170032
+2026-12-13T17:01:13Z  publication.created  publication lab     latest=merge~lab~... stable=merge~lab~... testing=merge~lab~...
+```
+
+What aptly holds afterwards, read through its API:
+
+- The snapshot of `golang` has the 20 packages of the PPA, among them two versions of `golang-1.25`, `golang-1.25-doc` and `golang-1.25-src` (`1.25.7` and `1.25.8`).
+- The merge `lab` was made from that snapshot and the one of `sandbox`, in the order of the configuration (`Merged from sources: 'mirror~golang~snapshot~managed~20261213170032', 'local_repo~sandbox~snapshot~scheduled~20261213151522'`). With `merge_rule: latest`, it keeps only the newest version of each package: 17 packages of `golang`, without the three `1.25.7` ones, and 3 of `sandbox`, without `nfpm` `2.32.0`, which `nfpm` `2.41.1` replaces. That makes the 20 packages of its webhook.
+- `golang` only has one snapshot, so the merge uses one of the two that `last: 2` asks for; the second one comes with the next update that brings changes.
+- The three components of `lab`, `latest`, `testing` and `stable`, publish the same snapshot. That is what [the manual](../manual/publications.md#promotion) says of a new publication: nothing was published before, so a promoted component starts with what its origin starts with. The stages will part from the next change of the merge on.
+
+### Undoing it
+
+At 18:02, the copy of the configuration was put back, the same as before the change (`cmp` found no difference), and `config check` and `state check` ended as before. The state file records the update of 17:00:32Z, so the next update of `golang` is the one of its schedule, on 2026-12-14 at 08:20:
+
+```text
+[["resources","mirror","golang","update_schedule"],{"first_seen":"2026-12-13T11:52:34Z","last_success":"2026-12-13T17:00:32Z"}]
+```
 
 ---
 
