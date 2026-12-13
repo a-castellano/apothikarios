@@ -36,6 +36,7 @@ Apothikarios is written in Go. Its design is written down before its code:
 - [Requirements](docs/requirements/): what Apothikarios must do.
 - [Design decisions](docs/decisions/): how it is built.
 - [Milestones](docs/milestones/): the steps of the implementation, with their acceptance criteria.
+- [Pending for the next version](docs/next-version.md): topics left for the version after the first one.
 
 [`AGENTS.md`](AGENTS.md) describes the structure of the code, how the tests run in the development container and the conventions of the project.
 
