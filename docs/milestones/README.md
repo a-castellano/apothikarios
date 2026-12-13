@@ -27,7 +27,7 @@ Milestones are listed in the order in which they are carried out.
 | 15 | [systemd units](systemd-units.md) | Done |
 | 16 | [Use cases](use-cases.md) | Done |
 | 17 | [Command line](command-line.md) | Done |
-| 18 | [Packaging](packaging.md) | In progress |
+| 18 | [Packaging](packaging.md) | Done |
 | 19 | [Documentation](documentation.md) | Not started |
 
 ## Rules for every milestone

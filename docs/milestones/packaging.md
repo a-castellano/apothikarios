@@ -1,7 +1,7 @@
 # Packaging
 
 - Order: 18
-- Status: In progress
+- Status: Done
 
 ## Goal
 
@@ -27,11 +27,11 @@ The developer settled these points, which the decisions leave open:
 
 ## Acceptance criteria
 
-- [ ] The nfpm configuration builds a `.deb` package whose contents are exactly `/usr/bin/apothikarios`, `/usr/share/apothikarios/config.schema.json` and `/usr/share/doc/apothikarios/changelog.Debian.gz`.
-- [ ] The packaged schema is the same file as the one embedded in the executable.
-- [ ] Packages are built for `amd64` and `arm64`, each with an executable for its architecture.
-- [ ] Tests check the version of a tagged build, of a build after a tag, and of a build without tags, and that it is a valid Debian version.
-- [ ] Tests check that the schema line of a tagged build points to `v<version>.schema.json`, and that of every development build to `dev.schema.json`.
-- [ ] The package installs in a container of `harbor.windmaker.net/limani/base`, and `apothikarios --version` prints the version of the package.
-- [ ] The `Makefile` target builds the package inside the development container.
-- [ ] The CI pipeline builds the package and passes.
+- [x] The nfpm configuration builds a `.deb` package whose contents are exactly `/usr/bin/apothikarios`, `/usr/share/apothikarios/config.schema.json` and `/usr/share/doc/apothikarios/changelog.Debian.gz`.
+- [x] The packaged schema is the same file as the one embedded in the executable.
+- [x] Packages are built for `amd64` and `arm64`, each with an executable for its architecture.
+- [x] Tests check the version of a tagged build, of a build after a tag, and of a build without tags, and that it is a valid Debian version.
+- [x] Tests check that the schema line of a tagged build points to `v<version>.schema.json`, and that of every development build to `dev.schema.json`.
+- [x] The package installs in a container of `harbor.windmaker.net/limani/base`, and `apothikarios --version` prints the version of the package.
+- [x] The `Makefile` target builds the package inside the development container.
+- [x] The CI pipeline builds the package and passes.
