@@ -6,31 +6,38 @@ The development of this project (pipelines, issues, etc.) should be followed dir
 
 Αποθηκάριος (apothikarios, Greek for "storekeeper") aims to be a utility for managing [aptly](https://www.aptly.info/) mirrors, local repos, snapshots and publications, with declarative config, update schedules, automatic publications and improved management of aptly resources.
 
-## Project definition
+## How it works
 
-The project is in its definition phase. Requirements and design decisions are written down before any implementation starts:
+You describe in a single YAML file the mirrors, local repos, merges and publications that aptly must have, and how each one behaves: when a mirror is updated, when snapshots are taken and how many are kept, which snapshots a merge combines, and which components a publication serves. Apothikarios reads that file and talks to the aptly API to make aptly match it:
 
-- [Requirements](docs/requirements/)
-- [Design decisions](docs/decisions/)
-- [Milestones](docs/milestones/)
+- It creates the resources of the configuration that aptly does not have, and reports those that aptly has but the configuration does not.
+- It adds the packages of a directory to each local repo, updates mirrors on their schedules, and takes a snapshot only when something changed.
+- It regenerates merges when their sources get new snapshots, and switches publications to the new snapshots, with pinning to fixed snapshots and promotion between components, so that a `main` component only publishes what a `latest` component published before.
+- It removes the old snapshots that the retention of each resource no longer keeps.
+- It sends a webhook for every change, with the packages that each new snapshot adds and removes.
 
-## Configuration schema
+Apothikarios does not stay running: a systemd timer, or any other scheduler, runs `apothikarios state maintain` regularly, and each execution does whatever has become due since the previous one. Every command that changes something can show what it would do first, with `--dry-run`.
 
-The configuration file is checked against a [JSON Schema](https://json-schema.org/), which is published for each version of Apothikarios at:
+## Documentation
 
-```text
-https://apothikarios.windmaker.net/<version>.schema.json
-```
+The [manual](docs/manual/) explains how to install, configure and use Apothikarios:
 
-where `<version>` is the Git tag of the version, such as `v1.2.0`. The schema of the `develop` branch, which changes with it, is published at `https://apothikarios.windmaker.net/dev.schema.json`.
+- [Installation](docs/manual/installation.md)
+- [Configuration](docs/manual/configuration.md), with every kind of resource in the chapters that follow it
+- [Commands](docs/manual/commands.md)
+- [Running Apothikarios regularly](docs/manual/timer.md)
+- [Webhooks](docs/manual/webhooks.md)
+- [Reference for AI agents](docs/manual/ai-agents.md) that operate Apothikarios
 
-Keep this line at the start of the configuration file, pointing to the schema of the version in use, so that editors that use `yaml-language-server` check the file while you write it:
+## Development
 
-```yaml
-# yaml-language-server: $schema=https://apothikarios.windmaker.net/<version>.schema.json
-```
+Apothikarios is written in Go. Its design is written down before its code:
 
-Apothikarios writes this line only when it creates the configuration file. After an upgrade, change the version in the line yourself.
+- [Requirements](docs/requirements/): what Apothikarios must do.
+- [Design decisions](docs/decisions/): how it is built.
+- [Milestones](docs/milestones/): the steps of the implementation, with their acceptance criteria.
+
+[`AGENTS.md`](AGENTS.md) describes the structure of the code, how the tests run in the development container and the conventions of the project.
 
 ## Credits
 
@@ -38,4 +45,4 @@ The header image was generated with AI (ChatGPT). It features an adaptation of t
 
 ---
 
-_The structure, the Configuration schema section and the Credits section of this README were written by an AI agent (Claude), the Configuration schema section from the developer's answers; the description and the mirror notice were dictated by the developer and proofread by an AI agent (Claude)._
+_The structure and the How it works, Documentation, Development and Credits sections of this README were written by an AI agent (Claude); the description and the mirror notice were dictated by the developer and proofread by an AI agent (Claude). The Configuration schema section, written by an AI agent (Claude) from the developer's answers, was moved into the manual._

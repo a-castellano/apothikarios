@@ -53,7 +53,7 @@ type Resource struct {
 type Details struct {
 	// Snapshot is the snapshot created or removed, or the merge generated.
 	Snapshot string `json:"snapshot,omitempty"`
-	// Origin is why the snapshot was created: scheduled, managed or manual.
+	// Origin is why the snapshot was created: scheduled, managed or custom.
 	Origin string `json:"origin,omitempty"`
 	// Packages are the packages added and removed, always complete.
 	Packages *Packages `json:"packages,omitempty"`

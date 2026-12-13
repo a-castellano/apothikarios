@@ -1,4 +1,4 @@
-//go:build integration_tests || unit_tests || cli_tests || cli_unit_tests || packaging_tests || packaging_unit_tests
+//go:build integration_tests || unit_tests || cli_tests || cli_unit_tests || packaging_tests || packaging_unit_tests || docs_tests
 
 package main
 

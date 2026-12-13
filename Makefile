@@ -18,7 +18,7 @@ ARCHS ?= amd64 arm64
 NFPM_CONFIG := $(CURDIR)/packaging/nfpm/nfpm.yaml
 
 .PHONY: build package lint test tests tests_unit test_integration \
-	test_domain test_domain_unit test_app test_app_unit test_cli test_cli_unit test_packaging test_packaging_unit \
+	test_domain test_domain_unit test_app test_app_unit test_cli test_cli_unit test_packaging test_packaging_unit test_docs \
 	test_config test_config_unit test_state test_state_unit test_aptly test_aptly_unit \
 	test_debfile test_debfile_unit test_webhook test_webhook_unit test_systemd test_systemd_unit \
 	race coverage coverhtml help
@@ -82,6 +82,9 @@ test_packaging: ## Run the tests of the version and the package
 	@go test --tags=packaging_tests -short ./...
 test_packaging_unit: ## Run the tests of the version and the package (all of them are unit tests)
 	@go test --tags=packaging_unit_tests -short ./...
+
+test_docs: ## Check the links between the documents of the repository
+	@go test --tags=docs_tests -short ./cmd/apothikarios/
 
 test_config: ## Run config tests
 	@go test --tags=config_tests -short ./...
