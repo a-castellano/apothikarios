@@ -198,7 +198,7 @@ func executionReport(result app.ExecutionResult, webhooks []webhook.Webhook) rep
 // This function was written by an AI agent (Claude).
 func addExecutionWarnings(r *report, result app.ExecutionResult) {
 	for _, resource := range result.Unmanaged {
-		r.warn("%s %s is in aptly but not in the configuration", resource.Kind, resource.Name)
+		r.warn("%s %s is in aptly but not in the configuration%s", resource.Kind, resource.Name, app.WithSnapshots(len(resource.Snapshots)))
 	}
 	for _, missing := range result.MissingPackages {
 		for _, pkg := range missing.Packages {

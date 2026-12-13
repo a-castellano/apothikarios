@@ -438,7 +438,7 @@ func (e *execution) removeUnmanaged(ctx context.Context, unmanaged []domain.Unma
 		keys[publication.Key().String()] = publication.Key()
 	}
 	for _, resource := range removalOrder(unmanaged) {
-		question := fmt.Sprintf("%s is in aptly but not in the configuration. Remove it?", resourceName(resource))
+		question := fmt.Sprintf("%s is in aptly but not in the configuration%s. Remove it?", resourceName(resource), WithSnapshots(len(resource.Snapshots)))
 		accepted, err := e.app.dependencies.Terminal.Confirm(ctx, question)
 		if err != nil {
 			failSpan(ctx, span, log, "user cannot be asked whether to remove a resource", err)
@@ -605,6 +605,23 @@ func (e *execution) removeResourceSnapshots(ctx context.Context, resource domain
 	}
 	span.SetAttributes(attribute.Int(attributeSnapshotsRemoved, removed))
 	return true, nil
+}
+
+// WithSnapshots returns how many snapshots a resource missing from the
+// configuration has, as the end of a message about it, or nothing when it
+// has none. The question to remove it and the reports of the commands use
+// it, since the snapshots are removed with the resource (REQ-107).
+//
+// This function was written by an AI agent (Claude).
+func WithSnapshots(count int) string {
+	switch count {
+	case 0:
+		return ""
+	case 1:
+		return ", with 1 snapshot"
+	default:
+		return fmt.Sprintf(", with %d snapshots", count)
+	}
 }
 
 // resourceName returns how a resource of aptly is named in messages: its

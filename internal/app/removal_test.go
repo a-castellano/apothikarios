@@ -128,6 +128,10 @@ func TestRemoveUnmanagedWithSnapshots(t *testing.T) {
 			t.Fatalf("questions %q, want them about %q", questions, wantQuestions)
 		}
 	}
+	if questions[3] != "mirror old is in aptly but not in the configuration, with 2 snapshots. Remove it?" ||
+		questions[1] != "merge old-merge is in aptly but not in the configuration, with 1 snapshot. Remove it?" {
+		t.Errorf("questions: %q", questions)
+	}
 	want := []string{
 		"publication.removed publication old/stable",
 		"snapshot.removed publication old/stable " + oldComponentUnpublished,

@@ -177,14 +177,29 @@ func quoteValue(value string) string {
 	return "\"" + value + "\""
 }
 
+// unmanagedResourceView is a resource of aptly missing from the
+// configuration, with the snapshots that Apothikarios made for it, which
+// are removed with it (REQ-034, REQ-107).
+//
+// This type was written by an AI agent (Claude).
+type unmanagedResourceView struct {
+	// Kind is mirror, local_repo, merge or publication.
+	Kind string `json:"kind"`
+	// Name is the name of the resource in aptly or, when aptly only has
+	// its snapshots, the name in their names.
+	Name string `json:"name"`
+	// Snapshots are the names of its snapshots, oldest first.
+	Snapshots []string `json:"snapshots"`
+}
+
 // unmanagedView returns the views of resources missing from the
-// configuration (REQ-034).
+// configuration (REQ-034, REQ-107).
 //
 // This function was written by an AI agent (Claude).
-func unmanagedView(resources []domain.UnmanagedResource) []resourceView {
-	views := make([]resourceView, 0, len(resources))
+func unmanagedView(resources []domain.UnmanagedResource) []unmanagedResourceView {
+	views := make([]unmanagedResourceView, 0, len(resources))
 	for _, resource := range resources {
-		views = append(views, resourceView{Kind: string(resource.Kind), Name: resource.Name})
+		views = append(views, unmanagedResourceView{Kind: string(resource.Kind), Name: resource.Name, Snapshots: nonNil(resource.Snapshots)})
 	}
 	return views
 }
@@ -236,7 +251,7 @@ type stateCheckView struct {
 	// Discrepancies are the settings that differ from aptly.
 	Discrepancies []discrepancyView `json:"discrepancies"`
 	// Unmanaged are the resources of aptly missing from the configuration.
-	Unmanaged []resourceView `json:"unmanaged"`
+	Unmanaged []unmanagedResourceView `json:"unmanaged"`
 	// VerificationKeysToAdd are the verification keys that aptly does not
 	// have yet.
 	VerificationKeysToAdd []string `json:"verification_keys_to_add"`
@@ -291,7 +306,7 @@ func writeStateCheck(w *textWriter, result app.StateCheckResult) {
 		w.line("differs: %s", describeDiscrepancy(d))
 	}
 	for _, resource := range result.Unmanaged {
-		w.line("not in the configuration: %s %s", resource.Kind, resource.Name)
+		w.line("not in the configuration: %s %s%s", resource.Kind, resource.Name, app.WithSnapshots(len(resource.Snapshots)))
 	}
 	for _, key := range result.UnmanagedVerificationKeys {
 		w.line("verification key not in the configuration: %s %s", key.KeyID, strings.Join(key.UserIDs, ", "))
