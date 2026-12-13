@@ -3,6 +3,7 @@ package app
 import (
 	"context"
 	"fmt"
+	"slices"
 	"strings"
 
 	"go.opentelemetry.io/otel/attribute"
@@ -264,6 +265,7 @@ func (e *execution) readAptly(ctx context.Context, withKeys bool) (aptlyState, e
 	if err := e.readSnapshots(ctx); err != nil {
 		return state, err
 	}
+	state.resources.Snapshots = e.snapshots
 	for _, publication := range state.resources.Publications {
 		e.published[publication.Key()] = publication.Sources
 	}
@@ -412,10 +414,12 @@ func (e *execution) addVerificationKeys(ctx context.Context, keys []domain.Verif
 }
 
 // removeUnmanaged handles the resources of aptly missing from the
-// configuration (REQ-034, decision 0008): in a terminal it asks whether to
-// remove each one, publications first, since they publish the snapshots of
-// the others, and removes those that the user accepts. Without a terminal,
-// or in a dry run, it only warns about them and goes on.
+// configuration (REQ-034, REQ-107, decision 0008): in a terminal it asks
+// whether to remove each one, publications first, since they publish the
+// snapshots of the others, then merges, whose snapshots were made from
+// those of mirrors and local repos, and then mirrors and local repos; it
+// removes those that the user accepts, with their snapshots. Without a
+// terminal, or in a dry run, it only warns about them and goes on.
 //
 // This function was written by an AI agent (Claude).
 func (e *execution) removeUnmanaged(ctx context.Context, unmanaged []domain.UnmanagedResource, publications []domain.AptlyPublication) error {
@@ -433,7 +437,7 @@ func (e *execution) removeUnmanaged(ctx context.Context, unmanaged []domain.Unma
 	for _, publication := range publications {
 		keys[publication.Key().String()] = publication.Key()
 	}
-	for _, resource := range publicationsFirst(unmanaged) {
+	for _, resource := range removalOrder(unmanaged) {
 		question := fmt.Sprintf("%s is in aptly but not in the configuration. Remove it?", resourceName(resource))
 		accepted, err := e.app.dependencies.Terminal.Confirm(ctx, question)
 		if err != nil {
@@ -454,30 +458,74 @@ func (e *execution) removeUnmanaged(ctx context.Context, unmanaged []domain.Unma
 	return nil
 }
 
-// publicationsFirst returns the resources with the publications first; the
-// others keep their order.
+// removalOrder returns the resources in the order of their removal
+// (decision 0008): publications, then merges, then mirrors and local repos.
+// Within each group they keep their order.
 //
 // This function was written by an AI agent (Claude).
-func publicationsFirst(resources []domain.UnmanagedResource) []domain.UnmanagedResource {
-	ordered := make([]domain.UnmanagedResource, 0, len(resources))
-	for _, publicationPass := range []bool{true, false} {
-		for _, resource := range resources {
-			if (resource.Kind == domain.KindPublication) == publicationPass {
-				ordered = append(ordered, resource)
-			}
+func removalOrder(resources []domain.UnmanagedResource) []domain.UnmanagedResource {
+	rank := func(kind domain.ResourceKind) int {
+		switch kind {
+		case domain.KindPublication:
+			return 0
+		case domain.KindMerge:
+			return 1
+		default:
+			return 2
 		}
 	}
+	ordered := slices.Clone(resources)
+	slices.SortStableFunc(ordered, func(a, b domain.UnmanagedResource) int { return rank(a.Kind) - rank(b.Kind) })
 	return ordered
 }
 
 // removeResource removes from aptly a resource missing from the
-// configuration that the user accepted to remove, and records its change
-// (decision 0010). Mirrors and local repos are never removed by force, so
-// aptly refuses to remove one that still has snapshots.
+// configuration that the user accepted to remove, with the snapshots that
+// Apothikarios made for it (REQ-107), and records each change (decision
+// 0010). A publication is removed first, so that its snapshots are no
+// longer published; a mirror or a local repo is removed last, since aptly
+// refuses to remove one that still has snapshots. Mirrors and local repos
+// are never removed by force. When a step fails, nothing more of the
+// resource is removed, and it stays reported. Its error is only for an
+// aptly that is not available.
 //
 // This function was written by an AI agent (Claude).
 func (e *execution) removeResource(ctx context.Context, resource domain.UnmanagedResource, keys map[string]domain.PublicationKey) error {
 	ctx, span, log := startSpan(ctx, "execution.removeResource",
+		attribute.String(attributeResourceKind, string(resource.Kind)), attribute.String(attributeResourceName, resource.Name),
+		attribute.Int(attributeSnapshotsCount, len(resource.Snapshots)))
+	defer span.End()
+
+	resourceFirst := resource.Kind == domain.KindPublication && !resource.OnlySnapshots
+	removed := true
+	var err error
+	if resourceFirst {
+		removed, err = e.removeAptlyResource(ctx, resource, keys)
+	}
+	if err == nil && removed {
+		removed, err = e.removeResourceSnapshots(ctx, resource)
+	}
+	if err == nil && removed && !resourceFirst && !resource.OnlySnapshots {
+		removed, err = e.removeAptlyResource(ctx, resource, keys)
+	}
+	if err != nil {
+		markSpanFailed(ctx, span, log, "resource missing from the configuration cannot be removed", err)
+		return err
+	}
+	if removed {
+		log.DebugContext(ctx, "resource missing from the configuration has been removed", logKeyResource, resourceName(resource))
+	}
+	return nil
+}
+
+// removeAptlyResource removes from aptly the resource itself: a mirror, a
+// local repo or a publication, and records its change. It reports whether
+// the resource was removed; its error is only for an aptly that is not
+// available.
+//
+// This function was written by an AI agent (Claude).
+func (e *execution) removeAptlyResource(ctx context.Context, resource domain.UnmanagedResource, keys map[string]domain.PublicationKey) (bool, error) {
+	ctx, span, log := startSpan(ctx, "execution.removeAptlyResource",
 		attribute.String(attributeResourceKind, string(resource.Kind)), attribute.String(attributeResourceName, resource.Name))
 	defer span.End()
 
@@ -498,18 +546,65 @@ func (e *execution) removeResource(ctx context.Context, resource domain.Unmanage
 		// The aptly client already recorded the error event.
 		markSpanFailed(ctx, span, log, "resource missing from the configuration cannot be removed", err)
 		if unavailable(err) {
-			return err
+			return false, err
 		}
 		change.Err = err
 		e.result.Unmanaged = append(e.result.Unmanaged, resource)
-	} else {
-		e.removed = true
-		if resource.Kind == domain.KindPublication {
-			delete(e.published, keys[resource.Name])
-		}
+		e.record(ctx, change)
+		return false, nil
+	}
+	e.removed = true
+	if resource.Kind == domain.KindPublication {
+		delete(e.published, keys[resource.Name])
 	}
 	e.record(ctx, change)
-	return nil
+	return true, nil
+}
+
+// removeResourceSnapshots removes, by force, the snapshots that Apothikarios
+// made for a resource missing from the configuration (REQ-107, decision
+// 0008): force lets aptly remove the snapshots that the snapshots of a merge
+// were made from, which keep their packages. Before removing any, it checks
+// that none of them is published: a published snapshot cannot be removed,
+// so then nothing is removed, and the failure names the publication. It
+// reports whether every snapshot was removed; its error is only for an
+// aptly that is not available.
+//
+// This function was written by an AI agent (Claude).
+func (e *execution) removeResourceSnapshots(ctx context.Context, resource domain.UnmanagedResource) (bool, error) {
+	ctx, span, log := startSpan(ctx, "execution.removeResourceSnapshots",
+		attribute.String(attributeResourceKind, string(resource.Kind)), attribute.String(attributeResourceName, resource.Name))
+	defer span.End()
+
+	ref := domain.ResourceRef{Kind: resource.Kind, Name: resource.Name}
+	for _, name := range resource.Snapshots {
+		if publication, published := e.publisherOf(name); published {
+			err := fmt.Errorf("%w by publication %s", ErrSnapshotPublished, publication)
+			failSpan(ctx, span, log, "snapshot of a resource missing from the configuration cannot be removed", err)
+			e.result.Unmanaged = append(e.result.Unmanaged, resource)
+			e.record(ctx, domain.Change{Event: domain.EventSnapshotRemoved, Resource: ref, Snapshot: name, Err: err})
+			return false, nil
+		}
+	}
+	removed := 0
+	for _, name := range resource.Snapshots {
+		if err := e.services.Snapshots.ForceDeleteSnapshot(ctx, name); err != nil {
+			// The aptly client already recorded the error event.
+			markSpanFailed(ctx, span, log, "snapshot of a resource missing from the configuration cannot be removed", err)
+			if unavailable(err) {
+				return false, err
+			}
+			e.result.Unmanaged = append(e.result.Unmanaged, resource)
+			e.record(ctx, domain.Change{Event: domain.EventSnapshotRemoved, Resource: ref, Snapshot: name, Err: err})
+			return false, nil
+		}
+		e.dropSnapshot(name)
+		e.removed = true
+		removed++
+		e.record(ctx, domain.Change{Event: domain.EventSnapshotRemoved, Resource: ref, Snapshot: name})
+	}
+	span.SetAttributes(attribute.Int(attributeSnapshotsRemoved, removed))
+	return true, nil
 }
 
 // resourceName returns how a resource of aptly is named in messages: its

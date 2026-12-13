@@ -94,7 +94,10 @@ func must(t *testing.T, what string, err error) {
 // without passphrase and switches the publication to a snapshot signed with
 // the key with passphrase; publishes unsigned under a prefix that has to be
 // escaped; checks that a mirror or a local repo with snapshots is not
-// deleted; deletes everything and cleans up the database.
+// deleted; deletes everything and cleans up the database. The deletion of
+// snapshots by force, refused for a published snapshot and needed for the
+// source of a merge, which keeps its packages, was added for the milestone
+// of the snapshots of removed resources.
 //
 // This test was written by an AI agent (Claude).
 func TestClientAgainstAptly(t *testing.T) {
@@ -245,9 +248,27 @@ func TestClientAgainstAptly(t *testing.T) {
 		t.Fatalf("deleting a mirror with snapshots: got %v", err)
 	}
 
+	// Even by force, a published snapshot is never deleted (REQ-107).
+	if err := client.ForceDeleteSnapshot(ctx, mirrorSnapshot); !errors.Is(err, domain.ErrAptlyRefused) {
+		t.Fatalf("deleting a published snapshot by force: got %v", err)
+	}
+
 	must(t, "deleting the signed publication", client.DeletePublication(ctx, signed.Key()))
 	must(t, "deleting the unsigned publication", client.DeletePublication(ctx, unsigned.Key()))
-	for _, snapshot := range []string{merged, mirrorSnapshot, before, after} {
+
+	// A snapshot that a merge was made from is only deleted by force, and
+	// the merge keeps its packages (REQ-107).
+	if err := client.DeleteSnapshot(ctx, mirrorSnapshot); !errors.Is(err, domain.ErrAptlyRefused) {
+		t.Fatalf("deleting the source of a merge: got %v", err)
+	}
+	must(t, "deleting the source of a merge by force", client.ForceDeleteSnapshot(ctx, mirrorSnapshot))
+	keptKeys, err := client.SnapshotPackageKeys(ctx, merged)
+	must(t, "listing the packages of the merge", err)
+	slices.Sort(keptKeys)
+	if !slices.Equal(keptKeys, slices.Sorted(slices.Values(mergedKeys))) {
+		t.Fatalf("packages of the merge after deleting its source: %v, want %v", keptKeys, mergedKeys)
+	}
+	for _, snapshot := range []string{merged, before, after} {
 		must(t, "deleting snapshot "+snapshot, client.DeleteSnapshot(ctx, snapshot))
 	}
 	must(t, "deleting the local repo", client.DeleteLocalRepo(ctx, repo))

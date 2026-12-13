@@ -472,6 +472,20 @@ func (mr *MockSnapshotRepositoryMockRecorder) DiffSnapshots(ctx, older, newer an
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "DiffSnapshots", reflect.TypeOf((*MockSnapshotRepository)(nil).DiffSnapshots), ctx, older, newer)
 }
 
+// ForceDeleteSnapshot mocks base method.
+func (m *MockSnapshotRepository) ForceDeleteSnapshot(ctx context.Context, name string) error {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "ForceDeleteSnapshot", ctx, name)
+	ret0, _ := ret[0].(error)
+	return ret0
+}
+
+// ForceDeleteSnapshot indicates an expected call of ForceDeleteSnapshot.
+func (mr *MockSnapshotRepositoryMockRecorder) ForceDeleteSnapshot(ctx, name any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "ForceDeleteSnapshot", reflect.TypeOf((*MockSnapshotRepository)(nil).ForceDeleteSnapshot), ctx, name)
+}
+
 // ListSnapshots mocks base method.
 func (m *MockSnapshotRepository) ListSnapshots(ctx context.Context) ([]domain.Snapshot, error) {
 	m.ctrl.T.Helper()

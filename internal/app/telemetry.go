@@ -32,8 +32,12 @@ const (
 	// attributeChangesCount is how many changes an execution made, or would
 	// make in a dry run.
 	attributeChangesCount = "changes.count"
-	// attributeSnapshotsRemoved is how many snapshots a cleaning removed.
+	// attributeSnapshotsRemoved is how many snapshots a cleaning, or the
+	// removal of a resource missing from the configuration, removed.
 	attributeSnapshotsRemoved = "snapshots.removed"
+	// attributeSnapshotsCount is how many snapshots a resource missing from
+	// the configuration has.
+	attributeSnapshotsCount = "snapshots.count"
 	// attributeProblemsCount is how many problems a check found.
 	attributeProblemsCount = "problems.count"
 	// attributeNeedsAttention says whether state check found something

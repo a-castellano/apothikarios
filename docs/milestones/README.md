@@ -30,7 +30,7 @@ Milestones are listed in the order in which they are carried out.
 | 18 | [Packaging](packaging.md) | Done |
 | 19 | [Documentation](documentation.md) | Done |
 | 20 | [Manual mirror update](manual-mirror-update.md) | Done |
-| 21 | [Snapshots of removed resources](removed-resource-snapshots.md) | Not started |
+| 21 | [Snapshots of removed resources](removed-resource-snapshots.md) | In progress |
 
 ## Rules for every milestone
 

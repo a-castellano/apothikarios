@@ -1,7 +1,7 @@
 # Snapshots of removed resources
 
 - Order: 21
-- Status: Not started
+- Status: In progress
 
 ## Goal
 

@@ -120,6 +120,11 @@ type SnapshotRepository interface {
 	// DeleteSnapshot removes a snapshot from aptly, never forcing it
 	// (REQ-073).
 	DeleteSnapshot(ctx context.Context, name string) error
+	// ForceDeleteSnapshot removes a snapshot from aptly even when the
+	// snapshots of a merge were made from it. Only the removal of a
+	// resource missing from the configuration uses it (REQ-107); aptly still
+	// refuses to remove a published snapshot.
+	ForceDeleteSnapshot(ctx context.Context, name string) error
 }
 
 // PublicationRepository manages the publications of aptly.

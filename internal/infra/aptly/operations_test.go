@@ -84,6 +84,8 @@ func TestRequestsOfOperations(t *testing.T) {
 		}, []call{{"POST", "/api/snapshots/merged-1/merge", "_async=true&no-remove=1", `{"Sources":["a-1","b-1"]}`}}},
 		{"delete snapshot", func(ctx context.Context, c *Client) error { return c.DeleteSnapshot(ctx, "debian-1") },
 			[]call{{"DELETE", "/api/snapshots/debian-1", "_async=true", ""}}},
+		{"force delete snapshot", func(ctx context.Context, c *Client) error { return c.ForceDeleteSnapshot(ctx, "debian-1") },
+			[]call{{"DELETE", "/api/snapshots/debian-1", "_async=true&force=1", ""}}},
 		{"create signed publication", func(ctx context.Context, c *Client) error {
 			return c.CreatePublication(ctx, publication, signed, snapshots)
 		}, []call{{"POST", "/api/publish/my__tools_debian", "_async=true",

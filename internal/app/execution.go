@@ -175,14 +175,23 @@ func (e *execution) dropSnapshot(name string) {
 //
 // This function was written by an AI agent (Claude).
 func (e *execution) isPublished(name string) bool {
-	for _, sources := range e.published {
+	_, published := e.publisherOf(name)
+	return published
+}
+
+// publisherOf returns a publication of aptly that publishes the snapshot, as
+// the execution leaves them, and whether there is one.
+//
+// This function was written by an AI agent (Claude).
+func (e *execution) publisherOf(name string) (domain.PublicationKey, bool) {
+	for key, sources := range e.published {
 		for _, snapshot := range sources {
 			if snapshot == name {
-				return true
+				return key, true
 			}
 		}
 	}
-	return false
+	return domain.PublicationKey{}, false
 }
 
 // readSnapshots reads the snapshots of aptly into the execution.

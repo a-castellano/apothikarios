@@ -4,8 +4,11 @@ package domain
 
 import (
 	"context"
+	"fmt"
+	"reflect"
 	"slices"
 	"testing"
+	"time"
 )
 
 // TestCompareWithAptly checks REQ-031, REQ-033 and REQ-034: resources to
@@ -76,7 +79,67 @@ func TestCompareWithAptly(t *testing.T) {
 		{Kind: KindMirror, Name: "unmanaged-mirror"},
 		{Kind: KindPublication, Name: "old/d"},
 	}
-	if !slices.Equal(result.Unmanaged, wantUnmanaged) {
+	if !reflect.DeepEqual(result.Unmanaged, wantUnmanaged) {
 		t.Fatalf("unmanaged %v, want %v", result.Unmanaged, wantUnmanaged)
+	}
+}
+
+// TestCompareWithAptlySnapshots checks REQ-107 and decision 0005: each
+// resource missing from the configuration gets the snapshots that
+// Apothikarios made for it, oldest first. A mirror and a local repo of
+// aptly get theirs by name; a publication of aptly gets the merges of its
+// components through the snapshots it publishes, the unpublished ones
+// included; a merge, and the snapshots of resources that aptly no longer
+// has, are reported on their own, as resources of which aptly only has the
+// snapshots. The snapshots of the resources of the configuration, and those
+// whose names do not follow the pattern, are left out.
+//
+// This test was written by an AI agent (Claude).
+func TestCompareWithAptlySnapshots(t *testing.T) {
+	at := func(year int) time.Time { return time.Date(year, 1, 1, 0, 0, 0, 0, time.UTC) }
+	name := func(kind, owner string, year int) string {
+		return fmt.Sprintf("%s~%s~snapshot~managed~%d0101000000", kind, owner, year)
+	}
+	desired := Resources{
+		Mirrors:      []Mirror{{Name: "kept"}},
+		LocalRepos:   []LocalRepo{{Name: "kept-repo"}},
+		Merges:       []Merge{{Name: "kept-merge"}},
+		Publications: []Publication{{Name: "kept-pub", Prefix: "kept", Distribution: "d"}},
+	}
+	publishedComponent := name("publication", "oldpub~main", 2024)
+	actual := AptlyResources{
+		Mirrors:    []AptlyMirror{{Name: "kept"}, {Name: "old-mirror"}},
+		LocalRepos: []AptlyLocalRepo{{Name: "old-repo"}},
+		Publications: []AptlyPublication{{Prefix: "old", Distribution: "d", SourceKind: "snapshot",
+			Sources: map[string]string{"main": publishedComponent}}},
+		Snapshots: []Snapshot{
+			{Name: name("mirror", "old-mirror", 2023), CreatedAt: at(2023)},
+			{Name: name("mirror", "old-mirror", 2021), CreatedAt: at(2021)},
+			{Name: name("mirror", "kept", 2021), CreatedAt: at(2021)},
+			{Name: name("mirror", "gone-mirror", 2022), CreatedAt: at(2022)},
+			{Name: name("local_repo", "old-repo", 2022), CreatedAt: at(2022)},
+			{Name: name("local_repo", "kept-repo", 2022), CreatedAt: at(2022)},
+			{Name: name("merge", "old-merge", 2022), CreatedAt: at(2022)},
+			{Name: name("merge", "kept-merge", 2022), CreatedAt: at(2022)},
+			{Name: publishedComponent, CreatedAt: at(2024)},
+			{Name: name("publication", "oldpub~main", 2020), CreatedAt: at(2020)},
+			{Name: name("publication", "gonepub~main", 2022), CreatedAt: at(2022)},
+			{Name: name("publication", "kept-pub~main", 2022), CreatedAt: at(2022)},
+			{Name: "made-by-hand", CreatedAt: at(2022)},
+		},
+	}
+
+	result := CompareWithAptly(context.Background(), desired, actual)
+
+	want := []UnmanagedResource{
+		{Kind: KindLocalRepo, Name: "old-repo", Snapshots: []string{name("local_repo", "old-repo", 2022)}},
+		{Kind: KindMerge, Name: "old-merge", Snapshots: []string{name("merge", "old-merge", 2022)}, OnlySnapshots: true},
+		{Kind: KindMirror, Name: "gone-mirror", Snapshots: []string{name("mirror", "gone-mirror", 2022)}, OnlySnapshots: true},
+		{Kind: KindMirror, Name: "old-mirror", Snapshots: []string{name("mirror", "old-mirror", 2021), name("mirror", "old-mirror", 2023)}},
+		{Kind: KindPublication, Name: "gonepub", Snapshots: []string{name("publication", "gonepub~main", 2022)}, OnlySnapshots: true},
+		{Kind: KindPublication, Name: "old/d", Snapshots: []string{name("publication", "oldpub~main", 2020), publishedComponent}},
+	}
+	if !reflect.DeepEqual(result.Unmanaged, want) {
+		t.Fatalf("unmanaged:\n%+v\nwant:\n%+v", result.Unmanaged, want)
 	}
 }
