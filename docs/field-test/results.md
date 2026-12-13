@@ -393,6 +393,44 @@ So the next scheduled update of `docker-resolute` is the next occurrence of its 
 
 At the developer's request, after finding 6, aptly writes its temporary files to `/var/lib/aptly/tmp`, on the disk of its pool, instead of the 2 GB tmpfs of `/tmp`: `TMPDIR` in `/etc/default/aptly-api`, as [the setup](setup.md#the-temporary-directory-of-aptly) describes. aptly was restarted at 19:55, between two executions of the timer, and its API answered at once. The next reviews check that the publications of the security mirror are created and updated without errors, and that `/var/lib/aptly/tmp` does not keep what aptly leaves behind.
 
+## 2026-12-13 22:00: removing the local repo `sandbox` with its snapshots
+
+The package of the [milestone of the snapshots of removed resources](../milestones/removed-resource-snapshots.md), `0.0.0~git20261213202953.204e8ec`, was installed with `apt-get install apothikarios` at 21:56, with no execution running. Since this version, accepting the removal of a resource missing from the configuration also removes the snapshots that Apothikarios made for it, which the removal of `ubuntu-security-restricted` at 19:35 still had to do by hand.
+
+The milestone checks it on the local repo `sandbox`, whose only snapshot, `local_repo~sandbox~snapshot~scheduled~20261213151522`, is a source of the snapshot of the merge `lab` that the three components of the publication `lab` publish. No publication publishes the snapshot of `sandbox` itself. Before the change, the snapshot of `lab`, `merge~lab~snapshot~managed~20261213170043`, had 20 packages, three of them from `sandbox`: `docker-build`, `nfpm 2.41.1` and `windmaker-infiniterecorder`.
+
+The configuration was copied to `config.yaml.before-sandbox-removal`, and `sandbox` was removed from it, both the local repo and its line in the sources of `lab`. The new configuration was installed after the execution of the timer at 22:00 had finished. `state check` reported only `sandbox`:
+
+```text
+$ apothikarios state check
+to create: publication percona
+not in the configuration: local_repo sandbox, with 1 snapshot
+```
+
+`state maintain`, run in a terminal at 22:00:39, asked whether to remove it, and the removal was accepted:
+
+```text
+$ apothikarios state maintain
+local repo sandbox is in aptly but not in the configuration, with 1 snapshot. Remove it? [y/N] y
+to create: publication percona
+done: snapshot.removed  local_repo sandbox  snapshot local_repo~sandbox~snapshot~scheduled~20261213151522
+done: local_repo.removed  local_repo sandbox
+waiting: merge percona-resolute-final for mirror percona-mysql-resolute, mirror percona-telemetry-resolute
+waiting: publication percona for percona-mysql
+aptly database has been cleaned up
+timer: unchanged
+```
+
+A single execution of 23 seconds, with exit code `0`, removed the snapshot, forced since a merge was made from it, and then the local repo, and cleaned up the database. Afterwards:
+
+- aptly has no local repo `sandbox` and no snapshot of it; the only local repo left is `any`;
+- the snapshot of `lab` has the same 20 packages as before, read with the aptly API, and the three components of the publication `lab` still publish it;
+- `state check` reports that aptly follows the configuration, apart from the publication `percona` still to create;
+- the webhook recorder got `snapshot.removed` and `local_repo.removed`, one for each `done` line;
+- `run.sh stages` passed: each component of `lab` offers the same 20 packages, and `golang-go` goes from newest to oldest along `latest`, `testing` and `stable`.
+
+The packages of `sandbox` are still in `/home/ventus/packages/sandbox`, which Apothikarios never changes. The scenarios of [the plan](plan.md) that add and remove packages in `sandbox` cannot run on this server any more, unless `sandbox` goes back into the configuration.
+
 ---
 
 _Written by an AI agent (Claude) at the developer's request, while it carried out the plan._
