@@ -39,5 +39,5 @@ The developer settled these points, which the milestone leaves open:
 - [x] The manual describes what happens to the snapshots of a resource missing from the configuration, with an example, and the reference for AI agents says it.
 - [ ] On the field test server, removing the local repo `sandbox` from the configuration and accepting its removal in `state maintain` removes its snapshots and the local repo in a single execution, while the snapshots of the merge `lab` keep their packages and the publication `lab` keeps serving them; the result is recorded in the results of the field test.
 - [x] All code has explicit comments: what each function does, the definition of each type, struct and interface and of each of their fields, and detailed explanations of the complex parts of functions.
-- [ ] All tests pass.
-- [ ] Coverage is very high. It does not need to reach 100% when that would require checking impossible cases, or cases that are very complex to validate.
+- [x] All tests pass.
+- [x] Coverage is very high. It does not need to reach 100% when that would require checking impossible cases, or cases that are very complex to validate.

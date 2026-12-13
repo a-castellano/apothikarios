@@ -90,7 +90,7 @@ merge old-combined is in aptly but not in the configuration. Remove it? [y/N]
 mirror old-nodejs is in aptly but not in the configuration. Remove it? [y/N]
 ```
 
-A snapshot that the snapshots of a merge were made from is removed with `force`, which aptly requires for it: the snapshots of the merge keep their packages. A snapshot that a publication still publishes cannot be removed, so before removing anything of a resource, `state maintain` checks that none of its snapshots is published. If one is, nothing of that resource is removed: its removal fails, naming the publication, the resource stays in aptly and is reported again, and the execution ends with exit code `2` (`REQ-098`). After removing anything, `state maintain` cleans up the database of aptly, as it already does when it removes a resource.
+Every snapshot of a resource missing from the configuration is removed with `force`, which aptly requires for a snapshot that the snapshots of a merge were made from: the snapshots of the merge keep their packages. Cleanings never use `force`. A snapshot that a publication still publishes cannot be removed, so before removing anything of a resource, `state maintain` checks that none of its snapshots is published. If one is, nothing of that resource is removed: its removal fails, naming the publication, the resource stays in aptly and is reported again, and the execution ends with exit code `2` (`REQ-098`). After removing anything, `state maintain` cleans up the database of aptly, as it already does when it removes a resource.
 
 ### Exit codes
 
