@@ -108,6 +108,10 @@ The developer writes all of these documents. By default the role of an AI agent 
 
 The developer may ask an AI agent to review existing docs or to write documentation. The documents in `docs/` follow "Requirements and Design Workflow".
 
+## Field test
+
+Before the first release, Apothikarios manages a real aptly server, `repo.windmaker.net`, for several days ([`docs/field-test/`](docs/field-test/plan.md)). When the developer asks to review the field test, follow [`docs/field-test/review.md`](docs/field-test/review.md) and record the review in [`docs/field-test/results.md`](docs/field-test/results.md).
+
 ## Formatting
 
 Bold may be used to highlight key concepts when it genuinely aids readability — for example, the first mention of an important term or a name being introduced. Do not bold gratuitously: avoid the default LLM habit of bolding whole phrases or every other sentence, and never use bold as a substitute for structure. Prefer `code spans` for identifiers, variable names, types, file names and commands; reserve bold for conceptual emphasis. Use plain prose, headings, lists, and code spans as the primary way to structure content.
@@ -207,4 +211,4 @@ Attributes whose values are known when the span is created are declared in the s
 
 ---
 
-_Written by an AI agent (Claude) at the developer's request: the structure of the code, the tests and the continuous integration were written from the code and the decisions; the other sections were moved from `CLAUDE.md`, written by the developer, and reworded only to apply to any AI agent._
+_Written by an AI agent (Claude) at the developer's request: the structure of the code, the tests and the continuous integration were written from the code and the decisions, and the field test section from the documents of the field test; the other sections were moved from `CLAUDE.md`, written by the developer, and reworded only to apply to any AI agent._
