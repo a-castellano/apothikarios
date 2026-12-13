@@ -1,0 +1,400 @@
+# Commands
+
+Every operation of Apothikarios is a command of the `apothikarios` executable, written as a noun followed by a verb:
+
+```text
+apothikarios [--config <path>] <noun> <verb> [arguments] [options]
+```
+
+| Command | What it does |
+| ------- | ------------ |
+| [`config init`](#config-init) | Creates the configuration file. |
+| [`config check`](#config-check) | Checks the configuration and reports every error. |
+| [`state check`](#state-check) | Checks the connection with aptly and compares aptly with the configuration. |
+| [`state maintain`](#state-maintain) | Brings aptly to the state that the configuration defines. |
+| [`mirror list`, `local-repo list`, `merge list`, `publication list`](#list-and-inspect) | List the resources of each kind, read from aptly. |
+| [`mirror inspect`, `local-repo inspect`, `merge inspect`, `publication inspect`](#list-and-inspect) | Show one resource, read from aptly. |
+| [`local-repo packages`](#local-repo-packages) | Lists the packages of a local repo. |
+| [`local-repo sync`](#local-repo-sync) | Synchronizes a local repo one to one with its directory. |
+| [`snapshot create`](#snapshot-create) | Creates a snapshot of a mirror or a local repo, even when nothing changed. |
+| [`timer show`, `timer install`](#timer-show-and-timer-install) | Show or install the systemd timer that runs Apothikarios. |
+
+The nouns of resources are the keys of the configuration, with a hyphen instead of an underscore: `mirror`, `local-repo`, `merge` and `publication`. The commands that work on one resource take the name it has in the configuration, such as `apothikarios mirror inspect nodejs`.
+
+Every command except `config init` checks the configuration first, as `config check` does, and does nothing else when it has errors.
+
+## Options
+
+| Option | Applies to | Meaning |
+| ------ | ---------- | ------- |
+| `--config <path>` | every command | The configuration file. It takes precedence over `APOTHIKARIOS_CONFIG`, which takes precedence over the default location (see [Configuration](configuration.md#where-the-file-is-stored)). |
+| `--dry-run` | `state maintain`, `local-repo sync`, `snapshot create`, `timer install` | Reports what the command would do, without changing aptly, the state file, the systemd units or the configuration. |
+| `--output text\|json` | `config check`, `state check`, the `list` and `inspect` commands, `local-repo packages` | The format of the result: `text`, the default, or `json`, for scripts. |
+| `--help`, `-h` | every command | Shows the help of the command. |
+| `--version`, `-v` | the executable | Prints the version of Apothikarios. |
+
+An option given to a command it does not apply to is an error. `--help` lists the options that a command accepts:
+
+```console
+$ apothikarios state maintain --help
+Bring aptly to the state that the configuration defines
+
+Usage:
+  apothikarios state maintain [flags]
+
+Flags:
+      --dry-run   report what the command would do, without changing aptly or the configuration
+  -h, --help      help for maintain
+
+Global Flags:
+      --config string   path of the configuration file; it takes precedence over APOTHIKARIOS_CONFIG
+```
+
+## Output
+
+A command writes its result to standard output. With `--output text`, the default, the result is readable text, and its warnings are lines that start with `warning:`. With `--output json`, standard output carries a single JSON document and nothing else:
+
+```json
+{
+  "result": {
+    "path": "/etc/apothikarios/config.yaml",
+    "valid": true
+  },
+  "warnings": [],
+  "errors": []
+}
+```
+
+`result` holds the result of the command, `warnings` the warnings and `errors` the errors, each as a string. `warnings` and `errors` are always present, empty when there are none. The fields of `result` use `snake_case` and depend on the command; the examples below show them.
+
+In text, errors are written as log records at the `error` level. Each layer of Apothikarios that sees an error logs it with what it was trying to do, so an error can take several records, and the last ones carry each problem on its own. By default, records are JSON documents, which suits log collectors; at a terminal, `SLOG_FORMAT=plain` makes them easier to read:
+
+```console
+$ SLOG_FORMAT=plain SLOG_ADD_SOURCE=false apothikarios config check
+...
+configuration /etc/apothikarios/config.yaml is not valid
+time=2026-12-13T09:58:51.572Z level=ERROR msg="configuration is not valid" app=apothikarios operation=printer.print error="local_repo internal: colour: is not a key of the configuration"
+```
+
+To get the errors without log records, use `--output json` where it applies.
+
+### Logs and environment variables
+
+Apothikarios writes its logs to standard output, and the log level decides what reaches it. The result of a command is written at the `info` level, its warnings at the `warn` level and its errors at the `error` level; every other record, such as the internal steps of a command, at the `debug` level. With the default level, a command therefore prints only its result, its warnings and its errors. With `--output json`, no log record is written to standard output.
+
+Logs and telemetry are configured with environment variables, never in the configuration file:
+
+| Variable | Values | Default |
+| -------- | ------ | ------- |
+| `SLOG_LEVEL` | `Debug`, `Info`, `Warn` or `Error` | `Info` |
+| `SLOG_FORMAT` | `JSON` or `plain` | `JSON` |
+| `SLOG_ADD_SOURCE` | `true` or `false`: whether each record names the place of the code that wrote it | `true` |
+| `APP_NAME` | the name of the service in logs and telemetry | `apothikarios` |
+| `ENABLE_TELEMETRY` | `true` or `false`: whether traces, metrics and logs are sent with OpenTelemetry | `false` |
+| `OTEL_EXPORTER_OTLP_ENDPOINT` | the `http://` or `https://` URL of an OTLP collector; without it, telemetry is written to standard output | |
+
+`OTEL_SERVICE_NAME` and `OTEL_RESOURCE_ATTRIBUTES` are not accepted: `APP_NAME` names the service. An invalid log variable stops the command with exit code `1`. An invalid telemetry setting, or a collector that cannot be reached, is logged and never stops the command.
+
+### Terminal and questions
+
+Some commands ask questions, such as the offer to create a missing configuration file, or whether to remove a resource that is in aptly but not in the configuration. They only ask in a terminal. Without one, as from a systemd timer, cron or a container, a missing answer is an error, except for the removal of resources, which only warns.
+
+An execution without a terminal also counts as scheduled, and one in a terminal as manual. That decides the exit code when another execution holds the lock (see [Exit codes](#exit-codes)).
+
+### Dry runs
+
+With `--dry-run`, a command reports what it would do and changes nothing: not aptly, not the state file, not the systemd units, and not the configuration. It takes no lock and sends no webhooks; instead, it lists the webhooks it would send. Its first line says that it is a dry run:
+
+```console
+$ apothikarios snapshot create mirror nodejs --dry-run
+dry run: nothing has been changed
+would do: snapshot.created  mirror nodejs  snapshot mirror~nodejs~snapshot~custom~20261213095623
+```
+
+A dry run of `state maintain` reports what the current state of aptly already decides: the resources to create, the keys to add, the mirrors whose update is due, the packages to add to or remove from local repos, and the snapshots, merges, publication changes and cleanings that the current snapshots call for. It cannot guess what a mirror update would bring, so it does not report what would follow from it.
+
+## config init
+
+`apothikarios config init` creates the configuration file at the path that applies, with the schema line and a commented-out example, as [Configuration](configuration.md#creating-the-file) explains. It refuses to overwrite an existing file.
+
+```console
+$ apothikarios config init
+configuration file /home/aptly/.config/apothikarios/config.yaml has been created: edit it and run the command again
+```
+
+## config check
+
+`apothikarios config check` checks the configuration file and reports every error it finds (see [Configuration](configuration.md#checking-the-configuration)). It does not contact aptly.
+
+```console
+$ apothikarios config check
+configuration /etc/apothikarios/config.yaml is valid
+```
+
+With `--output json`, `result` holds the `path` of the file and whether it is `valid`, and `errors` holds each problem:
+
+```json
+{
+  "result": {
+    "path": "/etc/apothikarios/config.yaml",
+    "valid": false
+  },
+  "warnings": [],
+  "errors": [
+    "configuration is not valid: local_repo internal: colour: is not a key of the configuration",
+    "configuration is not valid: local_repo internal: snapshot_schedule is required with snapshot_on_schedule"
+  ]
+}
+```
+
+## state check
+
+`apothikarios state check` connects to aptly, checks its version, and compares aptly with the configuration. It never changes anything. It reports:
+
+- whether another execution holds the lock, and which one;
+- the resources of the configuration that aptly does not have yet, which the next `state maintain` creates;
+- the verification keys of the configuration that aptly does not have yet;
+- the resources whose settings differ from aptly, with the field and both values;
+- the mirrors, local repos and publications of aptly that are not in the configuration;
+- the verification keys of aptly that are not in the configuration, unless `report_unmanaged_keys` is `false`;
+- the snapshots named in a `list` or a `pinned_snapshot` that do not exist in aptly.
+
+```console
+$ apothikarios state check
+to create: mirror nodejs
+to create: publication nodejs
+verification key to add: nodesource
+aptly follows the configuration
+```
+
+`aptly follows the configuration` means that nothing differs from the configuration and nothing is missing from it; resources still to create do not count. Otherwise, each problem has its line, and the command ends with exit code `2`:
+
+```console
+$ apothikarios state check
+differs: mirror nodejs: original_repo.url is "https://deb.nodesource.com/node_24.x" in the configuration and "https://deb.nodesource.com/node_26.x" in aptly
+not in the configuration: mirror old-nodejs
+not in the configuration: publication old/nodistro
+verification key not in the configuration: 3F4AEF2547056F49 Old repository key <repo@example.com>
+lock is held by process 4211 on aptly-01 since 2026-12-13T10:00:02Z
+```
+
+With `--output json`, `result` holds one list per kind of finding, and `lock_holder`, `null` when the lock is free:
+
+```json
+{
+  "result": {
+    "lock_holder": null,
+    "to_create": [],
+    "discrepancies": [],
+    "unmanaged": [],
+    "verification_keys_to_add": [],
+    "unmanaged_verification_keys": [],
+    "missing_snapshots": []
+  },
+  "warnings": [],
+  "errors": []
+}
+```
+
+A configuration without the credentials that aptly requires passes `config check` and fails here.
+
+## state maintain
+
+`apothikarios state maintain` brings aptly to the state that the configuration defines, as the [introduction](introduction.md#how-apothikarios-runs) describes: it creates what is missing and runs every scheduled action that is due. The systemd timer runs this command. It accepts `--dry-run`.
+
+It takes the lock first: if another execution holds it, the command is rejected without waiting.
+
+Its report has one line per item:
+
+| Line | Meaning |
+| ---- | ------- |
+| `to create: <resource>` | A resource of the configuration that aptly does not have, listed before the work starts. |
+| `done: <event>  <resource>  <details>` | A change that was made, named by its [webhook event](webhooks.md#events). |
+| `would do: ...` | In a dry run, a change that would be made. |
+| `failed: ...` | A change that failed. Its error is logged. |
+| `waiting: <resource> for <what>` | A merge or a publication that cannot be generated yet, because what it uses has no snapshot yet. |
+| `blocked: <resource> by <resources>` | A resource that is not updated in this execution because something it depends on failed or differs from the configuration. |
+| `aptly database has been cleaned up` | The database cleanup that follows any cleaning of snapshots. |
+| `timer: <state>` | What happened to the systemd timer: `not installed`, `unchanged`, `rewritten`, `removed`, or `other configuration` when the installed timer uses another configuration file (see [Timer](timer.md#keeping-the-timer-up-to-date)). |
+| `webhook that would be sent: <event> <id>` | In a dry run, a webhook that would be sent. |
+| `nothing to do` | Nothing was due. |
+| `warning: ...` | A warning, such as a resource of aptly that is not in the configuration, or a package of a local repo that is no longer in its directory. |
+
+The first execution with a new configuration:
+
+```console
+$ apothikarios state maintain
+to create: mirror example
+to create: local_repo internal
+to create: publication combined
+done: verification_key.added  verification_key example-repo  keys EDD33E42C5BB182558923F493F4AEF2547056F49
+done: local_repo.created  local_repo internal
+done: local_repo.updated  local_repo internal  packages +1 -0
+done: snapshot.created  local_repo internal  snapshot local_repo~internal~snapshot~managed~20261213095612  packages +1 -0
+done: mirror.created  mirror example
+waiting: merge combined for mirror example
+waiting: publication combined for latest, main
+timer: not installed
+```
+
+The mirror is created but stays empty until its first scheduled update, so the merge and the publication wait. After that update:
+
+```console
+$ apothikarios state maintain
+to create: publication combined
+done: mirror.updated  mirror example  packages +1 -0
+done: snapshot.created  mirror example  snapshot mirror~example~snapshot~managed~20261213095713  packages +1 -0
+done: merge.created  merge combined  snapshot merge~combined~snapshot~managed~20261213095723  packages +2 -0
+done: publication.created  publication combined
+timer: not installed
+```
+
+### Resources missing from the configuration
+
+A mirror, local repo or publication that is in aptly but not in the configuration is reported with a warning. In a terminal, `state maintain` also asks, for each one, whether to remove it:
+
+```console
+$ apothikarios state maintain
+mirror old-nodejs is in aptly but not in the configuration. Remove it? [y/N]
+```
+
+Without a terminal, it only warns, so that a scheduled execution never removes anything and never fails because of them. A dry run only warns too. Merges are not reported, since in aptly they are snapshots, which belong to their resource.
+
+## List and inspect
+
+The `list` and `inspect` commands read from aptly, not from the configuration nor from the state file. Each entry says whether the resource is in the configuration, `managed`, or `not in the configuration`.
+
+```console
+$ apothikarios mirror list
+example  http://test-repository:8080/ testing  (managed)
+$ apothikarios mirror inspect example
+mirror: example (managed)
+archive URL: http://test-repository:8080/
+distribution: testing
+components: main
+architectures: amd64
+download sources: false
+snapshots:
+  2026-12-13T09:57:13Z  mirror~example~snapshot~managed~20261213095713
+$ apothikarios local-repo list
+internal  (managed)
+$ apothikarios local-repo inspect internal
+local repo: internal (managed)
+packages: 2
+snapshots:
+  2026-12-13T09:56:12Z  local_repo~internal~snapshot~managed~20261213095612
+  2026-12-13T09:58:02Z  local_repo~internal~snapshot~managed~20261213095802
+$ apothikarios merge list
+combined  (managed)
+$ apothikarios merge inspect combined
+merge: combined (managed)
+snapshots:
+  2026-12-13T09:57:23Z  merge~combined~snapshot~managed~20261213095723
+```
+
+`inspect` lists the snapshots of a resource with the date that aptly records, which is the list to copy names from into a `list` or a `pinned_snapshot`.
+
+`publication list` shows each publication with its name in the configuration, its prefix and its distribution:
+
+```console
+$ apothikarios publication list
+combined  example testing
+```
+
+`publication inspect` takes the name of the publication in the configuration, and shows what each component publishes and, under `as configuration:`, the current state of the publication as a fragment of the configuration, with every component pinned to the snapshot that it publishes:
+
+```console
+$ apothikarios publication inspect combined
+publication: combined  example testing
+publishes: snapshot
+  latest: merge~combined~snapshot~managed~20261213095812
+  main: merge~combined~snapshot~managed~20261213095723
+as configuration:
+publications:
+    combined:
+        prefix: example
+        distribution: testing
+        signing_key: release
+        update_trigger: update_on_new_snapshot
+        components:
+            latest:
+                merge: combined
+                pinned_snapshot: merge~combined~snapshot~managed~20261213095812
+            main:
+                merge: combined
+                pinned_snapshot: merge~combined~snapshot~managed~20261213095723
+```
+
+Here `main`, promoted from `latest`, still publishes what `latest` had before its last update. To keep that state as a safepoint, copy the `main` entry into the configuration as a new component, such as `safepoint` (see [Publications](publications.md#promotion)).
+
+With `--output json`, `list` returns an array and `inspect` an object, with the same information; `publication inspect` gives the fragment as a string in `fragment`:
+
+```json
+{
+  "result": [
+    {
+      "name": "example",
+      "managed": true,
+      "archive_url": "http://test-repository:8080/",
+      "distribution": "testing",
+      "components": ["main"],
+      "architectures": ["amd64"],
+      "download_sources": false
+    }
+  ],
+  "warnings": [],
+  "errors": []
+}
+```
+
+Inspecting a resource that aptly does not have is an error, with exit code `2`.
+
+## local-repo packages
+
+`apothikarios local-repo packages <repo>` lists the packages of a local repo, read from aptly, with their name, version and architecture. With `--output json`, each package also carries its aptly `key`:
+
+```console
+$ apothikarios local-repo packages internal
+apothikarios-test-hello 1.0.0 all
+apothikarios-test-hello 1.1.0 all
+```
+
+## local-repo sync
+
+`apothikarios local-repo sync <repo>` synchronizes a local repo one to one with its directory: it adds the new packages and removes from the repo those that are no longer in the directory (see [Local repos](local-repos.md#removing-packages)). When the repo uses `snapshot_on_new_packages` and something changed, it takes a snapshot. It accepts `--dry-run`, and takes the lock.
+
+```console
+$ apothikarios local-repo sync internal --dry-run
+dry run: nothing has been changed
+would do: local_repo.updated  local_repo internal  packages +0 -1
+would do: snapshot.created  local_repo internal  snapshot local_repo~internal~snapshot~managed~20261213095833
+```
+
+It only works on that repo: the merges and publications that use it are brought up to date by the next `state maintain`.
+
+## snapshot create
+
+`apothikarios snapshot create <mirror|local-repo> <name>` takes a snapshot of a mirror or a local repo even when nothing changed since its latest snapshot. Its name carries the `custom` origin, and it counts for the retention like any other. It accepts `--dry-run`, and takes the lock.
+
+```console
+$ apothikarios snapshot create local-repo internal
+done: snapshot.created  local_repo internal  snapshot local_repo~internal~snapshot~custom~20261213101500  packages +0 -0
+```
+
+It only takes the snapshot: the merges and publications that use the resource are brought up to date by the next `state maintain`.
+
+## timer show and timer install
+
+`apothikarios timer show` prints the systemd units that run `state maintain` at the times of `execution_schedule`, and where they go. `apothikarios timer install` writes them, reloads systemd and starts the timer; it accepts `--dry-run`. Both are described in [Running Apothikarios regularly](timer.md).
+
+## Exit codes
+
+| Code | Meaning |
+| ---- | ------- |
+| `0` | Everything went well, or a scheduled execution was rejected because another execution was running. |
+| `1` | The command did not start: the configuration has errors or is missing, a log variable is invalid, or the command line itself is wrong, such as an unknown command, a missing argument or an option where it does not apply. `config init` also ends with `1` when the file already exists. |
+| `2` | The command started and something failed: some resources failed and the execution went on with the others, a resource named on the command line does not exist, or any other error, such as a state file that cannot be read. `state check` also ends with `2` when it finds resources that differ from the configuration or are missing from it. |
+| `3` | aptly was not available, or its version is older than 1.6.3, and the execution was aborted. |
+| `4` | A manual execution was rejected because another execution was running. |
+
+Accepting the offer to create a missing configuration file ends the command with `0`: the new file only holds the commented-out example, so the command cannot go on with it.
