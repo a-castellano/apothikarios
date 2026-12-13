@@ -160,9 +160,9 @@ func TestExecutionReport(t *testing.T) {
 // This test was written by an AI agent (Claude).
 func TestStateCheckReport(t *testing.T) {
 	result := app.StateCheckResult{
-		LockHolder:                &domain.LockHolder{PID: 42, Machine: "repo", StartedAt: createdAt},
-		ToCreate:                  []domain.ResourceRef{{Kind: domain.KindMirror, Name: "nodejs"}},
-		Discrepancies:             []domain.Discrepancy{{Resource: domain.ResourceRef{Kind: domain.KindMirror, Name: "web"}, Field: "distribution", Configured: "noble", Actual: "jammy"}},
+		LockHolder:    &domain.LockHolder{PID: 42, Machine: "repo", StartedAt: createdAt},
+		ToCreate:      []domain.ResourceRef{{Kind: domain.KindMirror, Name: "nodejs"}},
+		Discrepancies: []domain.Discrepancy{{Resource: domain.ResourceRef{Kind: domain.KindMirror, Name: "web"}, Field: "distribution", Configured: "noble", Actual: "jammy"}},
 		Unmanaged: []domain.UnmanagedResource{{Kind: domain.KindLocalRepo, Name: "old"},
 			{Kind: domain.KindMerge, Name: "gone", Snapshots: []string{"merge~gone~snapshot~managed~20261201060000"}, OnlySnapshots: true},
 			{Kind: domain.KindMirror, Name: "older", Snapshots: []string{"m1", "m2"}}},
