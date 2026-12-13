@@ -134,3 +134,7 @@ merges:
       Replaces resolute while the faulty package of
       mirror~resolute-main~snapshot~managed~20261022061230 is fixed.
 ```
+
+## Removing a merge
+
+In aptly, a merge is only its snapshots. A merge that is no longer in the configuration is reported by `state check` and `state maintain` while aptly has snapshots of it, and its snapshots are removed only if you accept it (see [Commands](commands.md#resources-missing-from-the-configuration)). If a publication still publishes one of them, nothing of the merge is removed: remove that publication first, or make it publish something else.

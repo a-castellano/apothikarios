@@ -194,4 +194,4 @@ aptly stores the files of a publication by component, so when two components pub
 
 A publication whose components in aptly differ from those of the configuration, or that publishes a local repo or a mirror directly instead of snapshots, differs from the configuration: `state check` reports it, and `state maintain` does not touch it. Switching the snapshot of a component, by pinning, promotion or a new snapshot of its origin, is how publications are updated, and never a discrepancy.
 
-A publication that is in aptly but not in the configuration is reported by `state check` and `state maintain`, and removed only if you accept it (see [Commands](commands.md#state-maintain)).
+A publication that is in aptly but not in the configuration is reported by `state check` and `state maintain`, and removed only if you accept it (see [Commands](commands.md#resources-missing-from-the-configuration)). The snapshots that Apothikarios generated for its components are removed with it.

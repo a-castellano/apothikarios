@@ -54,7 +54,7 @@ Exit code `0` and `"valid": true` mean the configuration is valid. Exit code `1`
 }
 ```
 
-`config check` does not contact aptly. Then run `apothikarios state check --output json`, which connects to aptly and compares it with the configuration: exit code `0` means aptly follows the configuration, apart from resources still to create, listed in `to_create`; exit code `2` means that `discrepancies`, `unmanaged`, `unmanaged_verification_keys` or `missing_snapshots` need attention.
+`config check` does not contact aptly. Then run `apothikarios state check --output json`, which connects to aptly and compares it with the configuration: exit code `0` means aptly follows the configuration, apart from resources still to create, listed in `to_create`; exit code `2` means that `discrepancies`, `unmanaged`, `unmanaged_verification_keys` or `missing_snapshots` need attention. Each entry of `unmanaged` has the `kind` and `name` of the resource, `mirror`, `local_repo`, `merge` or `publication`, and the `snapshots` that would be removed with it, from the oldest to the newest; a merge is only its snapshots.
 
 ## Commands
 

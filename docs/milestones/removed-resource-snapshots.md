@@ -29,15 +29,15 @@ The developer settled these points, which the milestone leaves open:
 
 ## Acceptance criteria
 
-- [ ] Tests check which snapshots belong to a resource missing from the configuration: those of a mirror, a local repo, a merge and the components of a publication, and not those whose name does not follow the pattern, nor those of a resource of the configuration.
-- [ ] Tests check that a merge missing from the configuration, with snapshots in aptly, is reported by `state check` and `state maintain`, in text and in JSON.
-- [ ] Tests check the removal of each kind of resource when the user accepts it: a mirror and a local repo with their snapshots, a publication with the snapshots of its components, and a merge, in the order of [0008](../decisions/0008-command-line-interface.md#questions-without-a-terminal), with a `snapshot.removed` webhook for each snapshot and the cleanup of the database.
-- [ ] Tests check that a snapshot that the snapshots of a merge of the configuration were made from is removed with `force`, and that the cleanings never force a removal.
-- [ ] Tests check that a resource with a published snapshot is not touched: nothing of it is removed, its removal fails naming the publication, and the execution ends with exit code `2`.
-- [ ] Tests check that a declined question, an execution without a terminal and a dry run remove nothing.
-- [ ] An integration test against aptly removes a mirror missing from the configuration, with snapshots, one of them the source of a snapshot of a merge of the configuration, and checks that the mirror and its snapshots are gone and that the merge keeps its packages.
-- [ ] The manual describes what happens to the snapshots of a resource missing from the configuration, with an example, and the reference for AI agents says it.
+- [x] Tests check which snapshots belong to a resource missing from the configuration: those of a mirror, a local repo, a merge and the components of a publication, and not those whose name does not follow the pattern, nor those of a resource of the configuration.
+- [x] Tests check that a merge missing from the configuration, with snapshots in aptly, is reported by `state check` and `state maintain`, in text and in JSON.
+- [x] Tests check the removal of each kind of resource when the user accepts it: a mirror and a local repo with their snapshots, a publication with the snapshots of its components, and a merge, in the order of [0008](../decisions/0008-command-line-interface.md#questions-without-a-terminal), with a `snapshot.removed` webhook for each snapshot and the cleanup of the database.
+- [x] Tests check that a snapshot that the snapshots of a merge of the configuration were made from is removed with `force`, and that the cleanings never force a removal.
+- [x] Tests check that a resource with a published snapshot is not touched: nothing of it is removed, its removal fails naming the publication, and the execution ends with exit code `2`.
+- [x] Tests check that a declined question, an execution without a terminal and a dry run remove nothing.
+- [x] An integration test against aptly removes a mirror missing from the configuration, with snapshots, one of them the source of a snapshot of a merge of the configuration, and checks that the mirror and its snapshots are gone and that the merge keeps its packages.
+- [x] The manual describes what happens to the snapshots of a resource missing from the configuration, with an example, and the reference for AI agents says it.
 - [ ] On the field test server, removing the local repo `sandbox` from the configuration and accepting its removal in `state maintain` removes its snapshots and the local repo in a single execution, while the snapshots of the merge `lab` keep their packages and the publication `lab` keeps serving them; the result is recorded in the results of the field test.
-- [ ] All code has explicit comments: what each function does, the definition of each type, struct and interface and of each of their fields, and detailed explanations of the complex parts of functions.
+- [x] All code has explicit comments: what each function does, the definition of each type, struct and interface and of each of their fields, and detailed explanations of the complex parts of functions.
 - [ ] All tests pass.
 - [ ] Coverage is very high. It does not need to reach 100% when that would require checking impossible cases, or cases that are very complex to validate.
