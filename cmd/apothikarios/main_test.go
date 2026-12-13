@@ -152,24 +152,21 @@ func TestVersionInjected(t *testing.T) {
 }
 
 // TestMakefileBuild checks that make build builds the executable with the
-// version that git describe gives for the working tree.
+// version that packaging/version.sh gives for the working tree, from its Git
+// tags (packaging milestone).
 //
-// This test was written by an AI agent (Claude).
+// This test was written by an AI agent (Claude); the version of
+// packaging/version.sh replaced the one of git describe in the packaging
+// milestone.
 func TestMakefileBuild(t *testing.T) {
-	root, err := filepath.Abs(filepath.Join("..", ".."))
-	if err != nil {
-		t.Fatal(err)
-	}
-	described, err := exec.Command("git", "-C", root, "describe", "--tags", "--always", "--dirty").Output()
-	if err != nil {
-		t.Fatalf("git describe: %v", err)
-	}
+	root := repositoryRoot(t)
+	version := runCommand(t, root, filepath.Join(root, "packaging", "version.sh"))
 	directory := t.TempDir()
 	if output, err := exec.Command("make", "-C", root, "build", "BUILD_DIR="+directory).CombinedOutput(); err != nil {
 		t.Fatalf("make build: %v\n%s", err, output)
 	}
 	output, err := exec.Command(filepath.Join(directory, "apothikarios"), "--version").Output()
-	want := "apothikarios " + strings.TrimSpace(string(described)) + "\n"
+	want := "apothikarios " + version + "\n"
 	if err != nil || string(output) != want {
 		t.Fatalf("output %q, want %q, error %v", output, want, err)
 	}

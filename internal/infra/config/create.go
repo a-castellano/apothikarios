@@ -36,13 +36,11 @@ const (
 	fileMode      fs.FileMode = 0o600
 )
 
-// describedVersion matches a version that git describe gives for a commit
-// after a tag, such as v1.2.0-3-gabc1234, and dirtyVersion one built from a
-// working tree with changes. Neither is a tag.
-var (
-	describedVersion = regexp.MustCompile(`-[0-9]+-g[0-9a-f]+(?:-dirty)?$`)
-	dirtyVersion     = regexp.MustCompile(`-dirty$`)
-)
+// developmentBuild matches the version of a binary that was not built from a
+// Git tag (packaging/version.sh): one built after a tag, such as
+// 0.1.0+git3.abc1234, without tags, such as 0.0.0~git20261213120000.abc1234,
+// or from a working tree with changes, which ends in .dirty.
+var developmentBuild = regexp.MustCompile(`[~+]git[0-9]+\.[0-9a-f]+(?:\.dirty)?$`)
 
 // example is the example configuration that config init writes, commented
 // out (example.yaml). Its tests check that, uncommented, it passes the schema
@@ -56,18 +54,20 @@ var example string
 var ErrExists = errors.New("the configuration file already exists")
 
 // SchemaVersion returns the version that the schema line names for the
-// version of the binary: the version itself when it is a Git tag, such as
-// v1.2.0, and DevelopmentVersion for any other binary, built without a
-// version, from a commit after a tag or from a working tree with changes.
-// The version is injected at build time (command line and packaging
-// milestones).
+// version of the binary. The version is injected at build time, and it is the
+// version of the package, which drops the v of the Git tag (packaging
+// milestone), while the schema of a version is published under the name of
+// its tag (schema publication milestone). So a binary built from a tag, such
+// as 0.1.0, names its tag, v0.1.0, and any other binary, built without a
+// version, from a commit after a tag, from a repository without tags or from
+// a working tree with changes, names DevelopmentVersion.
 //
 // This function was written by an AI agent (Claude).
 func SchemaVersion(version string) string {
-	if version == "" || describedVersion.MatchString(version) || dirtyVersion.MatchString(version) {
+	if version == "" || version == DevelopmentVersion || developmentBuild.MatchString(version) {
 		return DevelopmentVersion
 	}
-	return version
+	return "v" + strings.TrimPrefix(version, "v")
 }
 
 // SchemaLineURL returns the URL of the schema that the schema line of a new

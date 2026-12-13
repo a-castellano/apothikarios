@@ -1,0 +1,39 @@
+# nfpm configuration of the apothikarios package (packaging milestone). The
+# package installs the executable and the schema of the configuration
+# (decision 0006) and creates no configuration file or directory.
+#
+# make package runs nfpm once per architecture from a staging directory that
+# holds the executable built for it, a copy of the embedded schema and the
+# changelog: nfpm reads every relative path from the directory where it runs,
+# and expands no variables in them. ARCH and VERSION come from the Makefile;
+# VERSION is already a Debian version (packaging/version.sh), so nfpm takes it
+# as it is.
+#
+# Written by an AI agent (Claude).
+
+name: apothikarios
+arch: ${ARCH}
+platform: linux
+version: ${VERSION}
+version_schema: none
+section: admin
+priority: optional
+maintainer: "Álvaro Castellano Vela <alvaro@windmaker.net>"
+description: |
+  Manage an aptly server from a declarative configuration file.
+  Apothikarios keeps aptly mirrors, local repos, snapshots, merges and
+  publications as a YAML configuration file declares them, on the schedules
+  it sets.
+vendor: "Windmaker"
+homepage: "https://git.windmaker.net/a-castellano/apothikarios"
+license: "GPL-3.0"
+changelog: "changelog.yaml"
+contents:
+  - src: apothikarios
+    dst: /usr/bin/apothikarios
+    file_info:
+      mode: 0755
+  - src: config.schema.json
+    dst: /usr/share/apothikarios/config.schema.json
+    file_info:
+      mode: 0644

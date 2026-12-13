@@ -22,8 +22,9 @@ import (
 )
 
 // version is the version of Apothikarios, injected at build time with
-// -ldflags "-X main.version=<version>" from git describe (command line
-// milestone). It is empty in a build without it.
+// -ldflags "-X main.version=<version>" (command line milestone). It is the
+// version of the package, which packaging/version.sh takes from the Git tags
+// (packaging milestone). It is empty in a build without it.
 var version string
 
 // defaultAppName is the value of APP_NAME when it is not set, so that the

@@ -15,19 +15,24 @@ import (
 	"github.com/a-castellano/apothikarios/internal/domain"
 )
 
-// TestSchemaLineURL checks that the schema line points to <tag>.schema.json
-// in a binary built from a tag, and to dev.schema.json in any other binary.
+// TestSchemaLineURL checks that the schema line of a binary built from a tag,
+// whose version is the version of the package without the v of the tag,
+// points to v<version>.schema.json, the name of the tag, and that of any
+// other binary to dev.schema.json (packaging milestone).
 //
 // This test was written by an AI agent (Claude).
 func TestSchemaLineURL(t *testing.T) {
 	cases := map[string]string{
-		"v1.2.0":                  "https://apothikarios.windmaker.net/v1.2.0.schema.json",
-		"v0.1.0-rc1":              "https://apothikarios.windmaker.net/v0.1.0-rc1.schema.json",
-		"":                        "https://apothikarios.windmaker.net/dev.schema.json",
-		"dev":                     "https://apothikarios.windmaker.net/dev.schema.json",
-		"v1.2.0-3-gabc1234":       "https://apothikarios.windmaker.net/dev.schema.json",
-		"v1.2.0-3-gabc1234-dirty": "https://apothikarios.windmaker.net/dev.schema.json",
-		"v1.2.0-dirty":            "https://apothikarios.windmaker.net/dev.schema.json",
+		"1.2.0":                                 "https://apothikarios.windmaker.net/v1.2.0.schema.json",
+		"0.1.0-rc1":                             "https://apothikarios.windmaker.net/v0.1.0-rc1.schema.json",
+		"v1.2.0":                                "https://apothikarios.windmaker.net/v1.2.0.schema.json",
+		"":                                      "https://apothikarios.windmaker.net/dev.schema.json",
+		"dev":                                   "https://apothikarios.windmaker.net/dev.schema.json",
+		"1.2.0+git3.abc1234":                    "https://apothikarios.windmaker.net/dev.schema.json",
+		"1.2.0+git3.abc1234.dirty":              "https://apothikarios.windmaker.net/dev.schema.json",
+		"1.2.0+git0.abc1234.dirty":              "https://apothikarios.windmaker.net/dev.schema.json",
+		"0.0.0~git20261213120000.abc1234":       "https://apothikarios.windmaker.net/dev.schema.json",
+		"0.0.0~git20261213120000.abc1234.dirty": "https://apothikarios.windmaker.net/dev.schema.json",
 	}
 	for version, want := range cases {
 		if got := SchemaLineURL(version); got != want {
@@ -44,8 +49,8 @@ func TestSchemaLineURL(t *testing.T) {
 // This test was written by an AI agent (Claude).
 func TestCreateWritesSchemaLineAndCommentedExample(t *testing.T) {
 	for version, line := range map[string]string{
-		"v1.2.0": "# yaml-language-server: $schema=https://apothikarios.windmaker.net/v1.2.0.schema.json",
-		"":       "# yaml-language-server: $schema=https://apothikarios.windmaker.net/dev.schema.json",
+		"1.2.0": "# yaml-language-server: $schema=https://apothikarios.windmaker.net/v1.2.0.schema.json",
+		"":      "# yaml-language-server: $schema=https://apothikarios.windmaker.net/dev.schema.json",
 	} {
 		path := filepath.Join(t.TempDir(), FileName)
 		if err := Create(context.Background(), path, version); err != nil {
@@ -99,7 +104,7 @@ func uncomment(text string) string {
 // This test was written by an AI agent (Claude).
 func TestExampleConfigurationIsValid(t *testing.T) {
 	path := filepath.Join(t.TempDir(), FileName)
-	if err := Create(context.Background(), path, "v1.0.0"); err != nil {
+	if err := Create(context.Background(), path, "1.0.0"); err != nil {
 		t.Fatal(err)
 	}
 	text, err := os.ReadFile(path)
@@ -238,7 +243,7 @@ func TestWriteNewFileErrors(t *testing.T) {
 // This test was written by an AI agent (Claude).
 func TestCreator(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "apothikarios", "config.yaml")
-	creator := NewCreator(path, "v1.2.0")
+	creator := NewCreator(path, "1.2.0")
 	if err := creator.CreateConfiguration(t.Context()); err != nil {
 		t.Fatalf("creating the configuration: %v", err)
 	}
@@ -246,7 +251,7 @@ func TestCreator(t *testing.T) {
 	if err != nil {
 		t.Fatalf("reading the configuration: %v", err)
 	}
-	if !strings.Contains(string(content), SchemaLineURL("v1.2.0")) {
+	if !strings.Contains(string(content), SchemaLineURL("1.2.0")) {
 		t.Errorf("the file has no schema line of its version:\n%s", content)
 	}
 	if err := creator.CreateConfiguration(t.Context()); !errors.Is(err, ErrExists) {
