@@ -1,7 +1,7 @@
 # Documentation
 
 - Order: 19
-- Status: In progress
+- Status: Done
 
 ## Goal
 
@@ -26,12 +26,12 @@ The developer settled these points, which the milestone leaves open:
 
 ## Acceptance criteria
 
-- [ ] The manual covers installation, every kind of resource of the configuration with examples, every command and option with examples, the systemd timer and the webhooks.
-- [ ] A test validates every configuration example of the manual against the embedded schema, and checks that it passes the semantic checks of the configuration.
-- [ ] The manual can be read from top to bottom: every concept is explained before the sections that use it.
-- [ ] The reference for AI agents documents the commands, `--output json`, `--dry-run`, the exit codes and how to check a configuration.
-- [ ] `AGENTS.md` describes the structure of the code, how the tests run in the development container and the conventions of the project.
-- [ ] `CLAUDE.md` refers to `AGENTS.md` for everything that is not specific to Claude, and no convention is written in both files.
-- [ ] The README introduces Apothikarios and how it works, links to the usage documentation first and then to the requirements, the decisions and the milestones.
-- [ ] Every link between documents is relative and works on GitLab and on GitHub.
-- [ ] Every document carries the note that states what an AI agent did to it.
+- [x] The manual covers installation, every kind of resource of the configuration with examples, every command and option with examples, the systemd timer and the webhooks.
+- [x] A test validates every configuration example of the manual against the embedded schema, and checks that it passes the semantic checks of the configuration.
+- [x] The manual can be read from top to bottom: every concept is explained before the sections that use it.
+- [x] The reference for AI agents documents the commands, `--output json`, `--dry-run`, the exit codes and how to check a configuration.
+- [x] `AGENTS.md` describes the structure of the code, how the tests run in the development container and the conventions of the project.
+- [x] `CLAUDE.md` refers to `AGENTS.md` for everything that is not specific to Claude, and no convention is written in both files.
+- [x] The README introduces Apothikarios and how it works, links to the usage documentation first and then to the requirements, the decisions and the milestones.
+- [x] Every link between documents is relative and works on GitLab and on GitHub.
+- [x] Every document carries the note that states what an AI agent did to it.

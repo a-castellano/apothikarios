@@ -28,7 +28,7 @@ Milestones are listed in the order in which they are carried out.
 | 16 | [Use cases](use-cases.md) | Done |
 | 17 | [Command line](command-line.md) | Done |
 | 18 | [Packaging](packaging.md) | Done |
-| 19 | [Documentation](documentation.md) | In progress |
+| 19 | [Documentation](documentation.md) | Done |
 
 ## Rules for every milestone
 

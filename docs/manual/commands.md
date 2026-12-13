@@ -33,7 +33,22 @@ Every command except `config init` checks the configuration first, as `config ch
 | `--help`, `-h` | every command | Shows the help of the command. |
 | `--version`, `-v` | the executable | Prints the version of Apothikarios. |
 
-An option given to a command it does not apply to is an error.
+An option given to a command it does not apply to is an error. `--help` lists the options that a command accepts:
+
+```console
+$ apothikarios state maintain --help
+Bring aptly to the state that the configuration defines
+
+Usage:
+  apothikarios state maintain [flags]
+
+Flags:
+      --dry-run   report what the command would do, without changing aptly or the configuration
+  -h, --help      help for maintain
+
+Global Flags:
+      --config string   path of the configuration file; it takes precedence over APOTHIKARIOS_CONFIG
+```
 
 ## Output
 
@@ -261,12 +276,16 @@ architectures: amd64
 download sources: false
 snapshots:
   2026-12-13T09:57:13Z  mirror~example~snapshot~managed~20261213095713
+$ apothikarios local-repo list
+internal  (managed)
 $ apothikarios local-repo inspect internal
 local repo: internal (managed)
 packages: 2
 snapshots:
   2026-12-13T09:56:12Z  local_repo~internal~snapshot~managed~20261213095612
   2026-12-13T09:58:02Z  local_repo~internal~snapshot~managed~20261213095802
+$ apothikarios merge list
+combined  (managed)
 $ apothikarios merge inspect combined
 merge: combined (managed)
 snapshots:
@@ -275,7 +294,14 @@ snapshots:
 
 `inspect` lists the snapshots of a resource with the date that aptly records, which is the list to copy names from into a `list` or a `pinned_snapshot`.
 
-`publication list` shows each publication with its prefix and distribution. `publication inspect` takes the name of the publication in the configuration, and shows what each component publishes and, under `as configuration:`, the current state of the publication as a fragment of the configuration, with every component pinned to the snapshot that it publishes:
+`publication list` shows each publication with its name in the configuration, its prefix and its distribution:
+
+```console
+$ apothikarios publication list
+combined  example testing
+```
+
+`publication inspect` takes the name of the publication in the configuration, and shows what each component publishes and, under `as configuration:`, the current state of the publication as a fragment of the configuration, with every component pinned to the snapshot that it publishes:
 
 ```console
 $ apothikarios publication inspect combined
