@@ -405,7 +405,9 @@ func checkPublication(t *testing.T, run string, client *aptly.Client, key domain
 // created: the publication, the snapshots, the mirror and the local repo
 // whose names contain the prefix, the verification key, with
 // DELETE /api/gpg/key, which Apothikarios never uses, and the packages no
-// longer referenced. It reports what it cannot remove.
+// longer referenced. It reports what it cannot remove. Skipping a mirror
+// that a test removed already was added for the milestone of the snapshots
+// of removed resources.
 //
 // This function was written by an AI agent (Claude).
 func removeIntegrationResources(t *testing.T, client *aptly.Client, prefix string) {
@@ -435,8 +437,15 @@ func removeIntegrationResources(t *testing.T, client *aptly.Client, prefix strin
 			}
 		}
 	}
-	if err := client.DeleteMirror(ctx, prefix+"-testing"); err != nil {
-		t.Errorf("deleting the mirror: %v", err)
+	mirrors, err := client.ListMirrors(ctx)
+	if err != nil {
+		t.Errorf("listing the mirrors: %v", err)
+	}
+	// A test may have removed the mirror already.
+	if slices.ContainsFunc(mirrors, func(m domain.AptlyMirror) bool { return m.Name == prefix+"-testing" }) {
+		if err := client.DeleteMirror(ctx, prefix+"-testing"); err != nil {
+			t.Errorf("deleting the mirror: %v", err)
+		}
 	}
 	if err := client.DeleteLocalRepo(ctx, prefix+"-tools"); err != nil {
 		t.Errorf("deleting the local repo: %v", err)
