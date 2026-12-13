@@ -14,6 +14,7 @@ Several requirements constrain the interface:
 - The user can list resources and inspect each one, with the information read from aptly (`REQ-101`), and see the state of a publication as a fragment of the configuration (`REQ-102`).
 - The user can force a one-to-one synchronization of a local repo (`REQ-040`), list its packages (`REQ-042`), and force a snapshot even when nothing changed (`REQ-070`).
 - The user can update a mirror of the configuration at any time, outside its schedule, and what depends on it follows as the configuration says (`REQ-105`, `REQ-106`).
+- A resource that is in aptly but missing from the configuration is reported, and the user may accept removing it, with the snapshots that Apothikarios made for it (`REQ-034`, `REQ-107`).
 - Every command that changes something can run as a dry run, which reports what it would do without changing aptly or the configuration (`REQ-103`).
 - An execution that fails on some resources goes on with the others (`REQ-098`), and one that cannot rely on aptly aborts (`REQ-099`).
 - An execution that finds another one running is rejected (`REQ-093`); when it is a scheduled one, that is not a failure (`REQ-097`).
@@ -76,6 +77,20 @@ With `--output json`, the warnings and the errors of the command go inside the J
 When a command needs an answer from the user, such as the offer to create a missing configuration file ([0006](0006-locations.md)), it only asks in a terminal. Without one, a missing answer is an error and the command stops, without changing anything.
 
 There is one exception. `state maintain` asks whether to remove each resource that is in aptly but missing from the configuration (`REQ-034`). Without a terminal, it only warns about those resources and goes on, so that a scheduled execution does not fail because of them. `state check` never removes anything: it only reports those resources, as part of its comparison with the configuration.
+
+A merge missing from the configuration is reported as such when aptly has snapshots of it, named as [0005](0005-snapshot-naming.md) says, since a merge only exists in aptly as its snapshots. Removing a resource takes its snapshots with it (`REQ-107`), and the questions come in this order, so that what uses a snapshot goes before the snapshot:
+
+1. Publications: the publication, and then the snapshots generated for its components.
+2. Merges: their snapshots.
+3. Mirrors and local repos: their snapshots, and then the resource itself.
+
+```
+publication old/nodistro is in aptly but not in the configuration. Remove it? [y/N]
+merge old-combined is in aptly but not in the configuration. Remove it? [y/N]
+mirror old-nodejs is in aptly but not in the configuration. Remove it? [y/N]
+```
+
+A snapshot that the snapshots of a merge were made from is removed with `force`, which aptly requires for it: the snapshots of the merge keep their packages. A snapshot that a publication still publishes cannot be removed, so before removing anything of a resource, `state maintain` checks that none of its snapshots is published. If one is, nothing of that resource is removed: its removal fails, naming the publication, the resource stays in aptly and is reported again, and the execution ends with exit code `2` (`REQ-098`). After removing anything, `state maintain` cleans up the database of aptly, as it already does when it removes a resource.
 
 ### Exit codes
 
