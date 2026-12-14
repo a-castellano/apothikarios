@@ -145,12 +145,12 @@ func (l testLogger) With(args ...any) logger.Client {
 	return testLogger{l.Logger.With(args...)}
 }
 
-// TestFreeSnapshotNameWarns checks that each taken name is logged as a
-// warning, with the name that is taken (decision 0005), and that a free
-// name logs no warning.
+// TestFreeSnapshotNameLogs checks that each taken name is logged at the
+// debug level, with the name that is taken (decision 0005), and that nothing
+// is logged above it, since only the result of a command is (decision 0008).
 //
 // This test was written by an AI agent (Claude).
-func TestFreeSnapshotNameWarns(t *testing.T) {
+func TestFreeSnapshotNameLogs(t *testing.T) {
 	var output bytes.Buffer
 	handler := slog.NewJSONHandler(&output, &slog.HandlerOptions{Level: slog.LevelDebug})
 	ctx := logger.WithLogger(context.Background(), testLogger{slog.New(handler)})
@@ -162,18 +162,21 @@ func TestFreeSnapshotNameWarns(t *testing.T) {
 	FreeSnapshotName(ctx, name, func(n string) bool { return taken[n] })
 	FreeSnapshotName(ctx, NewSnapshotName(OwnerOf(repoRef), OriginCustom, base), func(string) bool { return false })
 
-	var warned []string
+	var logged []string
 	decoder := json.NewDecoder(&output)
 	for decoder.More() {
 		var record map[string]any
 		if err := decoder.Decode(&record); err != nil {
 			t.Fatalf("decoding a log record: %v", err)
 		}
-		if record["level"] == "WARN" {
-			warned = append(warned, record[logKeySnapshot].(string))
+		if record["level"] != "DEBUG" {
+			t.Errorf("record above the debug level: %v", record)
+		}
+		if record["msg"] == "snapshot name is already taken, trying one second later" {
+			logged = append(logged, record[logKeySnapshot].(string))
 		}
 	}
-	assertNames(t, warned, "mirror~nodejs~snapshot~custom~20261101060000", "mirror~nodejs~snapshot~custom~20261101060001")
+	assertNames(t, logged, "mirror~nodejs~snapshot~custom~20261101060000", "mirror~nodejs~snapshot~custom~20261101060001")
 }
 
 // TestSnapshotIndex checks that snapshots are grouped by owner, ordered by
