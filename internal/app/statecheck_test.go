@@ -16,10 +16,11 @@ import (
 // the lock (REQ-096), the resources to create, those that differ from the
 // configuration or are missing from it (REQ-033, REQ-034), the verification
 // keys to add and those missing from the configuration (REQ-024), and the
-// listed snapshots that do not exist (REQ-051); it removes nothing and
-// changes nothing through any port. Without differences it needs no
-// attention, and verification keys missing from the configuration are not
-// reported when the configuration says so (REQ-025).
+// listed snapshots that do not exist (REQ-051) and the pinned ones, each
+// one once (decision 0005); it removes nothing and changes nothing through
+// any port. Without differences it needs no attention, and verification
+// keys missing from the configuration are not reported when the
+// configuration says so (REQ-025).
 //
 // This test was written by an AI agent (Claude).
 func TestCheckState(t *testing.T) {
@@ -74,6 +75,36 @@ func TestCheckState(t *testing.T) {
 		result, err := h.app().CheckState(t.Context())
 		if err != nil || result.NeedsAttention() || result.LockHolder != nil || len(result.UnmanagedVerificationKeys) != 0 {
 			t.Fatalf("checking the state: %v, %+v", err, result)
+		}
+	})
+
+	t.Run("missing pinned snapshot", func(t *testing.T) {
+		configuration := testConfiguration()
+		origin := debianMirror
+		missing := snapshotName(debianMirror, domain.OriginCustom, hours(100))
+		configuration.Resources.Publications[0].Components = append(configuration.Resources.Publications[0].Components,
+			domain.Component{Name: "safepoint", Origin: &origin, PinnedSnapshot: missing},
+			domain.Component{Name: "rollback", Origin: &origin, PinnedSnapshot: missing},
+			domain.Component{Name: "current", Origin: &origin, PinnedSnapshot: snapshotName(debianMirror, domain.OriginManaged, hours(5))})
+		h := newHarness(t, configuration)
+		h.lock.EXPECT().Holder(gomock.Any()).Return(nil, nil)
+		h.version.EXPECT().CheckVersion(gomock.Any()).Return(nil)
+		f := steadyAptly()
+		for _, name := range []string{"safepoint", "rollback", "current"} {
+			f.publications[0].Sources[name] = snapshotName(debianMirror, domain.OriginManaged, hours(5))
+		}
+		h.serve(f)
+
+		result, err := h.app().CheckState(t.Context())
+		if err != nil || !result.NeedsAttention() {
+			t.Fatalf("checking the state: %v, %+v", err, result)
+		}
+		if len(result.MissingSnapshots) != 1 || result.MissingSnapshots[0].Owner != domain.OwnerOf(debianMirror) ||
+			!slices.Equal(result.MissingSnapshots[0].Names, []string{missing}) {
+			t.Errorf("missing snapshots: %+v", result.MissingSnapshots)
+		}
+		if len(result.Discrepancies) != 0 {
+			t.Errorf("discrepancies: %+v", result.Discrepancies)
 		}
 	})
 

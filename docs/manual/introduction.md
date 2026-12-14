@@ -34,12 +34,12 @@ Apothikarios is not a service that stays running. Each execution of `apothikario
 On each execution, `state maintain`:
 
 1. checks the configuration, and stops if it has errors;
-2. creates the resources of the configuration that aptly does not have yet, and adds the GPG verification keys that aptly is missing;
-3. adds to each local repo the new packages of its directory;
-4. updates the mirrors whose update has become due;
-5. creates the snapshots that are due, generates the merges whose sources changed, and updates the publications;
+2. takes the lock, loads the state file and keeps its systemd timer, if it has one, up to date with the configuration;
+3. checks the version of aptly, compares aptly with the configuration, and adds the GPG verification keys that aptly is missing;
+4. handles the resources that aptly has but the configuration does not: in a terminal it asks whether to remove each one, and otherwise it only warns about them;
+5. works on each resource, local repos and mirrors first, then merges, then publications: it creates the resources that aptly does not have yet, adds to each local repo the new packages of its directory, updates the mirrors whose update has become due, creates the snapshots that are due, generates the merges whose sources changed, and updates the publications;
 6. removes the old snapshots that the retention of each resource no longer keeps, and then cleans up the aptly database;
-7. sends a webhook for each change, if webhooks are configured.
+7. waits until the webhooks of its changes, sent while it works if webhooks are configured, have been delivered.
 
 Updates chain within a single execution: a mirror update that brings new packages can create a snapshot, that snapshot can generate a new merge, and that merge can update a publication.
 

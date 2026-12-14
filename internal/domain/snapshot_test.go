@@ -3,10 +3,15 @@
 package domain
 
 import (
+	"bytes"
 	"context"
+	"encoding/json"
+	"log/slog"
 	"testing"
 	"time"
 	_ "time/tzdata" // The tests convert from Europe/Madrid whatever zone data the image has.
+
+	logger "github.com/a-castellano/go-services/infra/logger"
 )
 
 // TestSnapshotNameString checks the pattern of decision 0005 for a resource
@@ -123,6 +128,52 @@ func TestFreeSnapshotName(t *testing.T) {
 	if free.String() != name.String() {
 		t.Fatalf("a free name changed to %q", free.String())
 	}
+}
+
+// testLogger is a logger.Client over a slog.Logger, so that tests read what
+// the domain logs.
+//
+// This type was written by an AI agent (Claude).
+type testLogger struct {
+	*slog.Logger
+}
+
+// With returns a logger that adds the attributes to every record.
+//
+// This function was written by an AI agent (Claude).
+func (l testLogger) With(args ...any) logger.Client {
+	return testLogger{l.Logger.With(args...)}
+}
+
+// TestFreeSnapshotNameWarns checks that each taken name is logged as a
+// warning, with the name that is taken (decision 0005), and that a free
+// name logs no warning.
+//
+// This test was written by an AI agent (Claude).
+func TestFreeSnapshotNameWarns(t *testing.T) {
+	var output bytes.Buffer
+	handler := slog.NewJSONHandler(&output, &slog.HandlerOptions{Level: slog.LevelDebug})
+	ctx := logger.WithLogger(context.Background(), testLogger{slog.New(handler)})
+	name := NewSnapshotName(OwnerOf(mirrorRef), OriginCustom, base)
+	taken := map[string]bool{
+		"mirror~nodejs~snapshot~custom~20261101060000": true,
+		"mirror~nodejs~snapshot~custom~20261101060001": true,
+	}
+	FreeSnapshotName(ctx, name, func(n string) bool { return taken[n] })
+	FreeSnapshotName(ctx, NewSnapshotName(OwnerOf(repoRef), OriginCustom, base), func(string) bool { return false })
+
+	var warned []string
+	decoder := json.NewDecoder(&output)
+	for decoder.More() {
+		var record map[string]any
+		if err := decoder.Decode(&record); err != nil {
+			t.Fatalf("decoding a log record: %v", err)
+		}
+		if record["level"] == "WARN" {
+			warned = append(warned, record[logKeySnapshot].(string))
+		}
+	}
+	assertNames(t, warned, "mirror~nodejs~snapshot~custom~20261101060000", "mirror~nodejs~snapshot~custom~20261101060001")
 }
 
 // TestSnapshotIndex checks that snapshots are grouped by owner, ordered by

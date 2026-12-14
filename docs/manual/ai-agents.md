@@ -24,7 +24,7 @@ Its syntax is a JSON Schema, 2020-12. Read it to know every key, its type and it
 Rules that the schema does not express, and that `config check` enforces:
 
 - Every reference names something that exists: merge sources, publication origins, `promoted_from`, `signing_key`.
-- Names cannot contain `~`. Snapshot names in `list` and `pinned_snapshot` follow `<type>~<name>~snapshot~<scheduled|managed|custom>~<YYYYMMDDHHMMSS>` and belong to the resource they are listed under ([Snapshot names](introduction.md#snapshot-names)).
+- Names cannot contain `~`. Snapshot names in `list` and `pinned_snapshot` follow `<type>~<name>~snapshot~<scheduled|managed|custom>~<YYYYMMDDHHMMSS>` and belong to the resource they are listed under: the source of a `list`, the origin of a pinned component or, for a pinned component whose origin is a mirror, also its publication, `publication~<publication>~<component>~snapshot~…` ([Snapshot names](introduction.md#snapshot-names)).
 - The `keep_last` of a mirror or a local repo is at least the largest `last` that uses it.
 - Promotions do not loop, and a promoted component is not pinned.
 - Nothing is duplicated: two publications with the same prefix and distribution, two mirrors of the same repository, two local repos with the same directory, or the same source twice in a merge.
@@ -87,7 +87,7 @@ With `--output json`, standard output carries exactly one JSON document, with no
 }
 ```
 
-`warnings` and `errors` are always arrays of strings. `result` depends on the command: an object for `config check`, `state check` and `inspect`, an array for `list` and `local-repo packages`. Its keys are `snake_case`. `publication inspect` returns the current state of the publication as configuration YAML in `result.fragment`.
+`warnings` and `errors` are always arrays of strings. `result` is left out when `SLOG_LEVEL` is `Warn` or `Error`, so leave that variable unset. `result` depends on the command: an object for `config check`, `state check` and `inspect`, an array for `list` and `local-repo packages`. Its keys are `snake_case`. `publication inspect` returns the current state of the publication as configuration YAML in `result.fragment`.
 
 The commands without `--output` write text. Their report has one line per item, which starts with a fixed word: `to create:`, `done:`, `would do:`, `failed:`, `waiting:`, `blocked:`, `timer:`, `warning:`, `nothing to do` (see [state maintain](commands.md#state-maintain)). Errors are log records, JSON by default.
 
@@ -102,7 +102,7 @@ A dry run of `state maintain` cannot predict what a mirror update will bring: it
 | Code | Meaning | What to do |
 | ---- | ------- | ---------- |
 | `0` | Success, or a scheduled execution rejected by the lock. | Nothing. |
-| `1` | The command did not start: invalid or missing configuration, invalid log variable, or wrong command line. | Fix the configuration or the command. |
+| `1` | The command did not start: invalid or missing configuration, a configuration file that the user cannot write, invalid log variable, or wrong command line. | Fix the configuration or the command. |
 | `2` | The command ran and something failed, or `state check` found differences. | Read `errors`, or the log records. The resources that did not fail were processed. |
 | `3` | aptly was not available, or older than 1.6.3. Nothing was done. | Check aptly and the `api` section, then retry. |
 | `4` | A manual execution was rejected because another execution holds the lock. | Retry later; `state check` says who holds it. |

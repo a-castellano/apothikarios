@@ -15,6 +15,8 @@ The file is named `config.yaml`, and its default location depends on the user th
 
 A user other than root only uses their own location: Apothikarios never reads `/etc/apothikarios/` for them.
 
+The user that runs Apothikarios has to be able to read and write the file, even though Apothikarios never changes it: a file that this user can only read is an error, and the command stops. Keep the file owned by that user, as `config init` creates it.
+
 Another path can be given in two ways. The `--config` option of any command takes precedence over the environment variable `APOTHIKARIOS_CONFIG`, which takes precedence over the default location:
 
 ```sh
@@ -117,6 +119,10 @@ api:
 
 Over HTTPS, Apothikarios trusts the certificate authorities that the system trusts. A certificate signed by an internal CA is accepted once that CA is installed in the system. Certificate verification cannot be disabled.
 
+With `url`, Apothikarios uses the proxy given by the environment variables `HTTP_PROXY`, `HTTPS_PROXY` and `NO_PROXY`, when they are set; requests to `localhost` or to a loopback address never go through it. With `socket`, the user that runs Apothikarios needs permission to write to the socket.
+
+Each request waits at most 30 seconds for an answer. Long operations, such as updating a mirror or publishing, run as aptly tasks, which Apothikarios follows until they end, however long they take. When the database of aptly is held by another process, such as an `aptly` command run by hand, Apothikarios retries the request up to 5 times, waiting 1 second before the first retry and twice as long before each following one, up to 30 seconds; after that, the step fails.
+
 The password is stored in the file in plain text, so protect the file: `config init` already creates it readable only by your user. Apothikarios never shows the password: not in its output, its logs, its error messages or its webhooks.
 
 ## The state file
@@ -148,7 +154,7 @@ When a resource or one of its schedules is removed from the configuration, its e
 
 `apothikarios config check` checks the configuration in three steps, and reports every error it finds, not just the first one:
 
-1. The file has to be valid YAML. Otherwise, the error of the YAML parser, with its line, is the only one reported.
+1. The file has to exist, be readable and writable by the user that runs Apothikarios, and be valid YAML. Otherwise, that is the only error reported: for YAML, the error of the parser, with its line.
 2. The file has to follow the schema: known keys, required fields, the type and range of every value, and fields that exclude or require each other.
 3. The configuration has to be consistent: every reference names something that exists, schedules are valid, promotions do not loop, the retention of a mirror or a local repo keeps as many snapshots as its users need, and nothing is duplicated, such as two publications with the same prefix and distribution or two mirrors of the same repository.
 

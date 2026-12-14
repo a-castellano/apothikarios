@@ -32,11 +32,14 @@ import (
 //   - For each publication: its signing, which needs a signing key of the
 //     configuration unless the publication says sign: false (REQ-063,
 //     REQ-028); origins that are not in the configuration and list names
-//     that are not snapshots of the mirror (REQ-028), a promoted_from that
-//     names a component the publication does not have, a promoted component
-//     that is pinned, and promotions that loop (REQ-067).
+//     that are not snapshots of the mirror (REQ-028), a pinned_snapshot that
+//     is not a snapshot of the origin or, for a mirror origin, of the
+//     publication (decision 0005), a promoted_from that names a component
+//     the publication does not have, a promoted component that is pinned,
+//     and promotions that loop (REQ-067).
 //
-// This function was written by an AI agent (Claude).
+// This function was written by an AI agent (Claude). The check of
+// pinned_snapshot was added later by an AI agent (Claude).
 func CheckConfiguration(ctx context.Context, configuration Configuration) error {
 	ctx, span, log := startSpan(ctx, "CheckConfiguration")
 	defer span.End()
@@ -325,6 +328,11 @@ func mergeErrors(merge Merge, declared map[ResourceRef]bool) []error {
 	return errs
 }
 
+// problemNotSnapshotOf is the problem of a snapshot name, in a list or a
+// pin, that is not the name of a snapshot of a resource: it takes the name,
+// and the kind and name of the resource.
+const problemNotSnapshotOf = "%q is not the name of a snapshot of %s %q"
+
 // listErrors reports each name in a list selection that is not the name of
 // a snapshot of the origin, following decision 0005. owner and property say
 // where the selection is.
@@ -340,7 +348,7 @@ func listErrors(owner ResourceRef, property string, origin ResourceRef, selectio
 			continue
 		}
 		errs = append(errs, resourceError(owner, fmt.Sprintf("%s.list[%d]", property, i),
-			fmt.Sprintf("%q is not the name of a snapshot of %s %q", name, origin.Kind, origin.Name)))
+			fmt.Sprintf(problemNotSnapshotOf, name, origin.Kind, origin.Name)))
 	}
 	return errs
 }
@@ -367,7 +375,8 @@ func duplicatedPublications(publications []Publication) []error {
 
 // publicationErrors reports the problems of the components of a
 // publication: origins that are not in the configuration, list names that
-// are not snapshots of the mirror, promotions from a component that the
+// are not snapshots of the mirror, pinned snapshots that belong to another
+// resource, promotions from a component that the
 // publication does not have, pinned promoted components, and promotions that
 // loop (REQ-028, REQ-067).
 //
@@ -411,10 +420,11 @@ func signingErrors(publication Publication, signingKeys map[string]bool) []error
 }
 
 // originErrors reports the origin of a component when it is not in the
-// configuration, and the names of its list that are not snapshots of its
-// mirror.
+// configuration, the names of its list that are not snapshots of its
+// mirror, and a pinned snapshot that belongs to another resource.
 //
-// This function was written by an AI agent (Claude).
+// This function was written by an AI agent (Claude). The check of the
+// pinned snapshot was added later by an AI agent (Claude).
 func originErrors(publication Publication, property string, component Component, declared map[ResourceRef]bool) []error {
 	var errs []error
 	origin := *component.Origin
@@ -424,7 +434,40 @@ func originErrors(publication Publication, property string, component Component,
 	if origin.Kind == KindMirror {
 		errs = append(errs, listErrors(publication.Ref(), property, origin, component.Selection)...)
 	}
+	if component.PinnedSnapshot != "" && !pinBelongs(publication, origin, component.PinnedSnapshot) {
+		errs = append(errs, resourceError(publication.Ref(), property+".pinned_snapshot", pinProblem(publication, origin, component.PinnedSnapshot)))
+	}
 	return errs
+}
+
+// pinBelongs reports whether a pinned snapshot follows the pattern of
+// decision 0005 and belongs to the origin of its component or, when the
+// origin is a mirror, to the publication it is listed under: one of the
+// merges generated for a component of that publication, which is what a
+// component that publishes several snapshots of a mirror, or one promoted
+// from it, publishes, and what publication inspect pins it to (REQ-102).
+//
+// This function was written by an AI agent (Claude).
+func pinBelongs(publication Publication, origin ResourceRef, name string) bool {
+	parsed, ok := ParseSnapshotName(name)
+	if !ok {
+		return false
+	}
+	if parsed.Owner == OwnerOf(origin) {
+		return true
+	}
+	return origin.Kind == KindMirror && parsed.Owner.Kind == KindPublication && parsed.Owner.Name == publication.Name
+}
+
+// pinProblem returns the problem of a pinned snapshot that does not belong
+// to its origin, naming the publication too when the origin is a mirror.
+//
+// This function was written by an AI agent (Claude).
+func pinProblem(publication Publication, origin ResourceRef, name string) string {
+	if origin.Kind == KindMirror {
+		return fmt.Sprintf(problemNotSnapshotOf+" or of publication %q", name, origin.Kind, origin.Name, publication.Name)
+	}
+	return fmt.Sprintf(problemNotSnapshotOf, name, origin.Kind, origin.Name)
 }
 
 // promotionErrors reports a promoted component whose promoted_from names a

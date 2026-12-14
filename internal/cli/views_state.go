@@ -258,7 +258,7 @@ type stateCheckView struct {
 	// UnmanagedVerificationKeys are the verification keys of aptly missing
 	// from the configuration.
 	UnmanagedVerificationKeys []verificationKeyView `json:"unmanaged_verification_keys"`
-	// MissingSnapshots are the listed snapshots that do not exist.
+	// MissingSnapshots are the listed or pinned snapshots that do not exist.
 	MissingSnapshots []missingSnapshotsView `json:"missing_snapshots"`
 }
 

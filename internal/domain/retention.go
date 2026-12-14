@@ -30,9 +30,10 @@ type CleaningPlan struct {
 // Without retention every snapshot is kept (REQ-077). Otherwise snapshots
 // are walked from the newest to the oldest, by creation date (REQ-075):
 //
-//   - A protected snapshot, because it is published, a published merge
-//     depends on it or aptly does not allow removing it, is always kept,
-//     and it takes one of the places that KeepLast gives (REQ-076).
+//   - A protected snapshot, because it is published or because aptly does
+//     not allow removing it, for example since a merge was made from it, is
+//     always kept, and it takes one of the places that KeepLast gives
+//     (REQ-076).
 //   - Any other snapshot is kept while places of KeepLast are left, or when
 //     it is younger than KeepDays days (REQ-074).
 //

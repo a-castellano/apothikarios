@@ -130,8 +130,8 @@ type blockedView struct {
 	Components []string `json:"components,omitzero"`
 }
 
-// executionView is the result of state maintain, local-repo sync and
-// snapshot create in the JSON document.
+// executionView is the result of state maintain, mirror update,
+// local-repo sync and snapshot create in the JSON document.
 //
 // This type was written by an AI agent (Claude).
 type executionView struct {

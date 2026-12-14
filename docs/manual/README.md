@@ -23,4 +23,4 @@ The requirements and the design decisions behind Apothikarios are in the [requir
 
 ---
 
-_The documents in this directory were written by an AI agent (Claude), from the requirements, the design decisions and the milestones of the project, at the developer's request; the example of a security patch, from a case that the developer described. The example outputs come from running Apothikarios against the aptly of the development environment._
+_The documents in this directory were written by an AI agent (Claude), from the requirements, the design decisions and the milestones of the project, at the developer's request; the example of a security patch, from a case that the developer described. The example outputs come from running Apothikarios against the aptly of the development environment. They were later reviewed against the code by an AI agent (Claude), at the developer's request, which corrected what differed from it and added what a system administrator needs; the lines added to the examples in that review follow the formats of the code._
