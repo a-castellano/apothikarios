@@ -52,7 +52,7 @@ Clients then use the publication with a line such as `deb http://repo.example.co
 
 ### Several snapshots of a mirror
 
-A component whose origin is a mirror can publish several of its snapshots, chosen with `snapshots`, `last` and `list` exactly as a merge source chooses them (see [Merges](merges.md#choosing-the-snapshots-of-a-source)), and combined with `merge_rule`, which takes the same values as in a merge. aptly publishes a single snapshot per component, so Apothikarios merges them into a new snapshot, named `publication~<publication>~<component>~snapshot~managed~<date>`, and publishes it. That snapshot is removed once it is no longer published.
+A component whose origin is a mirror can publish several of its snapshots, chosen with `snapshots`, `last` and `list` exactly as a merge source chooses them (see [Merges](merges.md#choosing-the-snapshots-of-a-source)), and combined with `merge_rule`, which takes the same values as in a merge. aptly publishes a single snapshot per component, so Apothikarios merges them into a new snapshot, named `publication~<publication>~<component>~snapshot~managed~<date>`, and publishes it. Its generation is reported as a `merge.created` change of the publication. That snapshot is removed once it is no longer published.
 
 A component whose origin is a local repo or a merge always publishes its latest snapshot, and does not accept these fields.
 
@@ -107,7 +107,7 @@ A publication is created once every one of its components has something to publi
 
 ## Pinning a component
 
-A component whose origin is a mirror, a local repo or a merge can be pinned with `pinned_snapshot`: the name of a snapshot of its origin, which it publishes whatever new snapshots the origin gets. The origin stays in the configuration, so removing `pinned_snapshot` makes the component follow its origin again. The snapshot has to follow the [naming pattern](introduction.md#snapshot-names) and belong to that origin.
+A component whose origin is a mirror, a local repo or a merge can be pinned with `pinned_snapshot`: the name of a snapshot of its origin, which it publishes whatever new snapshots the origin gets. The origin stays in the configuration, so removing `pinned_snapshot` makes the component follow its origin again. The snapshot has to follow the [naming pattern](introduction.md#snapshot-names) and belong to that origin. When the origin is a mirror, it can also be one of the merges that Apothikarios generated for a component of the same publication, `publication~<publication>~<component>~snapshot~…`: that is what a component that publishes several snapshots of the mirror publishes, and what `publication inspect` pins it to. `config check` reports any other snapshot as an error, and `state check` reports a pinned snapshot that aptly does not have.
 
 To publish an [extraordinary merge](merges.md#extraordinary-merges) instead of a regular one, make it the origin of the component, with `merge: <name>`: since its content never changes, the component keeps publishing the same packages. Put the regular merge back as the origin once the problem is fixed.
 

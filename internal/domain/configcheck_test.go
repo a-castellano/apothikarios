@@ -304,6 +304,43 @@ func TestCheckConfiguration(t *testing.T) {
 			[]string{`publication nodejs: components.testing.list[0]: "mirror~resolute~snapshot~scheduled~20261115061000" is not the name of a snapshot of mirror "nodejs"`},
 		},
 		{
+			"pinned snapshots that are not snapshots of the origin (decision 0005)",
+			func(c *Configuration) {
+				c.Resources.Publications[1].Components[3].PinnedSnapshot = nodejsSnapshot
+				c.Resources.Publications[1].Components[4].PinnedSnapshot = "tools-by-hand"
+			},
+			[]string{
+				`publication ubuntu: components.safepoint.pinned_snapshot: "mirror~nodejs~snapshot~scheduled~20261115071000" is not the name of a snapshot of merge "ubuntu"`,
+				`publication ubuntu: components.tools.pinned_snapshot: "tools-by-hand" is not the name of a snapshot of local_repo "tools"`,
+			},
+		},
+		{
+			"pinned snapshots of the origin",
+			func(c *Configuration) {
+				c.Resources.Publications[0].Components[1].PinnedSnapshot = nodejsSnapshot
+				c.Resources.Publications[1].Components[4].PinnedSnapshot = "local_repo~tools~snapshot~managed~20261128093012"
+			},
+			nil,
+		},
+		{
+			"mirror component pinned to a merge generated for its publication (decision 0005, REQ-102)",
+			func(c *Configuration) {
+				c.Resources.Publications[0].Components[1].PinnedSnapshot = "publication~nodejs~main~snapshot~managed~20261128061530"
+			},
+			nil,
+		},
+		{
+			"pinned to a merge generated for another publication, or without a mirror origin (decision 0005)",
+			func(c *Configuration) {
+				c.Resources.Publications[0].Components[1].PinnedSnapshot = "publication~ubuntu~latest~snapshot~managed~20261128061530"
+				c.Resources.Publications[1].Components[3].PinnedSnapshot = "publication~ubuntu~latest~snapshot~managed~20261128061530"
+			},
+			[]string{
+				`publication nodejs: components.testing.pinned_snapshot: "publication~ubuntu~latest~snapshot~managed~20261128061530" is not the name of a snapshot of mirror "nodejs" or of publication "nodejs"`,
+				`publication ubuntu: components.safepoint.pinned_snapshot: "publication~ubuntu~latest~snapshot~managed~20261128061530" is not the name of a snapshot of merge "ubuntu"`,
+			},
+		},
+		{
 			"promoted from a component that does not exist (REQ-067)",
 			func(c *Configuration) { c.Resources.Publications[1].Components[2].PromotedFrom = "beta" },
 			[]string{`publication ubuntu: components.main.promoted_from: component "beta" is not in the publication`},

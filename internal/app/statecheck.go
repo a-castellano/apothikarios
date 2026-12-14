@@ -32,16 +32,17 @@ type StateCheckResult struct {
 	// from the configuration, unless the configuration says they are not
 	// reported (REQ-024, REQ-025).
 	UnmanagedVerificationKeys []domain.AptlyVerificationKey
-	// MissingSnapshots are the snapshots listed in the configuration that
-	// do not exist (REQ-051).
+	// MissingSnapshots are the snapshots listed or pinned in the
+	// configuration that do not exist (REQ-051, decision 0005).
 	MissingSnapshots []*domain.SnapshotsNotFoundError
 }
 
 // NeedsAttention reports whether state check found something that differs
 // from the configuration or is missing from it, which makes it exit with 2
 // (decision 0008): discrepancies, resources or verification keys missing
-// from the configuration, and listed snapshots that do not exist. Resources
-// still to create are not counted: the next state maintain creates them.
+// from the configuration, and listed or pinned snapshots that do not exist.
+// Resources still to create are not counted: the next state maintain
+// creates them.
 //
 // This function was written by an AI agent (Claude).
 func (r StateCheckResult) NeedsAttention() bool {
@@ -55,9 +56,9 @@ const errorStateNotChecked = "state cannot be checked"
 // whether the lock is held and by which execution (REQ-096), checks the
 // communication with aptly and its version (REQ-030, REQ-003), and compares
 // aptly with the configuration: the resources to create, those that differ
-// or are missing from the configuration (REQ-033, REQ-034), the listed
-// snapshots that do not exist, and the verification keys to add or missing
-// from the configuration (REQ-024, REQ-025). It changes nothing.
+// or are missing from the configuration (REQ-033, REQ-034), the listed or
+// pinned snapshots that do not exist, and the verification keys to add or
+// missing from the configuration (REQ-024, REQ-025). It changes nothing.
 //
 // This function was written by an AI agent (Claude).
 func (a *App) CheckState(ctx context.Context) (StateCheckResult, error) {
@@ -103,9 +104,11 @@ func (a *App) CheckState(ctx context.Context) (StateCheckResult, error) {
 
 // missingSnapshots returns, for each merge source and publication component
 // that lists the snapshots it uses, the listed snapshots that its mirror or
-// local repo does not have (REQ-051).
+// local repo does not have (REQ-051), and the pinned snapshots that aptly
+// does not have (decision 0005).
 //
-// This function was written by an AI agent (Claude).
+// This function was written by an AI agent (Claude). The pinned snapshots
+// were added later by an AI agent (Claude).
 func missingSnapshots(ctx context.Context, resources domain.Resources, index domain.SnapshotIndex) []*domain.SnapshotsNotFoundError {
 	var missing []*domain.SnapshotsNotFoundError
 	check := func(origin domain.ResourceRef, selection domain.SnapshotSelection) {
@@ -128,6 +131,35 @@ func missingSnapshots(ctx context.Context, resources domain.Resources, index dom
 			if component.Origin != nil {
 				check(*component.Origin, component.Selection)
 			}
+		}
+	}
+	return append(missing, missingPins(resources.Publications, index)...)
+}
+
+// missingPins returns the pinned snapshots that aptly does not have, each
+// one once, with the resource its name says it belongs to, which config
+// check has already verified (decision 0005). Several components may be
+// pinned to the same snapshot, such as a stage and its safepoint.
+//
+// This function was written by an AI agent (Claude).
+func missingPins(publications []domain.Publication, index domain.SnapshotIndex) []*domain.SnapshotsNotFoundError {
+	var missing []*domain.SnapshotsNotFoundError
+	reported := map[string]bool{}
+	for _, publication := range publications {
+		for _, component := range publication.Components {
+			name := component.PinnedSnapshot
+			if name == "" || reported[name] {
+				continue
+			}
+			if _, exists := index.Find(name); exists {
+				continue
+			}
+			reported[name] = true
+			owner := domain.SnapshotOwner{Kind: domain.KindPublication, Name: publication.Name}
+			if parsed, ok := domain.ParseSnapshotName(name); ok {
+				owner = parsed.Owner
+			}
+			missing = append(missing, &domain.SnapshotsNotFoundError{Owner: owner, Names: []string{name}})
 		}
 	}
 	return missing

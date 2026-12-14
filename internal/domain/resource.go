@@ -340,8 +340,8 @@ type Component struct {
 	PinnedSnapshot string
 }
 
-// Publication is a publication of the configuration (REQ-060 to REQ-067).
-// How it is signed is added by the GPG keys milestone.
+// Publication is a publication of the configuration (REQ-060 to REQ-067),
+// with how it is signed (REQ-063).
 //
 // This type was written by an AI agent (Claude).
 type Publication struct {
@@ -382,8 +382,8 @@ func (p Publication) Component(name string) (Component, bool) {
 	return Component{}, false
 }
 
-// Resources holds every resource of the configuration. The configuration
-// checks milestone builds the whole Configuration around it.
+// Resources holds every resource of the configuration, which is the part
+// of Configuration that is compared with aptly.
 //
 // This type was written by an AI agent (Claude).
 type Resources struct {

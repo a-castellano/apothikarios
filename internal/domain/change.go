@@ -36,7 +36,8 @@ const (
 	EventLocalRepoUpdated ChangeEvent = "local_repo.updated"
 	// EventSnapshotCreated is a snapshot of a resource created.
 	EventSnapshotCreated ChangeEvent = "snapshot.created"
-	// EventSnapshotRemoved is a snapshot removed by a cleaning.
+	// EventSnapshotRemoved is a snapshot removed by a cleaning, or with a
+	// resource missing from the configuration (REQ-107).
 	EventSnapshotRemoved ChangeEvent = "snapshot.removed"
 	// EventMergeCreated is a merge generated.
 	EventMergeCreated ChangeEvent = "merge.created"
@@ -81,7 +82,7 @@ func (e ChangeEvent) Failed() ChangeEvent {
 }
 
 // Change is a change that Apothikarios made in aptly, or tried to make, with
-// everything Apothikarios knows about it (REQ-080). The webhooks milestone
+// everything Apothikarios knows about it (REQ-080). internal/infra/webhook
 // turns it into a webhook.
 //
 // This type was written by an AI agent (Claude).

@@ -13,10 +13,10 @@ import (
 )
 
 // execution holds the work in progress of a use case that changes aptly:
-// state maintain, mirror update, local-repo sync or snapshot create. In a dry run it calls
-// only the ports that read, and keeps in memory what the changes it would
-// make leave behind, such as the snapshots it would create, so that the
-// steps after them are decided as they would be (REQ-103).
+// state maintain, mirror update, local-repo sync or snapshot create. In a
+// dry run it calls only the ports that read, and keeps in memory what the
+// changes it would make leave behind, such as the snapshots it would create,
+// so that the steps after them are decided as they would be (REQ-103).
 //
 // This type was written by an AI agent (Claude).
 type execution struct {

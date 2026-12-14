@@ -22,8 +22,8 @@ import (
 type Environment struct {
 	// Stdout is the standard output: results, help and the version.
 	Stdout io.Writer
-	// Stderr is the standard error, where only the hint after a usage
-	// error goes.
+	// Stderr is the standard error, where the hint after a usage error
+	// goes. The questions of the terminal go there too, through Terminal.
 	Stderr io.Writer
 	// Terminal is where the user is asked, or nil when there is none. An
 	// execution without an interactive terminal counts as scheduled

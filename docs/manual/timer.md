@@ -21,7 +21,7 @@ execution_schedule:
 
 The timer is made of two systemd units:
 
-- `apothikarios.service`, of type `oneshot`, which runs `/usr/bin/apothikarios state maintain`. It sets `APOTHIKARIOS_CONFIG` to the absolute path of the configuration file used when the timer was installed, so the timer always uses that file, even when it is not in the default location. When the state file is in its default location, the service also sets `StateDirectory=apothikarios`, so that systemd creates that directory with the right owner.
+- `apothikarios.service`, of type `oneshot`, which runs `/usr/bin/apothikarios state maintain` as the user that installed it: root for the system units, and the user itself for user units. It sets `APOTHIKARIOS_CONFIG` to the absolute path of the configuration file used when the timer was installed, so the timer always uses that file, even when it is not in the default location. When the state file is in its default location, the service also sets `StateDirectory=apothikarios`, so that systemd creates that directory with the right owner.
 - `apothikarios.timer`, which starts the service at the times of `execution_schedule`, written as an `OnCalendar` expression with each field as an explicit list of values, and with `Persistent=true`: an execution that the timer missed while the machine was off runs as soon as it starts.
 
 systemd reads `OnCalendar` in local time, as Apothikarios reads its schedules. systemd never starts the service while it is still running, and the lock of Apothikarios protects against executions started in any other way.
@@ -100,7 +100,7 @@ The timer is never stopped while you run a command by hand: if the timer starts 
 
 ## Without systemd
 
-From cron, run `state maintain` as the user that owns the configuration:
+From cron, run `state maintain` as the user that owns the configuration, which has to be able to read and write it (see [Configuration](configuration.md#where-the-file-is-stored)):
 
 ```text
 */15 * * * * /usr/bin/apothikarios state maintain

@@ -68,6 +68,8 @@ A command writes its result to standard output. With `--output text`, the defaul
 
 `result` holds the result of the command, `warnings` the warnings and `errors` the errors, each as a string. `warnings` and `errors` are always present, empty when there are none. The fields of `result` use `snake_case` and depend on the command; the examples below show them.
 
+The log level applies to the JSON document as it does to text (see [Logs and environment variables](#logs-and-environment-variables)): with `SLOG_LEVEL=Warn`, `result` is left out, and with `SLOG_LEVEL=Error`, `warnings` is always empty too. `errors` is always complete. Scripts that read the JSON document should leave `SLOG_LEVEL` unset or at `Info`.
+
 In text, errors are written as log records at the `error` level. Each layer of Apothikarios that sees an error logs it with what it was trying to do, so an error can take several records, and the last ones carry each problem on its own. By default, records are JSON documents, which suits log collectors; at a terminal, `SLOG_FORMAT=plain` makes them easier to read:
 
 ```console
@@ -92,13 +94,13 @@ Logs and telemetry are configured with environment variables, never in the confi
 | `SLOG_ADD_SOURCE` | `true` or `false`: whether each record names the place of the code that wrote it | `true` |
 | `APP_NAME` | the name of the service in logs and telemetry | `apothikarios` |
 | `ENABLE_TELEMETRY` | `true` or `false`: whether traces, metrics and logs are sent with OpenTelemetry | `false` |
-| `OTEL_EXPORTER_OTLP_ENDPOINT` | the `http://` or `https://` URL of an OTLP collector; without it, telemetry is written to standard output | |
+| `OTEL_EXPORTER_OTLP_ENDPOINT` | with `ENABLE_TELEMETRY=true`, the `http://` or `https://` URL of an OTLP collector, which receives the telemetry over gRPC, usually on port `4317`; without it, telemetry is written to standard output, mixed with the output of the command | |
 
-`OTEL_SERVICE_NAME` and `OTEL_RESOURCE_ATTRIBUTES` are not accepted: `APP_NAME` names the service. An invalid log variable stops the command with exit code `1`. An invalid telemetry setting, or a collector that cannot be reached, is logged and never stops the command.
+`OTEL_SERVICE_NAME` and `OTEL_RESOURCE_ATTRIBUTES` are not accepted: `APP_NAME` names the service, and setting either of them leaves telemetry off. An invalid log variable stops the command with exit code `1`, with its error on standard error, since there are no logs yet. An invalid telemetry setting, or a collector that cannot be reached, is logged and never stops the command.
 
 ### Terminal and questions
 
-Some commands ask questions, such as the offer to create a missing configuration file, or whether to remove a resource that is in aptly but not in the configuration. They only ask in a terminal. Without one, as from a systemd timer, cron or a container, a missing answer is an error, except for the removal of resources, which only warns.
+Some commands ask questions, such as the offer to create a missing configuration file, or whether to remove a resource that is in aptly but not in the configuration. They only ask in a terminal, that is, when standard input is a terminal, and they write the questions to standard error, so that standard output only carries the result. `y` or `yes`, in any case, accepts; any other answer, an empty one included, declines. Without a terminal, as from a systemd timer, cron or a container, a missing answer is an error, except for the removal of resources, which only warns.
 
 An execution without a terminal also counts as scheduled, and one in a terminal as manual. That decides the exit code when another execution holds the lock (see [Exit codes](#exit-codes)).
 
@@ -172,13 +174,15 @@ aptly follows the configuration
 
 ```console
 $ apothikarios state check
+lock is held by process 4211 on aptly-01 since 2026-12-13T10:00:02Z
 differs: mirror nodejs: original_repo.url is "https://deb.nodesource.com/node_24.x" in the configuration and "https://deb.nodesource.com/node_26.x" in aptly
 not in the configuration: merge old-combined, with 1 snapshot
 not in the configuration: mirror old-nodejs, with 2 snapshots
 not in the configuration: publication old/nodistro
 verification key not in the configuration: 3F4AEF2547056F49 Old repository key <repo@example.com>
-lock is held by process 4211 on aptly-01 since 2026-12-13T10:00:02Z
 ```
+
+A lock held by another execution is only information: it does not change the exit code.
 
 With `--output json`, `result` holds one list per kind of finding, and `lock_holder`, `null` when the lock is free:
 
@@ -233,7 +237,7 @@ Its report has one line per item:
 | `timer: <state>` | What happened to the systemd timer: `not installed`, `unchanged`, `rewritten`, `removed`, or `other configuration` when the installed timer uses another configuration file (see [Timer](timer.md#keeping-the-timer-up-to-date)). |
 | `webhook that would be sent: <event> <id>` | In a dry run, a webhook that would be sent. |
 | `nothing to do` | Nothing was due. |
-| `warning: ...` | A warning, such as a resource of aptly that is not in the configuration, or a package of a local repo that is no longer in its directory. |
+| `warning: ...` | A warning, such as a resource of aptly that is not in the configuration, a package of a local repo that is no longer in its directory, or a snapshot that a cleaning keeps because aptly does not allow removing it. |
 
 The first execution with a new configuration:
 
@@ -316,7 +320,7 @@ Without a terminal, `state maintain` only warns, so that a scheduled execution n
 
 ## List and inspect
 
-The `list` and `inspect` commands read from aptly, not from the configuration nor from the state file. Each entry says whether the resource is in the configuration, `managed`, or `not in the configuration`.
+The `list` and `inspect` commands read from aptly, not from the configuration nor from the state file. Each entry of a mirror, a local repo or a merge says whether the resource is in the configuration, `managed`, or `not in the configuration`. aptly keeps a merge only as its snapshots, so `merge list` only lists the merges that have snapshots, and `merge inspect` shows a merge of the configuration without snapshots as `snapshots: none`.
 
 ```console
 $ apothikarios mirror list
@@ -348,14 +352,15 @@ snapshots:
 
 `inspect` lists the snapshots of a resource with the date that aptly records, which is the list to copy names from into a `list` or a `pinned_snapshot`.
 
-`publication list` shows each publication with its name in the configuration, its prefix and its distribution:
+`publication list` shows each publication with its name in the configuration, its prefix and its distribution; a publication that is not in the configuration has no name, and ends with `(not in the configuration)`:
 
 ```console
 $ apothikarios publication list
 combined  example testing
+old testing (not in the configuration)
 ```
 
-`publication inspect` takes the name of the publication in the configuration, and shows what each component publishes and, under `as configuration:`, the current state of the publication as a fragment of the configuration, with every component pinned to the snapshot that it publishes:
+`publication inspect` takes the name of the publication in the configuration, or `<prefix>/<distribution>`, such as `old/testing`, for one that is not in the configuration, and shows what each component publishes and, for a publication of the configuration, under `as configuration:`, the current state of the publication as a fragment of the configuration, with every component pinned to the snapshot that it publishes:
 
 ```console
 $ apothikarios publication inspect combined
@@ -405,7 +410,7 @@ Inspecting a resource that aptly does not have is an error, with exit code `2`.
 
 ## mirror update
 
-`apothikarios mirror update <mirror>` updates a mirror of the configuration at once, whether its `update_schedule` is due or not, and then does what follows from the update as the configuration says, as `state maintain` does after a scheduled update: the snapshot of the mirror, when it uses `snapshot_on_new_packages` and the update changed its packages, the merges that use it with `regenerate_on_new_snapshot`, and the publications that follow them with `update_on_new_snapshot`, promotions included. A merge or a publication of that chain that aptly does not have yet is created once what it uses has a snapshot. If aptly does not have the mirror yet, it is created first, with the verification keys it needs. It accepts `--dry-run`, and takes the lock.
+`apothikarios mirror update <mirror>` updates a mirror of the configuration at once, whether its `update_schedule` is due or not, and then does what follows from the update as the configuration says, as `state maintain` does after a scheduled update: the snapshot of the mirror, when it uses `snapshot_on_new_packages` and the update changed its packages, the merges that use it with `regenerate_on_new_snapshot`, and the publications that follow them with `update_on_new_snapshot`, promotions included. A merge or a publication of that chain that aptly does not have yet is created once what it uses has a snapshot. If aptly does not have the mirror yet, it is created first and, when it verifies signatures, the verification keys of the configuration that aptly does not have are added before. It accepts `--dry-run`, and takes the lock.
 
 For example, a mirror added to the configuration is created by the next `state maintain`, but stays empty until the first time of its schedule (see [Mirrors](mirrors.md#the-first-update)). `mirror update` fills it at once, and creates the merge and the publication that were waiting for it:
 
@@ -469,7 +474,7 @@ It only takes the snapshot: the merges and publications that use the resource ar
 | Code | Meaning |
 | ---- | ------- |
 | `0` | Everything went well, or a scheduled execution was rejected because another execution was running. |
-| `1` | The command did not start: the configuration has errors or is missing, a log variable is invalid, or the command line itself is wrong, such as an unknown command, a missing argument or an option where it does not apply. `config init` also ends with `1` when the file already exists. |
+| `1` | The command did not start: the configuration has errors, is missing or cannot be written by the user, a log variable is invalid, or the command line itself is wrong, such as an unknown command, a missing argument or an option where it does not apply. `config init` also ends with `1` when the file already exists. |
 | `2` | The command started and something failed: some resources failed and the execution went on with the others, a resource named on the command line does not exist, or any other error, such as a state file that cannot be read. `state check` also ends with `2` when it finds resources that differ from the configuration or are missing from it. |
 | `3` | aptly was not available, or its version is older than 1.6.3, and the execution was aborted. |
 | `4` | A manual execution was rejected because another execution was running. |

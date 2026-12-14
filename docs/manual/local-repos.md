@@ -39,13 +39,13 @@ local_repos:
 
 Apothikarios uploads the packages to aptly through its API, which cannot use files that are already on the aptly server, so the directory has to be readable from the machine that runs Apothikarios. The directory is read at any depth, so packages in its subdirectories count too.
 
-Only files whose names end in `.deb`, in lowercase, are packages. Any other file is ignored without a warning. A symbolic link to a file is read as that file, and a symbolic link to a directory is not followed. A file named `.deb` that is not a valid package is an error, and so is a subdirectory that cannot be read: in both cases the repo is not updated in that execution, so that a missing file is never taken for a removed package.
+Only files whose names end in `.deb`, in lowercase, are packages. Any other file is ignored without a warning. A symbolic link to a file is read as that file, and a symbolic link to a directory is not followed. A file whose name ends in `.deb` but is not a valid package is an error, and so is a directory or a subdirectory that does not exist or cannot be read: in every case the repo is not updated in that execution, so that a missing file is never taken for a removed package.
 
 Packages are identified by their content, never by their file name. Each execution reads every package and compares it with the packages of the repo:
 
 - A package of the directory that the repo does not have is added. It is uploaded to a temporary directory of the aptly server, unique to the execution, which is removed afterwards.
 - A package of the repo that is no longer in the directory is reported with a warning, and kept, unless the repo synchronizes one to one.
-- A package with the same name, version and architecture as one of the repo, but different content, is rejected by aptly, and that is an error. A package is never replaced: to change it, remove the old one first and add the new one in a later execution.
+- A package with the same name, version and architecture as one of the repo, or as another file of the directory, but different content, is an error, and the repo is not updated in that execution. A package is never replaced: to change it, remove the old one first and add the new one in a later execution.
 
 Give each repo a directory of its own. Since directories are read at any depth, a repo whose directory contains the directory of another repo also takes that repo's packages; two repos with the same `packages_folder` are an error.
 

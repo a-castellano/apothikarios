@@ -187,14 +187,15 @@ func ParseSnapshotName(name string) (SnapshotName, bool) {
 // no existing snapshot uses (decision 0005). Each time the name is taken, a
 // warning is logged and one second is added to its date.
 //
-// This function was written by an AI agent (Claude).
+// This function was written by an AI agent (Claude). The level of the
+// warning was corrected later by an AI agent (Claude).
 func FreeSnapshotName(ctx context.Context, name SnapshotName, taken func(string) bool) SnapshotName {
 	ctx, span, log := startSpan(ctx, "FreeSnapshotName")
 	defer span.End()
 
 	attempts := 0
 	for taken(name.String()) {
-		log.DebugContext(ctx, "snapshot name is already taken, trying one second later", logKeySnapshot, name.String())
+		log.WarnContext(ctx, "snapshot name is already taken, trying one second later", logKeySnapshot, name.String())
 		name.Date = name.Date.Add(time.Second)
 		attempts++
 	}

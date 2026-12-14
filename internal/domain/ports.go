@@ -185,7 +185,8 @@ type PackageFileError struct {
 type PackageFileReader interface {
 	// ReadPackageFiles reads every .deb file of the directory and its
 	// subdirectories, ignoring any other file. Files that cannot be read
-	// as packages are returned apart; err is only for the directory itself.
+	// as packages are returned apart; err is only for the directory, or one
+	// of its subdirectories, that cannot be read.
 	ReadPackageFiles(ctx context.Context, directory string) (files []PackageFile, failed []PackageFileError, err error)
 }
 

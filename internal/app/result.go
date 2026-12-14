@@ -44,8 +44,8 @@ type KeptSnapshot struct {
 }
 
 // ExecutionResult is the result of a use case that changes aptly: state
-// maintain, local-repo sync and snapshot create. In a dry run it says what
-// the execution would do, and nothing has changed (REQ-103).
+// maintain, mirror update, local-repo sync and snapshot create. In a dry run
+// it says what the execution would do, and nothing has changed (REQ-103).
 //
 // This type was written by an AI agent (Claude).
 type ExecutionResult struct {

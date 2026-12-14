@@ -54,7 +54,7 @@ podman compose -f development/docker-compose.yml exec golang make package
 
 `make package` writes one package per architecture, `build/package/apothikarios_<version>_amd64.deb` and `build/package/apothikarios_<version>_arm64.deb`. Install the one of your machine with `apt-get install ./build/package/apothikarios_<version>_<architecture>.deb`.
 
-The version comes from the Git tags of the repository: `0.1.0` on the tag `v0.1.0`, `0.1.0+git3.abc1234` three commits after it, and `0.0.0~git<date>.<hash>` in a repository without tags.
+The version comes from the Git tags of the repository: `0.1.0` on the tag `v0.1.0`, `0.1.0+git3.abc1234` three commits after it, and `0.0.0~git<date>.<hash>` in a repository without tags. A working tree with uncommitted changes adds `.dirty` at the end.
 
 ## Container images
 

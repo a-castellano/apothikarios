@@ -32,11 +32,11 @@ How a publication uses a signing key, or is published without signature, is desc
 
 ## Verification keys
 
-Verification keys verify the signatures of the original repositories of mirrors. They are global: declared once, for every mirror. Apothikarios adds them to aptly through its API, so that a mirror never needs a key to be added on the aptly server by hand.
+Verification keys verify the signatures of the original repositories of mirrors. They are global: declared once, for every mirror. Apothikarios adds them to aptly through its API, to the default keyring that aptly verifies mirrors with, `trustedkeys.gpg` of the user that runs aptly, so that a mirror never needs a key to be added on the aptly server by hand.
 
 They are declared under `verification_keys`, in `keys`, a map keyed by a name that you choose. Each key has:
 
-- `key_ids`: the fingerprints of the key, at least one. It is required.
+- `key_ids`: the fingerprints of the key, at least one. It is required. Give the fingerprint of each primary key, not of a subkey: aptly lists the keys of its keyring by primary key, and Apothikarios compares them by the last 16 characters of the fingerprint, the long key ID.
 - either `keyserver`, the keyserver to download the key from, with `hkp://`, `hkps://`, `http://` or `https://`;
 - or `armored_key`, the ASCII-armored public key itself. An armored key also needs its `key_ids`, because aptly does not say which keys an import added, and Apothikarios needs them to compare the configuration with aptly.
 

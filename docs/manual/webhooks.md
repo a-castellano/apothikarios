@@ -31,7 +31,7 @@ Webhook URLs often carry a token, so Apothikarios never writes them in its outpu
 
 Each webhook is an HTTP `POST` request whose body is a JSON document (`Content-Type: application/json`). Every webhook has the same envelope:
 
-- `id`: a unique identifier of the event. The retries of a delivery carry the same `id`, so a receiver can discard a webhook it already got.
+- `id`: a unique identifier of the event. Every endpoint receives the same `id`, and so do the retries of a delivery, so a receiver can discard a webhook it already got.
 - `event`: the kind of event, written as `<kind>.<action>`, such as `snapshot.created`.
 - `timestamp`: when the change happened, in UTC, in RFC 3339 format.
 - `resource`: the resource that changed, with its `type`, which is `mirror`, `local_repo`, `merge`, `publication` or `verification_key`, and its `name` in the configuration. It is `null` only in `execution.aborted`, which is about no resource.
@@ -65,7 +65,7 @@ The fields of `details` are:
 
 - `snapshot`: the snapshot created or removed, or the snapshot of the merge generated.
 - `origin`: why the snapshot was created: `scheduled`, `managed` or `custom` (see [Snapshot names](introduction.md#snapshot-names)).
-- `packages`: the packages `added` and `removed`, each with its `name`, `version` and `architecture`. The list is always complete, whatever its size.
+- `packages`: the packages `added` and `removed`, each with its `name`, `version` and `architecture`. The list is always complete, whatever its size. For a new snapshot or merge, it compares it with the previous one of the same resource, and the first one lists every package it holds as `added`; for a mirror update or a local repo, it compares the packages before and after the change. A package that changed version is removed with its old version and added with the new one. When Apothikarios cannot compare them, the field is left out.
 - `components`: for a publication, the snapshot that each component publishes after the change.
 - `key_ids`: the fingerprints of a verification key.
 - `error`: the error of a failed action or of an aborted execution.
@@ -83,11 +83,11 @@ The events are the changes that Apothikarios makes in aptly:
 | `mirror.updated` | A mirror is updated. |
 | `local_repo.updated` | Packages are added to a local repo, or removed from it by a synchronization. |
 | `snapshot.created`, `snapshot.removed` | A snapshot of a resource is created, or removed by a cleaning or with its resource. |
-| `merge.created` | A merge is generated. |
+| `merge.created` | A merge is generated, or the snapshot that Apothikarios merges for a publication component that publishes several snapshots of a mirror; the `resource` of the latter is the publication. |
 | `publication.updated` | A publication switches the snapshot of one or more components, promotions included. |
 | `verification_key.added` | A GPG verification key is added to aptly. |
 
-What a webhook can tell depends on what the configuration makes Apothikarios do. A mirror update only says that the mirror was updated; when that update also takes a snapshot, the `snapshot.created` webhook lists the packages that differ from the previous snapshot.
+What a webhook can tell depends on what the configuration makes Apothikarios do. A `mirror.updated` webhook lists the packages that the update added and removed; when that update also takes a snapshot, the `snapshot.created` webhook lists the packages that differ from the previous snapshot. A dry run of a mirror update cannot know what the update would bring, so it lists no packages.
 
 ## Failures
 
@@ -99,7 +99,7 @@ These webhooks are only sent when `notify_failed_executions` is `true`; otherwis
 
 Webhooks are queued as changes happen and delivered while the execution goes on, so a slow receiver never delays the work on aptly. Each endpoint receives its webhooks in the order of the changes, and the execution waits for the queue to empty before it ends.
 
-- Each request waits at most 10 seconds for an answer.
+- Each request waits at most 10 seconds for an answer. Requests go through the proxy given by the environment variables `HTTP_PROXY`, `HTTPS_PROXY` and `NO_PROXY`, when they are set.
 - A delivery succeeds when the endpoint answers with a `2xx` status. Any other answer, including a redirection, a timeout or a connection error, is a failed attempt.
 - A failed attempt is retried as many times as `retries` says, waiting 1 second before the first retry and twice as long before each following one, up to 60 seconds.
 - When every attempt fails, Apothikarios logs it and goes on: the webhook is lost.
