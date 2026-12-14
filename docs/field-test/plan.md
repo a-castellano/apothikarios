@@ -177,6 +177,8 @@ These resources do not exist in `packages.windmaker.net`. They exercise the feat
 - Publication `lab-security` (prefix `lab-security`, distribution `resolute-security`): the two stages of a promotion on an origin that changes several times a day. Component `pre` publishes the latest snapshot of the `ubuntu-security-main` mirror, and `pro` is promoted from `pre`, so that `pro` always publishes what `pre` published before its last change. `lab` shows the same with three stages, but only moves when the Go PPA or `sandbox` change; `lab-security` moves without intervention.
 - Publication `lab-nodejs` (prefix `lab-nodejs`, distribution `any`): the last three snapshots of the `nodejs` mirror, merged with `no_remove`, so that it keeps the Node.js versions that NodeSource drops. It is not signed, to test `sign: false`.
 - Publication `lab-security-daily` (prefix `lab-security-daily`, distribution `resolute-security`): the `ubuntu-security-main` mirror, updated on a schedule once a day, while the mirror is updated four times a day. Its snapshots pile up and only the latest one is published.
+- Publication `security-history` (prefix `security-history`, distribution `resolute-security`): the last three snapshots of the `ubuntu-security-main` mirror, merged with `no_remove`. The security pocket lists a single version of most packages, so `ubuntu-security` drops each version that an update replaces, as `security.ubuntu.com` does; `security-history` keeps it while one of the three snapshots has it. It was added to the configuration on 2026-12-14, at the developer's request, as an example.
+- Mirror `sury-php-resolute` and publication `php` (prefix `php`, distribution `resolute`, component `main`): the PHP repository of [deb.sury.org](https://deb.sury.org/), `https://packages.sury.org/php`, `amd64` only, which lists a single version of each of its 2494 packages, about 1.7 GB, and replaces them often. The publication merges the last ten snapshots of the mirror with `no_remove`, so it keeps the versions that the repository replaces, and the mirror keeps its last 10 snapshots. Added on 2026-12-14, at the developer's request, after checking the repository from a container.
 
 ### Verification keys
 
@@ -190,6 +192,7 @@ The signatures of every upstream repository are verified. The keys were taken fr
 | `docker` | `9DC858229FC7DD38854AE2D88D81803C0EBFCD88` | Docker CE, through its subkey `7EA0A9C3F273FCD8` | armored key, as Docker publishes it at `https://download.docker.com/linux/ubuntu/gpg` |
 | `caddy` | `65760C51EDEA2017CEA2CA15155B6D79CA56EA34` | Caddy, through its subkey `ABA1F9B8875A6661` | keyserver |
 | `nodesource` | `6F71F525282841EEDAF851B42F59B5F99B1BE0B4` | NodeSource | keyserver |
+| `sury` | `15058500A0235D97F5D10063B188E2B695BD4743` | the PHP repository of deb.sury.org | keyserver |
 
 The Docker key is given as an armored key, so that both ways of declaring a verification key are tested.
 
@@ -208,6 +211,7 @@ Apothikarios runs every 15 minutes. Every mirror is updated at least once a day,
 | `docker-resolute` | 11:20 | on new packages | the same |
 | `caddy` | 13:20 | on a schedule, every day at 13:50 | the same |
 | `percona-valkey-91-resolute` | 19:20 | on new packages | the same |
+| `sury-php-resolute` | 04:40, 16:40 | on new packages | last 10; cleaned every day at 23:45 |
 
 The local repo `any` takes a snapshot of each change and keeps the last 10, cleaned on Sundays at 04:30. `sandbox` takes its snapshots at 10:10 and 16:10, keeps the last 3, and is cleaned every day at 22:00. The merge `percona-resolute-final` keeps its last 5 snapshots; the merge `lab` keeps its last 5, or those younger than 3 days, and is cleaned every day at 22:15. Every publication follows the new snapshots of its origins, except `lab-security-daily`, which is updated every day at 21:30.
 
@@ -266,6 +270,10 @@ gpg:
       nodesource:
         key_ids:
           - 6F71F525282841EEDAF851B42F59B5F99B1BE0B4
+        keyserver: "hkps://keyserver.ubuntu.com"
+      sury:
+        key_ids:
+          - 15058500A0235D97F5D10063B188E2B695BD4743
         keyserver: "hkps://keyserver.ubuntu.com"
 
 local_repos:
@@ -378,6 +386,16 @@ mirrors:
     snapshot_trigger: "snapshot_on_new_packages"
     snapshot_retention: { keep_last: 10, keep_days: 30 }
     snapshot_clean_schedule: { weekday: 0, hour: 4, minute: 0 }
+  sury-php-resolute:
+    original_repo:
+      url: "https://packages.sury.org/php"
+      distribution: "resolute"
+      components: [main]
+      architectures: [amd64]
+    update_schedule: { weekday: "*", hour: "4,16", minute: 40 }
+    snapshot_trigger: "snapshot_on_new_packages"
+    snapshot_retention: { keep_last: 10 }
+    snapshot_clean_schedule: { weekday: "*", hour: 23, minute: 45 }
 
 merges:
   percona-resolute-final:
@@ -502,6 +520,30 @@ publications:
     update_schedule: { weekday: "*", hour: 21, minute: 30 }
     components:
       main: { mirror: ubuntu-security-main }
+  security-history:
+    prefix: "security-history"
+    distribution: "resolute-security"
+    signing_key: repo
+    update_trigger: "update_on_new_snapshot"
+    components:
+      main:
+        mirror: ubuntu-security-main
+        snapshots: "last"
+        last: 3
+        merge_rule: "no_remove"
+    comment: Example for the field test, the last three snapshots of the security mirror, so that it keeps the versions that Ubuntu replaces.
+  php:
+    prefix: "php"
+    distribution: "resolute"
+    signing_key: repo
+    update_trigger: "update_on_new_snapshot"
+    components:
+      main:
+        mirror: sury-php-resolute
+        snapshots: "last"
+        last: 10
+        merge_rule: "no_remove"
+    comment: The last ten snapshots of the PHP repository of deb.sury.org, which keeps a single version of each package, so that the versions it replaces stay.
 
 webhooks:
   retries: 3
@@ -530,6 +572,7 @@ Each component of the repository gets the check that suits it, and a check can u
 | `lab-security` | After a change, `pro` offers what `pre` offered before it, compared with the previous run of the check. |
 | `lab-nodejs` | `apt-cache madison nodejs` lists every `nodejs` version of the last three snapshots of the mirror. |
 | `lab-security-daily` | The date of its `Release` file changes once a day, after 21:30, and its packages are those of the latest snapshot of `ubuntu-security-main` at that time. |
+| `security-history`, `php` | The publication offers every package of its upstream repository, `security.ubuntu.com` or `packages.sury.org/php`, and also the versions that the upstream repository no longer lists, those of the earlier snapshots of the mirror that it merges. |
 
 When a check needs something that this table does not cover, a new check is added, described in [`checks.md`](checks.md) and recorded in the results like the others.
 
@@ -559,7 +602,7 @@ During the following days, each review, whenever the developer asks for one, che
 - the executions of the timer, with `systemctl --user list-timers` and `journalctl --user -u apothikarios.service`: one every 15 minutes, their exit codes, their warnings and errors;
 - that every mirror was updated at its times, from the `mirror.updated` webhooks and `apothikarios mirror inspect`;
 - the snapshots taken and removed by each resource against its retention, with the `list` and `inspect` commands;
-- that each publication publishes the latest snapshot of its origin, or the snapshots that its rules give (`lab`, `lab-security`, `lab-nodejs`, `lab-security-daily`);
+- that each publication publishes the latest snapshot of its origin, or the snapshots that its rules give (`lab`, `lab-security`, `lab-nodejs`, `lab-security-daily`, `security-history`, `php`);
 - that `pro` of `lab-security` publishes, after each change, the snapshot that `pre` published before it, from the `publication.updated` webhooks;
 - every webhook recorded since the previous review, compared with the reports of the executions;
 - `apothikarios state check`, which must report `aptly follows the configuration`;

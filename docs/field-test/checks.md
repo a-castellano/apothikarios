@@ -11,6 +11,7 @@ The scripts are stored in [`checks/`](checks/):
 | `container/signatures.sh` | the containers | The signatures check. |
 | `container/mirrors.sh` | the containers | The check of the publications copied from `packages.windmaker.net`. |
 | `container/security.sh` | the containers | The check of `ubuntu-security`. |
+| `container/history.sh` | the containers | The check of `security-history` and `php`. |
 | `container/install.sh` | the containers | Installs packages from the publications and runs them. |
 | `container/stages.sh` | the containers | What `lab`, `lab-security`, `lab-nodejs`, `lab-security-daily` and `lab-safepoint` offer. |
 
@@ -72,6 +73,12 @@ A mirror keeps every version that its upstream repository lists, so an upstream 
 
 1. `index`: one container compares the `main` component of `ubuntu-security` with that of `security.ubuntu.com`. Until 2026-12-13 it also compared `restricted`, which was removed from the test (see the results).
 2. `upgradable`: two containers list the upgrades of the image, one with its own security source and one with `ubuntu-security` in its place, and `run.sh` compares both lists. Upgrades published after the latest snapshot of the security mirrors are the expected differences.
+
+### history
+
+One container with `security-history` and `php`, and their upstream repositories, `security.ubuntu.com`, already among the sources of the image, and `packages.sury.org/php`. Both publications merge several snapshots of their mirror with `no_remove`, so each one must offer every package that its upstream repository lists, and it may offer more: the versions that the upstream repository listed in the earlier snapshots of the mirror and no longer lists. For each one, the check prints how many packages and how many names with more than one version each side has, `PASS` with the number of versions that only the publication offers, the first 10 of them, and, for `php`, every version of `php8.5-cli` on each side.
+
+A package that upstream lists and the publication does not offer gives a `DIFF`: an upstream release after the latest snapshot of the mirror, as in the mirrors check.
 
 ### install
 

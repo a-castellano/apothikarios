@@ -3,8 +3,8 @@
 # each in a clean Ubuntu 26.04 container started with podman.
 #
 # Usage: run.sh [<check>...]
-#   checks: signatures, mirrors, security, install, stages; without arguments,
-#   every one.
+#   checks: signatures, mirrors, security, history, install, stages; without
+#   arguments, every one.
 #
 # Environment:
 #   REPO         the repository, repo.windmaker.net by default
@@ -39,6 +39,8 @@ lab-security       lab-security       resolute-security pre,pro
 lab-nodejs         lab-nodejs         any               main
 lab-security-daily lab-security-daily resolute-security main
 lab-safepoint      lab-safepoint      resolute          *
+security-history   security-history   resolute-security main
+php                php                resolute          main
 '
 
 input="$(mktemp -d)"
@@ -97,6 +99,10 @@ check_security() {
 		echo "DIFF ubuntu-security: the upgrades differ from those with security.ubuntu.com"
 		diff <(echo "$original") <(echo "$repo") | sed 's/^/     /' | head -40
 	fi
+}
+
+check_history() {
+	container history.sh
 }
 
 check_install() {
@@ -168,7 +174,7 @@ pinned() {
 }
 
 checks=("$@")
-[ ${#checks[@]} -eq 0 ] && checks=(signatures mirrors security install stages)
+[ ${#checks[@]} -eq 0 ] && checks=(signatures mirrors security history install stages)
 echo "INFO run $run_id against $REPO with $IMAGE"
 for check in "${checks[@]}"; do
 	echo "== $check"

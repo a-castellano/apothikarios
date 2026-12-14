@@ -506,6 +506,361 @@ There are no cleanings on Sunday until 2026-12-20. The update of `percona-valkey
 
 The [scenarios](plan.md#scenarios) are still to do, when the developer asks for them. Scenario 3 runs on `lab-safepoint` once `latest` and `stable` publish different snapshots, after 10:15; moving the merge `lab` afterwards, as scenario 2 does, shows the safepoint staying while the others move. When it is over, the developer decides whether `lab-safepoint` stays; `config.yaml.before-lab-safepoint` is the configuration without it.
 
+## 2026-12-14 19:00: review, from 2026-12-13 19:35
+
+The second review, done as [the review procedure](review.md) says, covers the executions from 19:35 on 2026-12-13 to 19:00 on 2026-12-14. `review-server.sh` ran at 19:00 and `run.sh` at 19:01.
+
+### Executions
+
+94 executions of the timer, one every 15 minutes: 93 finished with `Result=success`, and the one of 19:00 was still running when the script read the log; it ended at 19:00:16 with `nothing to do`. No `failed:`, `blocked:` or `warning:` line, and no error record. Each execution reported `timer: unchanged`. Until 09:45, the publication `percona` was reported as `to create:`, waiting for its merge, and from 22:37 to 10:15 the merge `lab` as `waiting:` for `sandbox`.
+
+The longest executions were the three updates of the security mirror that brought changes, about 5 minutes each:
+
+```text
+   293.254s  2026-12-14T06:20:13+01:00
+   293.351s  2026-12-14T12:20:13+01:00
+   313.296s  2026-12-14T18:20:33+01:00
+```
+
+### What changed
+
+Every change of the timeline that [the previous entry](#what-comes-next-2) expected happened at its time, in the first execution after it:
+
+```text
+2026-12-13T22:45:32+01:00 done: publication.created  publication lab-safepoint
+2026-12-14T00:15:32+01:00 done: mirror.updated  mirror ubuntu-security-main  packages +0 -0
+2026-12-14T03:30:33+01:00 done: mirror.updated  mirror nodejs  packages +0 -0
+2026-12-14T06:20:13+01:00 done: mirror.updated  mirror ubuntu-security-main  packages +2 -2
+2026-12-14T06:20:13+01:00 done: snapshot.created  mirror ubuntu-security-main  snapshot mirror~ubuntu-security-main~snapshot~managed~20261214051533  packages +2 -2
+2026-12-14T06:20:13+01:00 done: publication.updated  publication lab-security
+2026-12-14T06:20:13+01:00 done: publication.updated  publication ubuntu-security
+2026-12-14T08:30:33+01:00 done: mirror.updated  mirror golang  packages +0 -0
+2026-12-14T09:33:03+01:00 done: mirror.updated  mirror percona-mysql-resolute  packages +49 -0
+2026-12-14T09:33:03+01:00 done: snapshot.created  mirror percona-mysql-resolute  snapshot mirror~percona-mysql-resolute~snapshot~managed~20261214083252  packages +49 -0
+2026-12-14T09:46:23+01:00 done: mirror.updated  mirror percona-telemetry-resolute  packages +5 -0
+2026-12-14T09:46:23+01:00 done: snapshot.created  mirror percona-telemetry-resolute  snapshot mirror~percona-telemetry-resolute~snapshot~managed~20261214084533  packages +5 -0
+2026-12-14T09:46:23+01:00 done: merge.created  merge percona-resolute-final  snapshot merge~percona-resolute-final~snapshot~managed~20261214084543  packages +14 -0
+2026-12-14T09:46:23+01:00 done: publication.created  publication percona
+2026-12-14T10:16:03+01:00 done: snapshot.created  local_repo sandbox  snapshot local_repo~sandbox~snapshot~scheduled~20261214091522  packages +4 -0
+2026-12-14T10:16:03+01:00 done: merge.created  merge lab  snapshot merge~lab~snapshot~managed~20261214091533  packages +0 -0
+2026-12-14T10:16:03+01:00 done: publication.updated  publication lab
+2026-12-14T10:16:03+01:00 done: publication.updated  publication lab-safepoint
+2026-12-14T11:30:33+01:00 done: mirror.updated  mirror docker-resolute  packages +0 -0
+2026-12-14T12:20:13+01:00 done: mirror.updated  mirror ubuntu-security-main  packages +2 -0
+...
+2026-12-14T13:30:33+01:00 done: mirror.updated  mirror caddy  packages +0 -0
+2026-12-14T15:30:32+01:00 done: mirror.updated  mirror nodejs  packages +0 -0
+2026-12-14T18:20:33+01:00 done: mirror.updated  mirror ubuntu-security-main  packages +62 -54
+...
+```
+
+- `ubuntu-security-main` was updated four times. The update of 00:15 brought nothing, and no snapshot was taken. Each of the other three, with `+2 -2`, `+2 -0` and `+62 -54`, took a snapshot with the `managed` origin, switched `ubuntu-security` and the `pre` component of `lab-security` to it, and `pro` to the snapshot that `pre` had before, as the `publication.updated` webhooks show:
+
+  ```text
+  2026-12-14T05:18:43Z  publication.updated  publication lab-security  pre=...20261214051533 pro=...20261213173053
+  2026-12-14T11:18:43Z  publication.updated  publication lab-security  pre=...20261214111533 pro=...20261214051533
+  2026-12-14T17:19:03Z  publication.updated  publication lab-security  pre=...20261214171552 pro=...20261214111533
+  ```
+
+  These were the first updates of the security mirror with `TMPDIR` on disk: none failed, and at 19:00 `/var/lib/aptly/tmp` was empty and `/tmp` used 8 KB (finding 6).
+- `percona-mysql-resolute` and `percona-telemetry-resolute` had their first updates at 09:30 and 09:45, each with its first snapshot. The second one completed the sources of the merge `percona-resolute-final`, whose first snapshot, with `merge_rule: latest`, keeps the newest version of each package, 14 of the 54; the publication `percona` was created with it. It was the last resource still to create: `state check` lists nothing to create.
+- `sandbox` took its first scheduled snapshot at 10:15, with the same 4 packages as before its removal at 22:00. The merge `lab` was generated again, since one of its sources had a snapshot created after its latest merge ([decision 0011](../decisions/0011-change-detection.md)), with the same 20 packages as its previous snapshot, `+0 -0`: the only snapshot of `golang` and the same packages of `sandbox`. The publication `lab` moved `latest` to the new merge, `testing` to what `latest` had and `stable` to what `testing` had, and `lab-safepoint` moved `latest` to the new merge and `stable` to what `latest` had. Both components of `lab-safepoint` publish different snapshots now, as scenario 3 needs, but with the same packages.
+- `golang` at 08:30, `docker-resolute` at 11:30, `caddy` at 13:30 and `nodejs` at 03:30 and 15:30 were updated without changes. `caddy` took no snapshot at 14:00, nor `sandbox` at 16:15, since their packages had not changed.
+- `lab-security-daily` did not change at 21:30 on 2026-12-13: it already published the only snapshot of `ubuntu-security-main`. Its `Release` file is still that of its creation, `Sun, 13 Dec 2026 17:55:43 UTC`; it switches to the latest snapshot at 21:30 on 2026-12-14.
+- No snapshot was removed. The cleanings of `lab` at 22:15 and of `ubuntu-security-main` at 23:30 had nothing to remove, and reported nothing: `lab` had a single snapshot, and the snapshots of the security mirror are younger than 7 days.
+
+The recorder received 39 webhooks: `mirror.updated` (12), `snapshot.created` (7), `publication.updated` (8), `publication.created` (4), `merge.created` (2), and one each of `publication.removed`, `mirror.removed`, `snapshot.removed`, `local_repo.removed`, `local_repo.created` and `local_repo.updated`. 29 are those of the `done:` lines of the timer, one for each and none more, and the other 10 those of the executions run by hand, recorded in the entries of 19:35, 19:40, 22:00 and 22:37. No webhook reports a failure.
+
+`state check` at 19:00 ended with `aptly follows the configuration` and exit code `0`, with nothing to create.
+
+### Checks
+
+`run.sh` at 19:01, from the same machine as the run of 22:46, so the stages were compared with that run. Every publication is published now, and no check was skipped except that of the safepoint:
+
+```text
+== signatures
+PASS apt-get update accepts every signed publication with the key: any golang percona percona-valkey docker caddy nodejs ubuntu-security lab lab-security lab-security-daily lab-safepoint
+PASS without the key, APT refuses any with NO_PUBKEY
+PASS without trusted=yes, APT refuses the unsigned lab-nodejs
+PASS with trusted=yes, APT accepts lab-nodejs
+PASS over https://, with the certificate of repo.windmaker.net checked, APT accepts any
+== mirrors
+DIFF any: 35 packages here, 37 upstream
+     only upstream (2):
+       apothikarios 0.0.0~git20261213180851.922cd06 amd64
+       apothikarios 0.0.0~git20261213202953.204e8ec amd64
+PASS golang: the same 20 packages
+PASS percona-valkey: the same 57 packages
+PASS docker: the same 210 packages
+PASS caddy: the same 41 packages
+PASS nodejs: the same 26 packages
+PASS percona (newest of each package of both upstream repositories): the same 14 packages
+INFO percona: percona-server-server 8.4.13-13-1.resolute here, 8.4.13-13-1.resolute upstream
+== security
+PASS ubuntu-security main: the same 4296 packages
+PASS ubuntu-security: the same 24 upgrades as with security.ubuntu.com
+== install
+PASS apothikarios 0.0.0~git20261213104058.9dc8cde from any installs; ...
+PASS caddy 2.11.9 from caddy installs; ...
+PASS nodejs 26.15.0-1nodesource1 from nodejs installs; node --version: v26.15.0
+PASS golang-go 2:1.27~0longsleep1 from golang installs; go version: go version go1.27.5 linux/amd64
+== stages
+PASS lab: the versions of golang-go go from newest to oldest along latest, testing and stable
+PASS lab-nodejs offers nodejs
+RELEASE lab-security-daily Sun, 13 Dec 2026 17:55:43 UTC
+INFO stage lab latest ccec979c1a5b372d 20
+INFO stage lab testing ccec979c1a5b372d 20
+INFO stage lab stable ccec979c1a5b372d 20
+INFO stage lab-security pre 64f7f43946023b53 4296
+INFO stage lab-security pro fd93557c52b66dfe 4288
+INFO stage lab-nodejs main 4b34a6d2d7720575 26
+INFO stage lab-security-daily main 50b7b839ce994ce4 4286
+INFO stage lab-safepoint latest ccec979c1a5b372d 20
+INFO stage lab-safepoint stable ccec979c1a5b372d 20
+PASS lab: latest did not change, and neither did testing
+PASS lab: testing did not change, and neither did stable
+DIFF lab-security: pre changed, but pro does not offer what pre offered in the previous run; pre may have changed more than once since then: check the publication.updated webhooks
+PASS lab-safepoint: latest did not change, and neither did stable
+SKIP lab-safepoint: safepoint is not in both runs
+```
+
+Both `DIFF` lines are explained:
+
+- `any` is a local repo that takes its packages from `/home/ventus/packages/any`, filled once during [the setup](setup.md) with the packages that `packages.windmaker.net` published then. The two versions of Apothikarios published since, those of the milestones 20 and 21, were not copied there. Both the folder and aptly are as the configuration says.
+- `pre` of `lab-security` changed three times since the run of 22:46, so `pro` has what `pre` had after the update of 12:15, not what it had at 22:46. The `publication.updated` webhooks above show `pro` taking, each time, the snapshot that `pre` had before.
+
+The stages of `lab` and `lab-safepoint` have the same packages in every component, `ccec979c1a5b372d`, since the merge of 10:15 has the same packages as the previous one: for the check, none of them changed.
+
+### Disk
+
+aptly used 58 GB, against 44 GB after the removal of `ubuntu-security-restricted` at 19:38 on 2026-12-13: the first updates of `docker-resolute`, 5.3 GB, and of the Percona mirrors, about 10 GB. 84 GB of the 145 GB disk are free. Every mirror has had its first update, so from now on the disk only grows with what the updates bring, until the cleanings start removing snapshots.
+
+### Findings
+
+None. Finding 6 did not happen again in the three updates of the security mirror that published changes.
+
+### What comes next
+
+The next review covers the period from 19:00 on 2026-12-14:
+
+```sh
+ssh ventus@repo.windmaker.net bash -s 2026-12-14 19:00 < docs/field-test/checks/review-server.sh
+docs/field-test/checks/run.sh
+```
+
+Until about 19:00 on 2026-12-15, the review should find:
+
+| Time | Expected |
+| ---- | -------- |
+| 2026-12-14 19:30 | The update of `percona-valkey-91-resolute`, and the publication `percona-valkey` switched to its new snapshot if it brought changes. |
+| 2026-12-14 21:30 | `lab-security-daily` switches to `mirror~ubuntu-security-main~snapshot~managed~20261214171552`, the latest snapshot of the mirror, and the date of its `Release` file changes. Its first update on its schedule. |
+| 2026-12-14 22:00, 22:15, 23:30 | The cleanings of `sandbox`, `lab` and `ubuntu-security-main`, with nothing to remove: 1, 2 and 4 snapshots, all within their `keep_last`, and those of the security mirror younger than 7 days. |
+| 2026-12-15 00:15, 06:15, 12:15, 18:15 | The updates of `ubuntu-security-main`, with `ubuntu-security`, `pre` and `pro` of `lab-security` following each new snapshot, and `/var/lib/aptly/tmp` empty. |
+| 2026-12-15 03:30, 15:30 | The updates of `nodejs`. A new snapshot would be the second one, and `lab-nodejs` would publish both together. |
+| 2026-12-15 08:30 | The update of `golang`. If it brings changes: a snapshot, the publication `golang` switched to it, a new merge `lab` from both snapshots of `golang` and that of `sandbox`, and the promotions of `lab` and `lab-safepoint`. |
+| 2026-12-15 09:30, 09:45 | The updates of the Percona mirrors, with a new merge `percona-resolute-final` and the publication `percona` following it if they bring changes. |
+| 2026-12-15 10:15, 16:15 | No snapshot of `sandbox`, unless its folder changed. |
+| 2026-12-15 11:30, 13:30, 14:00 | The updates of `docker-resolute` and `caddy`, and the snapshot of `caddy` only if its update brought changes. |
+
+There are no cleanings on Sunday until 2026-12-20; that night, at 23:30, the first snapshot of `ubuntu-security-main` is older than 7 days, and it can be removed if the mirror has more than 8 by then.
+
+The [scenarios](plan.md#scenarios) are still to do, when the developer asks for them. Scenario 3 can run on `lab-safepoint` now, although its components publish the same packages until `golang` or `sandbox` change.
+
+## 2026-12-14 19:10: `security-history`, the versions that Ubuntu replaces
+
+`ubuntu-security` publishes the latest snapshot of `ubuntu-security-main`. The security pocket of Ubuntu lists, for most packages, only their newest version, so each update that replaces a version, such as the `+62 -54` of 18:15, takes the old one out of the publication in the same execution, exactly as `security.ubuntu.com` does. At the developer's request, as an example, a new publication keeps the versions that Ubuntu replaces: its component publishes the last three snapshots of the mirror, merged with `no_remove`, as `lab-nodejs` does with `nodejs`.
+
+### The change
+
+The configuration was copied to `config.yaml.before-security-history`, which serves to remove the publication when it is no longer wanted, and the publication was added after `lab-security-daily`:
+
+```yaml
+  security-history:
+    prefix: "security-history"
+    distribution: "resolute-security"
+    signing_key: repo
+    update_trigger: "update_on_new_snapshot"
+    components:
+      main:
+        mirror: ubuntu-security-main
+        snapshots: "last"
+        last: 3
+        merge_rule: "no_remove"
+    comment: Example for the field test, the last three snapshots of the security mirror, so that it keeps the versions that Ubuntu replaces.
+```
+
+`config check` accepted it. The `keep_last` of the mirror, 8, is above the 3 snapshots that the component uses, as [the retention](../manual/schedules-and-retention.md) requires. A dry run, and then `state maintain` without a terminal, at 19:09:29:
+
+```text
+$ apothikarios state maintain --dry-run
+dry run: nothing has been changed
+to create: publication security-history
+would do: merge.created  publication security-history  snapshot publication~security-history~main~snapshot~managed~20261214180925
+would do: publication.created  publication security-history
+...
+$ apothikarios state maintain
+to create: publication security-history
+done: merge.created  publication security-history  snapshot publication~security-history~main~snapshot~managed~20261214180932  packages +4350 -0
+done: publication.created  publication security-history
+timer: unchanged
+```
+
+It took 1 min 43 s, with exit code `0`, and the recorder got `merge.created` and `publication.created`. The merge of the three snapshots of 06:15, 12:15 and 18:15 has 4350 packages: the 4296 of the latest one, and the 54 versions that the update of 18:15 replaced. The snapshot of 06:15 adds nothing, since the update of 12:15 only added packages to it. After it, `state check` reported that aptly follows the configuration, and `/var/lib/aptly/tmp` was empty.
+
+### What a client sees
+
+Three `ubuntu:resolute` containers, each with the security source of the image pointing to one origin: `security.ubuntu.com`, `ubuntu-security` or `security-history`. The packages of the `main` component of each origin:
+
+| Origin | Packages | Package names | Names with more than one version |
+| ------ | -------- | ------------- | -------------------------------- |
+| `security.ubuntu.com` | 4296 | 4234 | 7 |
+| `ubuntu-security` | 4296 | 4234 | 7 |
+| `security-history` | 4350 | 4234 | 61 |
+
+`ubuntu-security` lists exactly the same packages as `security.ubuntu.com`. `security-history` has the same names, and 54 more versions: `1.28.3-2ubuntu1.14` of 8 packages of `nginx`, and `2.46-3ubuntu2.1` of 46 packages of `binutils`, the versions that Ubuntu replaced with `1.28.3-2ubuntu1.16` and `2.46-3ubuntu2.2` at 18:15. The 7 names with several versions upstream are 6 packages of the kernel, such as `linux-source-7.0.0`, and `openjdk-25-source`, which the security pocket lists with more than one version.
+
+The versions replaced in the security pocket are also in `resolute-updates`, so a container with every source of the image can install them whatever its security source is. Without `resolute-updates` and `resolute-backports`, so that only the security source offers updates, `apt-cache madison` and a simulated install (`apt-get install -s nginx=<version> nginx-common=<version>`) give:
+
+```text
+== original
+     nginx | 1.28.3-2ubuntu1.16 | http://security.ubuntu.com/ubuntu resolute-security/main amd64 Packages
+     nginx | 1.28.3-2ubuntu1 | http://archive.ubuntu.com/ubuntu resolute/main amd64 Packages
+  binutils | 2.46-3ubuntu2.2 | http://security.ubuntu.com/ubuntu resolute-security/main amd64 Packages
+  binutils | 2.46-3ubuntu2 | http://archive.ubuntu.com/ubuntu resolute/main amd64 Packages
+install nginx=1.28.3-2ubuntu1.16: OK (2 packages)
+install nginx=1.28.3-2ubuntu1.14: FAILS: E: Version '1.28.3-2ubuntu1.14' for 'nginx' was not found
+== ubuntu-security
+     nginx | 1.28.3-2ubuntu1.16 | http://repo.windmaker.net/ubuntu resolute-security/main amd64 Packages
+     nginx | 1.28.3-2ubuntu1 | http://archive.ubuntu.com/ubuntu resolute/main amd64 Packages
+  binutils | 2.46-3ubuntu2.2 | http://repo.windmaker.net/ubuntu resolute-security/main amd64 Packages
+  binutils | 2.46-3ubuntu2 | http://archive.ubuntu.com/ubuntu resolute/main amd64 Packages
+install nginx=1.28.3-2ubuntu1.16: OK (2 packages)
+install nginx=1.28.3-2ubuntu1.14: FAILS: E: Version '1.28.3-2ubuntu1.14' for 'nginx' was not found
+== security-history
+     nginx | 1.28.3-2ubuntu1.16 | http://repo.windmaker.net/security-history resolute-security/main amd64 Packages
+     nginx | 1.28.3-2ubuntu1.14 | http://repo.windmaker.net/security-history resolute-security/main amd64 Packages
+     nginx | 1.28.3-2ubuntu1 | http://archive.ubuntu.com/ubuntu resolute/main amd64 Packages
+  binutils | 2.46-3ubuntu2.2 | http://repo.windmaker.net/security-history resolute-security/main amd64 Packages
+  binutils | 2.46-3ubuntu2.1 | http://repo.windmaker.net/security-history resolute-security/main amd64 Packages
+  binutils | 2.46-3ubuntu2 | http://archive.ubuntu.com/ubuntu resolute/main amd64 Packages
+install nginx=1.28.3-2ubuntu1.16: OK (2 packages)
+install nginx=1.28.3-2ubuntu1.14: OK (2 packages)
+```
+
+Only `security-history` offers the version that the last update replaced, and only from it can a client install it. APT still picks the newest version by default: an older one has to be asked for, or pinned.
+
+### What comes next
+
+At the developer's request, `security-history` was then added to [the plan](plan.md#resources-for-validation), and to the checks: `signatures`, and a new check, `history` ([the checks](checks.md#history)), which at 19:29 gave `PASS security-history: every package upstream, and 54 versions that upstream no longer lists`. The next reviews should find it following each update of `ubuntu-security-main` that brings changes: a new snapshot of the component, `publication~security-history~main~snapshot~managed~<date>`, from the three latest snapshots of the mirror, the publication switched to it, and the previous one removed, since it is no longer published ([Publications](../manual/publications.md)). The versions replaced at 18:15 stay in the publication until the snapshot of 12:15 leaves the last three, after two more updates with changes.
+
+
+## 2026-12-14 19:30: the PHP repository of deb.sury.org
+
+At the developer's request, a repository where replacing old versions is the usual case: the PHP repository of [deb.sury.org](https://deb.sury.org/), `https://packages.sury.org/php`, mirrored and published merging its last ten snapshots.
+
+### The repository, from a container
+
+Before adding it, the repository was checked from a `ubuntu:resolute` container, with the source and the key that its `README.txt` installs, written by hand instead of running the script:
+
+- It serves `resolute`, with the component `main` and the architectures `amd64`, `arm64` and `armhf`. Its `amd64` index lists 2494 packages, a single version of each, about 1.7 GB in all.
+- Its `InRelease` is signed by the primary key `15058500A0235D97F5D10063B188E2B695BD4743`, `DEB.SURY.ORG Automatic Signing Key <deb@sury.org>`, which expires on 2028-02-04 and is on `keyserver.ubuntu.com`.
+- `apt-get update` accepts it, and it offers PHP from 5.6 to 8.6. A simulated install of `php8.4-cli`, `php8.5-fpm` and `php5.6-cli` works, taking 6 or 7 packages from it and the rest from Ubuntu:
+
+  ```text
+  php8.4-cli | 8.4.28-5+debsuryorg26.04.1+1 | https://packages.sury.org/php resolute/main amd64 Packages
+  php8.5-cli | 8.5.13-5+debsuryorg26.04.1+1 | https://packages.sury.org/php resolute/main amd64 Packages
+  php8.5-cli | 8.5.4-0ubuntu1.8 | http://security.ubuntu.com/ubuntu resolute-security/main amd64 Packages
+  install -s php8.4-cli: OK, 41 packages, 6 from sury
+  install -s php8.5-fpm: OK, 41 packages, 6 from sury
+  install -s php5.6-cli: OK, 39 packages, 7 from sury
+  ```
+
+### The change
+
+The configuration was copied to `config.yaml.before-sury-php`, and the key, the mirror and the publication were added, as [the plan](plan.md#resources-for-validation) now describes:
+
+```yaml
+      sury:
+        key_ids:
+          - 15058500A0235D97F5D10063B188E2B695BD4743
+        keyserver: "hkps://keyserver.ubuntu.com"
+...
+  sury-php-resolute:
+    original_repo:
+      url: "https://packages.sury.org/php"
+      distribution: "resolute"
+      components: [main]
+      architectures: [amd64]
+    update_schedule: { weekday: "*", hour: "4,16", minute: 40 }
+    snapshot_trigger: "snapshot_on_new_packages"
+    snapshot_retention: { keep_last: 10 }
+    snapshot_clean_schedule: { weekday: "*", hour: 23, minute: 45 }
+...
+  php:
+    prefix: "php"
+    distribution: "resolute"
+    signing_key: repo
+    update_trigger: "update_on_new_snapshot"
+    components:
+      main:
+        mirror: sury-php-resolute
+        snapshots: "last"
+        last: 10
+        merge_rule: "no_remove"
+```
+
+`config check` accepted it, and the execution of the timer at 19:30 added the key and created the mirror, without packages until its first update:
+
+```text
+to create: mirror sury-php-resolute
+to create: publication php
+done: verification_key.added  verification_key sury  keys 15058500A0235D97F5D10063B188E2B695BD4743
+done: mirror.updated  mirror percona-valkey-91-resolute  packages +0 -0
+done: mirror.created  mirror sury-php-resolute
+waiting: publication php for main
+timer: unchanged
+```
+
+Instead of waiting for 04:40, the mirror was updated by hand at 19:30:59:
+
+```text
+$ apothikarios mirror update sury-php-resolute
+to create: publication php
+done: mirror.updated  mirror sury-php-resolute  packages +2494 -0
+done: snapshot.created  mirror sury-php-resolute  snapshot mirror~sury-php-resolute~snapshot~managed~20261214183149  packages +2494 -0
+done: publication.created  publication php
+```
+
+It took 1 min 10 s, with exit code `0`. With a single snapshot, the publication publishes the snapshot of the mirror itself, `mirror~sury-php-resolute~snapshot~managed~20261214183149`, with no merge, as `lab-nodejs` did on its first day; the merge `publication~php~main~snapshot~managed~<date>` comes with the second snapshot. The recorder got 6 webhooks since 19:29, one for each `done:` line: `verification_key.added`, `mirror.created`, `mirror.updated` (2), `snapshot.created` and `publication.created`. `state check` reports that aptly follows the configuration. The pool of aptly grew from 58 to 60 GB, and 82 GB are free.
+
+### Checks
+
+`php` was added to `run.sh` and to the new `history` check. At 19:32:
+
+```text
+== history
+INFO security-history: 4350 packages here, 61 names with more than one version; 4296 upstream, 7 names with more than one version
+PASS security-history: every package upstream, and 54 versions that upstream no longer lists
+...
+INFO php: 2494 packages here, 0 names with more than one version; 2494 upstream, 0 names with more than one version
+PASS php: every package upstream, and 0 versions that upstream no longer lists
+INFO php: php8.5-cli 8.5.13-5+debsuryorg26.04.1+1 here, 8.5.13-5+debsuryorg26.04.1+1 upstream
+== signatures
+PASS apt-get update accepts every signed publication with the key: any golang percona percona-valkey docker caddy nodejs ubuntu-security lab lab-security lab-security-daily lab-safepoint security-history php
+...
+```
+
+### What comes next
+
+The next reviews, besides the timeline of [the review of 19:00](#2026-12-14-1900-review-from-2026-12-13-1935), should find:
+
+| Time | Expected |
+| ---- | -------- |
+| 04:40, 16:40 every day | The updates of `sury-php-resolute`, in the executions of 04:45 and 16:45. Each one that brings changes gives a snapshot and a new merge `publication~php~main~snapshot~managed~<date>` of the last ten, at most, with `no_remove`, the publication `php` switched to it, and the previous merge removed. From the second snapshot on, the `history` check gives `php` more packages than upstream, and names with more than one version. |
+| 23:45 every day | The cleaning of `sury-php-resolute`, with nothing to remove until the mirror has more than 10 snapshots. From then on, each cleaning removes the oldest one, which no longer is among the last ten that the publication merges, with its `snapshot.removed` webhook. |
+
+Each update of the mirror that brings changes adds to the pool the packages that it replaces, and those stay while one of the last ten snapshots has them: the disk is checked at each review.
+
 ---
 
 _Written by an AI agent (Claude) at the developer's request, while it carried out the plan._
