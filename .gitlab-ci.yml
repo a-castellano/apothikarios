@@ -1,0 +1,273 @@
+# GitLab CI pipeline of Apothikarios. It follows the developer's other Go
+# projects. Every job runs on every branch, except the publication of the
+# schema (see .schema_publication); on the branch of a milestone, rules: may
+# limit the jobs to those the milestone needs (docs/milestones/README.md).
+# Written by an AI agent (Claude), except the deploy_schema job, written by the
+# developer and adapted by an AI agent (Claude).
+
+image: harbor.windmaker.net/limani/base_golang_1_27
+
+stages:
+  - lint
+  - unit_tests
+  - integration_tests
+  - build
+  - package_tests
+  - coverage
+  - sonarqube-check
+  - sonarqube-vulnerability-report
+  - deploy_schema
+  - check_schema
+
+# The Go module cache is passed between jobs as an artifact named "mod", so
+# that dependencies are downloaded only once per pipeline. Only the downloaded
+# zips (cache/download) are passed: Go extracts each module from its zip when
+# a job needs it, and passing the extracted copies too would double the size
+# of the artifact beyond what the GitLab server accepts.
+.install_mod: &install_mod
+  - mkdir -p /root/go/pkg
+  - mv mod /root/go/pkg/
+
+# The test services of the integration tests, built from development/images/,
+# and the variables that tell the tests where they are (the same as in
+# development/docker-compose.yml). FF_NETWORK_PER_BUILD puts the job and its
+# services in a network of their own, where the services also see each other
+# by their aliases: aptly mirrors from test-repository and aptly-proxy reaches
+# aptly. HEALTHCHECK_TCP_PORT is the port the runner waits for: aptly serve,
+# on :8080 of the aptly image, only listens once something is published.
+.aptly_environment:
+  variables:
+    FF_NETWORK_PER_BUILD: "true"
+    APOTHIKARIOS_TEST_APTLY_URL: http://aptly:8081
+    APOTHIKARIOS_TEST_APTLY_PROXY_URL: http://aptly-proxy:8080
+    APOTHIKARIOS_TEST_APTLY_PROXY_USERNAME: apothikarios
+    APOTHIKARIOS_TEST_APTLY_PROXY_PASSWORD: apothikarios-test-password
+    APOTHIKARIOS_TEST_REPOSITORY_URL: http://test-repository:8080/
+  services:
+    - name: harbor.windmaker.net/apothikariosdev/aptly-gpg-only:1.6.3
+      alias: aptly
+      variables:
+        HEALTHCHECK_TCP_PORT: "8081"
+    - name: harbor.windmaker.net/apothikariosdev/test-repository:1.6.3
+      alias: test-repository
+      variables:
+        HEALTHCHECK_TCP_PORT: "8080"
+    - name: harbor.windmaker.net/apothikariosdev/aptly-proxy:1.6.3
+      alias: aptly-proxy
+      variables:
+        HEALTHCHECK_TCP_PORT: "8080"
+
+lint_code:
+  stage: lint
+  before_script:
+    - export CC=/usr/bin/clang
+  script:
+    - go mod download
+    - make lint
+    - mkdir -p mod/cache
+    - mv /root/go/pkg/mod/cache/download mod/cache/
+  artifacts:
+    name: "lint-$CI_PIPELINE_ID"
+    paths:
+      - mod
+    expire_in: 1 hour
+
+# Downloads the test data (development/testdata/README.md) and passes it to the
+# test jobs as an artifact.
+testdata:
+  stage: lint
+  image: harbor.windmaker.net/limani/base_curl
+  dependencies: []
+  script:
+    - development/testdata/download.sh
+  artifacts:
+    name: "testdata-$CI_PIPELINE_ID"
+    paths:
+      - development/.testdata
+    expire_in: 1 hour
+
+unit_tests:
+  stage: unit_tests
+  before_script:
+    - export CC=/usr/bin/clang
+    - *install_mod
+  script:
+    - make test
+  dependencies:
+    - lint_code
+    - testdata
+
+integration_tests:
+  stage: integration_tests
+  extends: .aptly_environment
+  before_script:
+    - export CC=/usr/bin/clang
+    - *install_mod
+  script:
+    - make test_integration
+  dependencies:
+    - lint_code
+    - testdata
+
+# The Unix socket of the aptly API cannot be shared between containers, so it
+# is checked in a job of its own: the test binary is built here and run by the
+# next job inside the aptly image, next to an aptly that listens on a socket.
+aptly_socket_test_binary:
+  stage: integration_tests
+  before_script:
+    - *install_mod
+  script:
+    - CGO_ENABLED=0 go test -c --tags=integration_tests -o aptly-socket.test ./internal/infra/aptly
+  artifacts:
+    name: "aptly-socket-test-$CI_PIPELINE_ID"
+    paths:
+      - aptly-socket.test
+    expire_in: 1 hour
+  dependencies:
+    - lint_code
+
+aptly_socket_tests:
+  stage: integration_tests
+  image: harbor.windmaker.net/apothikariosdev/aptly-gpg-only:1.6.3
+  needs:
+    - aptly_socket_test_binary
+  variables:
+    GIT_STRATEGY: none
+    APOTHIKARIOS_TEST_APTLY_SOCKET: /tmp/aptly.sock
+  script:
+    - aptly api serve -config="${APTLY_CONFIG}" -no-lock -listen="unix://${APOTHIKARIOS_TEST_APTLY_SOCKET}" &
+    - ./aptly-socket.test -test.v -test.run '^(TestAptlyVersionThroughSocket|TestClientThroughSocket)$'
+
+# Builds the executable with the version given by the Git tags (make build,
+# packaging/version.sh). GIT_DEPTH 0 fetches the whole history, so that the
+# last tag is found however far it is.
+build:
+  stage: build
+  variables:
+    GIT_DEPTH: "0"
+  before_script:
+    - *install_mod
+  script:
+    - make build
+    - build/apothikarios --version
+  artifacts:
+    name: "build-$CI_PIPELINE_ID"
+    paths:
+      - build/apothikarios
+    expire_in: 1 day
+  dependencies:
+    - lint_code
+
+# Builds the .deb package of every architecture with nfpm (make package),
+# with the version given by the Git tags, as build does. For now the packages
+# are only built and kept as artifacts: they are not uploaded anywhere
+# (packaging milestone).
+package:
+  stage: build
+  variables:
+    GIT_DEPTH: "0"
+  before_script:
+    - *install_mod
+  script:
+    - make package
+  artifacts:
+    name: "package-$CI_PIPELINE_ID"
+    paths:
+      - build/package/*.deb
+    expire_in: 1 day
+  dependencies:
+    - lint_code
+
+# Installs the amd64 package in a container of the developer's base image and
+# checks that apothikarios --version prints the version of the package
+# (packaging milestone).
+install_package:
+  stage: package_tests
+  image: harbor.windmaker.net/limani/base
+  needs:
+    - package
+  script:
+    - packaging/install-test.sh build/package/apothikarios_*_amd64.deb
+
+coverage:
+  stage: coverage
+  extends: .aptly_environment
+  before_script:
+    - export CC=/usr/bin/clang
+    - *install_mod
+  script:
+    - make coverage
+  coverage: /total:\s+.+\s(\d+\.\d+?)%$/
+  artifacts:
+    name: "coverage-$CI_PIPELINE_ID"
+    paths:
+      - cover
+      - coverage.html
+    expire_in: 1 hour
+  dependencies:
+    - lint_code
+    - testdata
+
+sonarqube-check:
+  stage: sonarqube-check
+  image:
+    name: sonarsource/sonar-scanner-cli:11
+    entrypoint: [""]
+  variables:
+    SONAR_USER_HOME: "${CI_PROJECT_DIR}/.sonar" # Location of the analysis task cache
+    GIT_DEPTH: "0" # Fetch every branch of the project, required by the analysis task
+  script:
+    - sonar-scanner -Dproject.settings=development/sonar-project.properties -Dsonar.host.url="${SONAR_HOST_URL}"
+  allow_failure: true
+  dependencies:
+    - coverage
+
+sonarqube-vulnerability-report:
+  stage: sonarqube-vulnerability-report
+  image:
+    name: sonarsource/sonar-scanner-cli:11
+    entrypoint: [""]
+  variables:
+    SONAR_USER_HOME: "${CI_PROJECT_DIR}/.sonar" # Location of the analysis task cache
+    GIT_DEPTH: "0" # Fetch every branch of the project, required by the analysis task
+  script:
+    - 'curl -u "${SONAR_TOKEN}:" "${SONAR_HOST_URL}/api/issues/gitlab_sast_export?projectKey=apothikarios&branch=${CI_COMMIT_BRANCH}&pullRequest=${CI_MERGE_REQUEST_IID}" -o gl-sast-sonar-report.json'
+  allow_failure: true
+  artifacts:
+    expire_in: 1 day
+    reports:
+      sast: gl-sast-sonar-report.json
+  dependencies:
+    - coverage
+
+# The schema of the configuration is published once every test has passed:
+# develop uploads dev.schema.json and a tag uploads <tag>.schema.json, which is
+# never overwritten. Other branches publish nothing (deploy/README.md).
+.schema_publication:
+  rules:
+    - if: $CI_COMMIT_TAG
+    - if: $CI_COMMIT_BRANCH == "develop"
+
+deploy_schema:
+  stage: deploy_schema
+  extends: .schema_publication
+  image: harbor.windmaker.net/limani/base_rsync
+  dependencies: []
+  before_script:
+    - echo "$GIT_CRYPT_KEY_B64" | base64 -d | git-crypt unlock -
+    - chmod 600 deploy/ssh_key
+  script:
+    - deploy/deploy_schema.sh
+
+# Downloads the schema that deploy_schema has just published and checks that
+# it is the one in the repository.
+check_schema:
+  stage: check_schema
+  extends: .schema_publication
+  image: harbor.windmaker.net/limani/base_curl
+  needs:
+    - deploy_schema
+  variables:
+    SCHEMA_BASE_URL: https://apothikarios.windmaker.net
+  script:
+    - deploy/check_schema.sh

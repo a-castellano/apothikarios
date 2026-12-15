@@ -1,0 +1,4 @@
+export SSH_USER="user"
+export SSH_HOST="host.windmaker.net"
+export SSH_PORT=22
+export REMOTE_PATH="/path/to/apothikarios.windmaker.net/vhost"

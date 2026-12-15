@@ -1,0 +1,19 @@
+# Caddy configuration of aptly-proxy, the basic authentication proxy in front of the aptly API
+# for the Apothikarios integration tests. See README.md in this directory.
+# Written by an AI agent (Claude).
+{
+	# Plain HTTP only, and no admin API: nothing but the proxy listens.
+	auto_https off
+	admin off
+}
+
+:8080 {
+	# User apothikarios, password apothikarios-test-password (bcrypt hash from caddy hash-password).
+	basic_auth {
+		apothikarios $2a$14$B/rkShJq3ZADXKaqMOwW/O3U3rmKVuUPYOTMhJsGoBLgPDejITxFS
+	}
+
+	# Caddy limits neither the size of request bodies nor the time to wait for aptly's answer,
+	# so uploads to the Files API and long requests pass through untouched.
+	reverse_proxy {$APTLY_UPSTREAM}
+}
