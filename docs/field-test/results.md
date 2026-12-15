@@ -14,12 +14,15 @@ Every problem found, and its state. Each one is described in the entry where it 
 | 4 | 2026-12-13 | The webhook recorder listened on every interface: a Caddy site address does not limit the interface | server | Fixed: `bind 127.0.0.1` |
 | 5 | 2026-12-13 | `review-server.sh` read the time of the previous review as UTC, so it left out the webhooks of the first hour, and sorted the executions by CPU time instead of their duration | review script | Fixed in `checks/review-server.sh` |
 | 6 | 2026-12-13 | aptly could not create the publication `lab-security` twice, because `/tmp`, a 2 GB tmpfs where aptly writes the `Contents` index of a publication, ran out of space | server | Fixed: `TMPDIR` on disk for aptly; it had recovered by the execution of 19:15, as designed |
+| 7 | 2026-12-15 | `run.sh` stopped at the first difference between the upgrades of `ubuntu-security` and those of `security.ubuntu.com`, without the checks that follow | review script | Fixed in `checks/run.sh` |
+| 8 | 2026-12-15 | `security.ubuntu.com` gave aptly an index older than the latest one, so the update of 18:15 did not bring 6 packages that Ubuntu had already published | upstream | Open: the update of 00:15 on 2026-12-16 should bring them |
 
-None of them is a problem of Apothikarios. Three observations about it, which do not break anything:
+None of them is a problem of Apothikarios. Four observations about it, which do not break anything:
 
 - After `config init`, the message says `edit it and run the command again`, which reads oddly when the command was `config init` itself, which has nothing to run again.
 - aptly 1.6.3 answers `{"Version":"1.6.3\n"}`, with a newline in the version; Apothikarios accepts it.
 - Every aptly task that does not end at once takes at least 10 seconds, the first interval at which Apothikarios asks for its state ([decision 0012](../decisions/0012-aptly-api-client.md)): a snapshot of 4 packages makes an execution of 13 seconds. With an execution every 15 minutes, it does not matter.
+- When aptly stops being available in the middle of a change and completes it anyway, as when it is stopped during a publication, the execution sends `execution.aborted`, and the change never has its own webhook: the next execution finds it already done.
 
 ## 2026-12-13: setup and first checks
 
@@ -860,6 +863,402 @@ The next reviews, besides the timeline of [the review of 19:00](#2026-12-14-1900
 | 23:45 every day | The cleaning of `sury-php-resolute`, with nothing to remove until the mirror has more than 10 snapshots. From then on, each cleaning removes the oldest one, which no longer is among the last ten that the publication merges, with its `snapshot.removed` webhook. |
 
 Each update of the mirror that brings changes adds to the pool the packages that it replaces, and those stay while one of the last ten snapshots has them: the disk is checked at each review.
+
+## 2026-12-15 20:56: review, from 2026-12-14 19:00
+
+The third review, done as [the review procedure](review.md) says, covers the executions from 19:00 on 2026-12-14 to 20:56 on 2026-12-15. `review-server.sh` and `run.sh` ran at 20:56, and at 20:59 the checks of `run.sh` that its first run did not reach (finding 7).
+
+### Executions
+
+104 executions of the timer, one every 15 minutes, all finished with `Result=success`. No `failed:`, `blocked:` or `warning:` line, and no error record. 88 had nothing to do, and each one reported `timer: unchanged`. The only `to create:` and `waiting:` lines are those of `sury-php-resolute` and `php` at 19:30, recorded in [the entry of that time](#2026-12-14-1930-the-php-repository-of-debsuryorg).
+
+The longest executions were the three updates of the security mirror that brought changes. They take about 7 minutes now, 2 more than before, since they also merge and publish `security-history`:
+
+```text
+   413.451s  2026-12-15T00:22:13+01:00
+   413.466s  2026-12-15T06:22:13+01:00
+   423.491s  2026-12-15T18:22:23+01:00
+```
+
+### What changed
+
+Every change of the timelines that [the review of 19:00](#2026-12-14-1900-review-from-2026-12-13-1935) and the two entries after it expected happened at its time, in the first execution after it:
+
+```text
+2026-12-14T19:30:32+01:00 done: mirror.updated  mirror percona-valkey-91-resolute  packages +0 -0
+...
+2026-12-14T21:31:53+01:00 done: publication.updated  publication lab-security-daily
+2026-12-15T00:22:13+01:00 done: mirror.updated  mirror ubuntu-security-main  packages +1 -1
+2026-12-15T00:22:13+01:00 done: snapshot.created  mirror ubuntu-security-main  snapshot mirror~ubuntu-security-main~snapshot~managed~20261214231533  packages +1 -1
+2026-12-15T00:22:13+01:00 done: publication.updated  publication lab-security
+2026-12-15T00:22:13+01:00 done: merge.created  publication security-history  snapshot publication~security-history~main~snapshot~managed~20261214231843  packages +1 -0
+2026-12-15T00:22:13+01:00 done: publication.updated  publication security-history
+2026-12-15T00:22:13+01:00 done: publication.updated  publication ubuntu-security
+2026-12-15T00:22:13+01:00 done: snapshot.removed  publication security-history  snapshot publication~security-history~main~snapshot~managed~20261214180932
+2026-12-15T03:30:32+01:00 done: mirror.updated  mirror nodejs  packages +0 -0
+2026-12-15T04:45:32+01:00 done: mirror.updated  mirror sury-php-resolute  packages +0 -0
+2026-12-15T06:22:13+01:00 done: mirror.updated  mirror ubuntu-security-main  packages +1 -1
+2026-12-15T06:22:13+01:00 done: merge.created  publication security-history  snapshot publication~security-history~main~snapshot~managed~20261215051843  packages +1 -54
+...
+2026-12-15T08:30:32+01:00 done: mirror.updated  mirror golang  packages +0 -0
+2026-12-15T09:30:33+01:00 done: mirror.updated  mirror percona-mysql-resolute  packages +0 -0
+2026-12-15T09:45:33+01:00 done: mirror.updated  mirror percona-telemetry-resolute  packages +0 -0
+2026-12-15T11:30:33+01:00 done: mirror.updated  mirror docker-resolute  packages +0 -0
+2026-12-15T12:15:32+01:00 done: mirror.updated  mirror ubuntu-security-main  packages +0 -0
+2026-12-15T13:30:33+01:00 done: mirror.updated  mirror caddy  packages +0 -0
+2026-12-15T15:30:33+01:00 done: mirror.updated  mirror nodejs  packages +0 -0
+2026-12-15T16:45:33+01:00 done: mirror.updated  mirror sury-php-resolute  packages +0 -0
+2026-12-15T18:22:23+01:00 done: mirror.updated  mirror ubuntu-security-main  packages +5 -5
+2026-12-15T18:22:23+01:00 done: merge.created  publication security-history  snapshot publication~security-history~main~snapshot~managed~20261215171853  packages +5 -1
+...
+2026-12-15T19:30:32+01:00 done: mirror.updated  mirror percona-valkey-91-resolute  packages +0 -0
+```
+
+- `ubuntu-security-main` was updated four times. The update of 12:15 brought nothing, and the other three replaced `rust-coreutils`, `sudo` and the 5 packages of `libgphoto2`. Each of the three took a snapshot, switched `ubuntu-security` and the `pre` component of `lab-security` to it, and `pro` to the snapshot that `pre` had before:
+
+  ```text
+  2026-12-14T23:18:43Z  publication.updated  publication lab-security  pre=...20261214231533 pro=...20261214171552
+  2026-12-15T05:18:43Z  publication.updated  publication lab-security  pre=...20261215051533 pro=...20261214231533
+  2026-12-15T17:18:53Z  publication.updated  publication lab-security  pre=...20261215171543 pro=...20261215051533
+  ```
+
+- `security-history` followed the same three updates, its first ones on its own: each time, a new merge of the last three snapshots of the mirror, the publication switched to it, and the previous merge removed, followed by a database cleanup. The 54 versions of `nginx` and `binutils` replaced at 18:15 on 2026-12-14 left it at 06:15, after two more updates with changes, as expected. The merge of 18:15 added the new `libgphoto2` and dropped the `rust-coreutils` that had been replaced at 00:15.
+- `lab-security-daily` had its first update on its schedule, at 21:30: it switched to `mirror~ubuntu-security-main~snapshot~managed~20261214171552`, the latest snapshot at that time, and did not follow the three snapshots taken since. The date of its `Release` file is now `Mon, 14 Dec 2026 20:31:50 UTC`.
+- The other mirrors were updated at their times without changes, so they took no snapshot, and neither did `caddy` at 14:00 nor `sandbox` at 10:15 and 16:15.
+- The cleanings of `sandbox`, `lab`, `ubuntu-security-main` and `sury-php-resolute`, from 22:00 to 23:45, had nothing to remove. `ubuntu-security-main` has 7 snapshots, with a `keep_last` of 8.
+
+The recorder received 41 webhooks: `mirror.updated` (16), `publication.updated` (10), `snapshot.created` (4), `merge.created` (4), `snapshot.removed` (3), `publication.created` (2), `mirror.created` (1) and `verification_key.added` (1). 36 are those of the `done:` lines of the timer, one for each, and the other 5 those of the two executions run by hand at 19:09 and 19:30 on 2026-12-14. No webhook reports a failure.
+
+`state check` ended with `aptly follows the configuration` and exit code `0`, with nothing to create. `/var/lib/aptly/tmp` was empty.
+
+### Checks
+
+The first run stopped after the `security` check, and `history`, `install` and `stages` did not run: the script ended at the first difference between the lists of upgrades (finding 7). With the script fixed, `run.sh security history install stages` ran to the end. Both runs together:
+
+```text
+== signatures
+PASS apt-get update accepts every signed publication with the key: any golang percona percona-valkey docker caddy nodejs ubuntu-security lab lab-security lab-security-daily lab-safepoint security-history php
+PASS without the key, APT refuses any with NO_PUBKEY
+PASS without trusted=yes, APT refuses the unsigned lab-nodejs
+PASS with trusted=yes, APT accepts lab-nodejs
+PASS over https://, with the certificate of repo.windmaker.net checked, APT accepts any
+== mirrors
+DIFF any: 35 packages here, 37 upstream
+     only upstream (2):
+       apothikarios 0.0.0~git20261213180851.922cd06 amd64
+       apothikarios 0.0.0~git20261213202953.204e8ec amd64
+PASS golang: the same 20 packages
+PASS percona-valkey: the same 57 packages
+DIFF docker: 210 packages here, 211 upstream
+     only upstream (1):
+       docker-offload-plugin 0.8.10-1~ubuntu.26.04~resolute amd64
+PASS caddy: the same 41 packages
+PASS nodejs: the same 26 packages
+PASS percona (newest of each package of both upstream repositories): the same 14 packages
+== security
+DIFF ubuntu-security main: 4296 packages here, 4302 upstream
+     only upstream (6):
+       dpkg 1.23.7ubuntu1.1 amd64
+       dpkg-dev 1.23.7ubuntu1.1 all
+       dselect 1.23.7ubuntu1.1 amd64
+       libdpkg-dev 1.23.7ubuntu1.1 amd64
+       libdpkg-perl 1.23.7ubuntu1.1 all
+       xdg-dbus-proxy 0.1.7-1ubuntu0.1 amd64
+DIFF ubuntu-security: the upgrades differ from those with security.ubuntu.com
+     3d2
+     < dpkg 1.23.7ubuntu1.1
+== history
+INFO security-history: 4302 packages here, 13 names with more than one version; 4302 upstream, 7 names with more than one version
+DIFF security-history: 6 packages upstream that it does not offer
+...
+INFO php: 2494 packages here, 0 names with more than one version; 2494 upstream, 0 names with more than one version
+DIFF php: 34 packages upstream that it does not offer
+       libapache2-mod-php 2:8.6+108+debsuryorg26.04.1+1 all
+...
+== install
+PASS apothikarios 0.0.0~git20261213104058.9dc8cde from any installs; ...
+PASS caddy 2.11.9 from caddy installs; ...
+PASS nodejs 26.15.0-1nodesource1 from nodejs installs; node --version: v26.15.0
+PASS golang-go 2:1.27~0longsleep1 from golang installs; go version: go version go1.27.5 linux/amd64
+== stages
+PASS lab: the versions of golang-go go from newest to oldest along latest, testing and stable
+PASS lab-nodejs offers nodejs
+RELEASE lab-security-daily Mon, 14 Dec 2026 20:31:50 UTC
+INFO stage lab-security pre 627aa3409f8de314 4296
+INFO stage lab-security pro f5a5be2735844c31 4296
+INFO stage lab-security-daily main 64f7f43946023b53 4296
+...
+PASS lab: latest did not change, and neither did testing
+PASS lab: testing did not change, and neither did stable
+DIFF lab-security: pre changed, but pro does not offer what pre offered in the previous run; pre may have changed more than once since then: check the publication.updated webhooks
+PASS lab-safepoint: latest did not change, and neither did stable
+SKIP lab-safepoint: safepoint is not in both runs
+```
+
+Every `DIFF` is explained, though not all of them by the time of the latest update:
+
+- `any`: the same two versions of Apothikarios as in the previous review, which were not copied to its folder.
+- `docker`: `docker-offload-plugin` is dated 16:48 upstream, after the update of 11:30.
+- `php`: the 34 packages replace 34 others of the publication, and the index that lists them is dated 20:19 upstream, after the update of 16:45.
+- `ubuntu-security` and `security-history`: the 6 packages are in an index of Ubuntu dated 17:36, before the update of 18:15, which did not bring them (finding 8). Apart from them, `security-history` offers every package upstream and 6 versions that Ubuntu replaced, those of `libgphoto2` and `sudo`.
+- `lab-security`: `pre` changed three times since the previous run, and the webhooks above show `pro` one step behind each time.
+
+`lab-security-daily` has the same packages, `64f7f43946023b53`, as `pre` of `lab-security` had in the previous review, when both came from the same snapshot.
+
+### Disk
+
+aptly uses 60 GB, the same as after the first update of `sury-php-resolute`, and 82 GB of the 145 GB disk are free.
+
+### Findings
+
+- **Finding 7**, of the review script. `run.sh` runs with `set -euo pipefail`, and `diff` exits with `1` when its inputs differ, so the first difference between the upgrades of both containers ended the run with exit code `1`, without the checks that follow. It had not happened before because both lists had always been the same. Fixed in `checks/run.sh`.
+- **Finding 8**, of the upstream repository. At 18:15:23 `security.ubuntu.com` gave aptly an index older than the one that Ubuntu had signed 39 minutes before. aptly recorded the date of the index that it downloaded, and its log, the signature:
+
+  ```text
+  $ curl -s --unix-socket /run/aptly/aptly.sock http://localhost/api/mirrors/ubuntu-security-main | jq .Meta.Date
+  "Tue, 15 Dec 2026 13:09:26 UTC"
+  2026-12-15T18:15:23+01:00 repo aptly[15865]: gpgv: Signature made Tue 15 Dec 2026 02:09:49 PM CET
+  ```
+
+  At 20:58 the 9 addresses of `security.ubuntu.com` served the index of `Tue, 15 Dec 2026 16:36:43 UTC`, so the likely cause is a server of Ubuntu that had not received it yet at 18:15; which one answered is not recorded. Apothikarios and aptly did what they should with the index they were given, and the update of 00:15 should bring the 6 packages.
+
+The server ran `0.0.0~git20261213202953.204e8ec` during the whole period. `packages.windmaker.net` already had a newer version, `246d4bc`, installed right after this review: [the next entry](#2026-12-15-2107-the-upgrade-and-the-12-scenarios) has what comes next.
+
+## 2026-12-15 21:07: the upgrade and the 12 scenarios
+
+At the developer's request, the server was upgraded and the 12 [scenarios](plan.md#scenarios) were run, from 21:07 to 21:48.
+
+### The upgrade
+
+`0.0.0~git20261214203619.246d4bc` was installed with `apt-get update` and `apt-get install apothikarios` at 21:07, with no execution running. `config check` accepted the configuration, so its snapshot checks of this version do not reject anything the server uses, and `state check` reported that aptly follows the configuration.
+
+### How they were run
+
+The configuration was copied to `config.yaml.before-scenarios`, and each scenario changed it, checked the result and undid the change. The scenarios ran from scripts detached from the SSH session, so that a lost connection could not leave one half done, with a separate timer that would have started aptly again in scenario 9. The scheduled executions were those of the timer at 21:15, 21:30 and 21:45, and others started with `systemctl --user start apothikarios.service`, the same service that the timer starts. Those in a terminal used `script`, which gives the command one.
+
+| # | Scenario | Result |
+| - | -------- | ------ |
+| 1 | A new package in `any` | As expected |
+| 2 | Packages changed in `sandbox` | As expected |
+| 3 | A safepoint in `lab-safepoint` | As expected |
+| 4 | `snapshot create mirror golang` | As expected |
+| 5 | A publication out of the configuration | As expected |
+| 6 | Another architecture for a mirror | As expected |
+| 7 | An endpoint that always answers `503` | As expected |
+| 8 | A mirror whose URL does not exist | As expected |
+| 9 | aptly stopped | As expected, in two parts, with an observation about the webhook of an interrupted change |
+| 10 | Two executions at once | As expected, at the second attempt: the first one found no long execution to overlap |
+| 11 | Another `execution_schedule` | As expected |
+| 12 | Dry runs | As expected |
+
+### 12 and 1: dry runs, and a new package in `any`
+
+The three versions of Apothikarios published since the setup were downloaded from `packages.windmaker.net` into the folder of `any`. Before the next execution, the four commands that accept `--dry-run`:
+
+```text
+$ apothikarios state maintain --dry-run
+dry run: nothing has been changed
+would do: local_repo.updated  local_repo any  packages +3 -0
+would do: snapshot.created  local_repo any  snapshot local_repo~any~snapshot~managed~20261215200828
+would do: publication.updated  publication any
+webhook that would be sent: local_repo.updated 26c00842-cf4c-4670-8e47-31360bdccc01
+webhook that would be sent: snapshot.created d1be2f4d-595f-4fce-9f35-22667d40fac1
+webhook that would be sent: publication.updated 76b3cce9-f955-4ea3-b9d2-5eacdd0144ac
+$ apothikarios local-repo sync any --dry-run
+...
+would do: local_repo.updated  local_repo any  packages +3 -0
+would do: snapshot.created  local_repo any  snapshot local_repo~any~snapshot~managed~20261215200831
+...
+$ apothikarios snapshot create mirror golang --dry-run
+...
+would do: snapshot.created  mirror golang  snapshot mirror~golang~snapshot~custom~20261215200831
+...
+$ apothikarios timer install --dry-run
+...
+dry run: the units have not been installed
+```
+
+All ended with exit code `0`. A digest of the snapshots, publications, mirrors and local repo packages of aptly, the state file, the units and the configuration was the same before and after them.
+
+The execution of the timer at 21:15 did what the first dry run had said, in 34 seconds, with its three webhooks:
+
+```text
+done: local_repo.updated  local_repo any  packages +3 -0
+done: snapshot.created  local_repo any  snapshot local_repo~any~snapshot~managed~20261215201533  packages +3 -0
+done: publication.updated  publication any
+```
+
+A clean container then listed the four versions, with `246d4bc` first. This change was not undone: `any` is a copy of `packages.windmaker.net`, and now it has the same 38 packages again.
+
+### 3: a safepoint in `lab-safepoint`
+
+`stable` published `merge~lab~snapshot~managed~20261213170043`, and `latest` a later snapshot. A `safepoint` component pinned to the first one was added to the publication as it was. `state check` reported it, and a scheduled execution ended with exit code `2` without touching the publication:
+
+```text
+differs: publication lab-safepoint: components is "latest,safepoint,stable" in the configuration and "latest,stable" in aptly
+```
+
+Then the publication was removed from the configuration, its removal accepted in a terminal, and added back with the three components, as [the manual](../manual/security-patch.md#remove-the-publication-and-create-it-again-with-other-components) says:
+
+```text
+publication lab-safepoint/resolute is in aptly but not in the configuration. Remove it? [y/N] y
+done: publication.removed  publication lab-safepoint/resolute
+...
+to create: publication lab-safepoint
+done: publication.created  publication lab-safepoint
+```
+
+Its clients had no repository for less than half a minute. `safepoint` publishes the pinned snapshot, and `stable` starts on the same snapshot as `latest`, as in any new publication. While the merge `lab` moved twice, in the scenarios 4 and 2, `latest` and `stable` followed it and `safepoint` did not:
+
+| After | `latest` | `stable` | `safepoint` |
+| ----- | -------- | -------- | ----------- |
+| creating it, 21:17 | `...20261214091533` | `...20261214091533` | `...20261213170043` |
+| scenario 4, 21:21 | `...20261215202025` | `...20261214091533` | `...20261213170043` |
+| scenario 2, 21:46 | `...20261215204535` | `...20261215202025` | `...20261213170043` |
+
+### 4 and 7: a custom snapshot, and an endpoint that answers `503`
+
+Both ran together, so that the failing endpoint got several webhooks while aptly worked. The endpoint was a small HTTP server on the loopback interface, added to the configuration as `failing`, which logged each request and answered `503`.
+
+```text
+$ apothikarios snapshot create mirror golang
+done: snapshot.created  mirror golang  snapshot mirror~golang~snapshot~custom~20261215202004  packages +0 -0
+```
+
+The snapshot has the `custom` origin, and only the snapshot was taken. The next execution brought up to date what uses the mirror: a new merge `lab`, from both snapshots of `golang` and that of `sandbox`, and the publications `golang`, `lab` and `lab-safepoint`. The snapshot stays in aptly and counts for the retention of `golang`, which now has 2 of the 10 that it keeps.
+
+Each of the 5 webhooks got 4 attempts at the failing endpoint, `retries` plus one, with the same `id`, after 1, 2 and 4 seconds:
+
+```text
+21:20:35.421 b3234c4a-746d-4ac2-8266-d49db844305d merge.created lab
+21:20:36.422 b3234c4a-746d-4ac2-8266-d49db844305d merge.created lab
+21:20:38.424 b3234c4a-746d-4ac2-8266-d49db844305d merge.created lab
+21:20:42.428 b3234c4a-746d-4ac2-8266-d49db844305d merge.created lab
+```
+
+The recorder got the same 5, with the same `id`. The changes on aptly went on every 10 seconds, the interval at which Apothikarios asks for a task, while the retries were in progress; only the end of each execution waited for the last ones, 7 seconds. Each lost webhook was logged as `webhook cannot be delivered`, with the name of the endpoint and not its URL, and the executions ended with exit code `0`.
+
+### 5: `lab-nodejs` out of the configuration
+
+```text
+$ apothikarios state check
+not in the configuration: publication lab-nodejs/any
+```
+
+The scheduled execution only warned, with exit code `0`. The one in a terminal asked, and the answer was no:
+
+```text
+publication lab-nodejs/any is in aptly but not in the configuration. Remove it? [y/N] n
+timer: unchanged
+nothing to do
+warning: publication lab-nodejs/any is in aptly but not in the configuration
+```
+
+With the configuration restored, `state check` reported that aptly follows it.
+
+### 6: another architecture for `golang`
+
+With `architectures: [amd64, arm64]`, `state check` gave the field and both values, and a scheduled execution ended with exit code `2`, blocking what depends on the mirror:
+
+```text
+differs: mirror golang: original_repo.architectures is "amd64,arm64" in the configuration and "amd64" in aptly
+blocked: merge lab by mirror golang
+blocked: publication golang by mirror golang
+blocked: publication lab by mirror golang
+blocked: publication lab-safepoint by mirror golang
+```
+
+With the change undone, the next execution had nothing to do.
+
+### 11: another `execution_schedule`
+
+With `minute: "*/10"`, the next execution reported `timer: rewritten`; the timer had `OnCalendar=... 00,10,20,30,40,50:00` and its next start at 21:20. Back to `*/15`, `timer: rewritten` again, and the next start at 21:30.
+
+### 2 and 8: `sandbox` changed, with a mirror that does not exist
+
+`sandbox` lost `docker-build 0.4-1` and gained `nfpm 2.49.0`. To avoid waiting until 10:10 the next day, its snapshot schedule was set to 21:40 for this scenario. The execution that followed, at 21:18, synchronized the repo and nothing else, `local_repo.updated` with `+1 -1`: no snapshot, and `lab` unchanged, until the schedule.
+
+Before the execution of 21:45, a mirror `missing`, with the URL `http://repo.windmaker.net/does-not-exist`, was added. That execution failed to create it, did everything else, and ended with exit code `2`:
+
+```text
+to create: mirror missing
+done: snapshot.created  local_repo sandbox  snapshot local_repo~sandbox~snapshot~scheduled~20261215204522  packages +1 -1
+failed: mirror.created  mirror missing
+done: merge.created  merge lab  snapshot merge~lab~snapshot~managed~20261215204535  packages +1 -2
+done: publication.updated  publication lab
+done: publication.updated  publication lab-safepoint
+```
+
+- The recorder got `mirror.create_failed`, with the error: `POST /mirrors answered 400: unable to fetch mirror: HTTP code 404 while fetching http://repo.windmaker.net/does-not-exist/dists/resolute/Release`. aptly kept nothing of the mirror.
+- The merge `lab` has 19 packages instead of 20: `docker-build` left it, and `nfpm 2.49.0` replaced `2.41.1`, since its `merge_rule` is `latest`.
+- `lab` moved `latest` to the new merge, `testing` to what `latest` had, and `stable` to what `testing` had.
+
+`run.sh stages`, at 21:46, saw the same from a client:
+
+```text
+PASS lab: latest changed, and testing now offers what latest offered before
+PASS lab-safepoint: latest changed, and stable now offers what latest offered before
+INFO stage lab-safepoint latest e45c38f304d10e39 19
+INFO stage lab-safepoint safepoint ccec979c1a5b372d 20
+INFO stage lab-safepoint stable ccec979c1a5b372d 20
+```
+
+### 9: aptly stopped
+
+**During an execution.** `systemctl stop aptly-api` ran at 21:30:39, while the timer's execution was updating `lab-security-daily`. The execution ended with exit code `3` and a single webhook, `execution.aborted`:
+
+```text
+aptly is not available: GET /tasks/90: no answer: Get "http://aptly/api/tasks/90": dial unix /run/aptly/aptly.sock: connect: no such file or directory
+```
+
+aptly took 67 seconds to stop, since it finished the publication first. So, once it was started again, `lab-security-daily` already published the latest snapshot, and the next execution had nothing to do. No `publication.updated` was ever sent for that change (see the observation below).
+
+**Before an execution, with work pending.** At 21:46, the files of `sandbox` were put back with aptly stopped. The execution ended with exit code `3` and one `execution.aborted`; with aptly started again, the next one did what was pending, `local_repo.updated  local_repo sandbox  packages +1 -1`.
+
+### 10: two executions at once
+
+During the execution of the timer at 21:45, `state check` named its holder, the execution in a terminal was rejected with exit code `4`, and the one without a terminal with exit code `0`:
+
+```text
+lock is held by process 49036 on repo since 2026-12-15T20:45:20Z
+manual execution is rejected because another execution holds the lock
+warning: scheduled execution is rejected because another execution is running: another execution holds the lock: process 49036 on repo, since 2026-12-15T20:45:20Z
+```
+
+The other way round, the service started during a `state maintain` in a terminal, at 21:47, was rejected with the same warning and `Result=success`, and the manual execution was not affected.
+
+### Undoing them
+
+The files of `sandbox` are the 4 of before. `lab-safepoint` was removed and created again without `safepoint`, and the configuration was compared with its copy, byte by byte, before deleting the copy. `state check` reports that aptly follows the configuration, and `/var/lib/aptly/tmp` is empty. What stays in aptly: the custom snapshot of `golang`, the second scheduled snapshot of `sandbox`, two more snapshots of the merge `lab`, and the 3 packages of `any` with its second snapshot.
+
+The recorder got 21 webhooks from 21:08 to 21:48: 16 for the `done:` and `failed:` lines of the service, and 5 for the commands run by hand.
+
+A complete `run.sh` at 21:48 gave `PASS any: the same 38 packages` and `apothikarios 0.0.0~git20261214203619.246d4bc` installed from `any`. `docker`, `php`, `ubuntu-security` and `security-history` gave the same differences as at 20:56, since their mirrors have not been updated since then. Its only `FAIL` is an effect of undoing scenario 3: `lab-safepoint: stable changed while latest did not`, since a new publication starts with every component on the latest snapshot.
+
+### Findings
+
+No new finding. One observation about Apothikarios, added to [the list](#findings): when aptly stops being available in the middle of a change and completes it anyway, the change has no webhook. The receiver only knows that an execution was aborted. [Decision 0010](../decisions/0010-webhooks.md) sends a single `execution.aborted` in that case and does not mention changes already in progress, so whether it needs anything else is for the developer to decide.
+
+### What comes next
+
+The next review covers the period from 21:50 on 2026-12-15:
+
+```sh
+ssh ventus@repo.windmaker.net bash -s 2026-12-15 21:50 < docs/field-test/checks/review-server.sh
+docs/field-test/checks/run.sh
+```
+
+Besides the updates of every day, it should find:
+
+| Time | Expected |
+| ---- | -------- |
+| 2026-12-16 00:15 | `dpkg` and `xdg-dbus-proxy` in `ubuntu-security-main`, which closes finding 8, with the 8th snapshot of the mirror. |
+| 2026-12-16 04:45 | The 34 new packages of `sury-php-resolute`, with its second snapshot and the first merge of `php`, `publication~php~main~snapshot~managed~<date>`. From then on, the `history` check gives `php` versions that upstream no longer lists. |
+| 2026-12-16 10:15 | The snapshot of `sandbox` with its packages of before, its third one, and a new merge `lab`, its fifth one, with 20 packages again, followed by `lab` and `lab-safepoint`. |
+| 2026-12-16 11:30 | `docker-offload-plugin` in `docker-resolute`, with its second snapshot, and the publication `docker` switched to it. |
+| 2026-12-16 22:00, 22:15 | The cleanings of `sandbox` and `lab`, with nothing to remove: 3 and 5 snapshots, the numbers that they keep. |
+| 2026-12-20 04:00, 04:30 | The first weekly cleanings of the other mirrors and of `any`, with nothing to remove: every snapshot of the mirrors is younger than 30 days, and `any` keeps 10. |
+| 2026-12-20 23:30 | The first cleaning of `ubuntu-security-main` that can remove a snapshot: that of 2026-12-13 is older than 7 days by then, so it is removed if the mirror has more than 8. |
 
 ---
 

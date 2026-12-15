@@ -97,7 +97,9 @@ check_security() {
 		echo "PASS ubuntu-security: the same $(echo "$original" | grep -c .) upgrades as with security.ubuntu.com"
 	else
 		echo "DIFF ubuntu-security: the upgrades differ from those with security.ubuntu.com"
-		diff <(echo "$original") <(echo "$repo") | sed 's/^/     /' | head -40
+		# diff exits with 1 when the lists differ, which pipefail and errexit would
+		# turn into the end of the run, without the checks that follow.
+		{ diff <(echo "$original") <(echo "$repo") || true; } | sed 's/^/     /' | head -40
 	fi
 }
 
