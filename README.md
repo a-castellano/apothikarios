@@ -1,5 +1,7 @@
 # Αποθηκάριος
 
+[![pipeline status](https://git.windmaker.net/a-castellano/apothikarios/badges/main/pipeline.svg)](https://git.windmaker.net/a-castellano/apothikarios/-/commits/main) [![coverage report](https://git.windmaker.net/a-castellano/apothikarios/badges/main/coverage.svg)](https://git.windmaker.net/a-castellano/apothikarios/-/commits/main)
+
 The development of this project (pipelines, issues, etc.) should be followed directly on the [actual repo site](https://git.windmaker.net/a-castellano/apothikarios) rather than on GitHub, which only hosts a mirror.
 
 ![The Go gopher in a lab coat stacking building blocks inside a vast warehouse of glass jars, each holding blocks under a clock and a date label, connected by brass pipes](docs/media/apothikarios.jpg)
@@ -47,4 +49,4 @@ The header image was generated with AI (ChatGPT). It features an adaptation of t
 
 ---
 
-_The structure and the How it works, Documentation, Development and Credits sections of this README were written by an AI agent (Claude); the description and the mirror notice were dictated by the developer and proofread by an AI agent (Claude). The Configuration schema section, written by an AI agent (Claude) from the developer's answers, was moved into the manual._
+_The structure, the badges and the How it works, Documentation, Development and Credits sections of this README were written by an AI agent (Claude); the description and the mirror notice were dictated by the developer and proofread by an AI agent (Claude). The Configuration schema section, written by an AI agent (Claude) from the developer's answers, was moved into the manual._
