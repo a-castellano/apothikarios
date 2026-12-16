@@ -1,3 +1,4 @@
 # .gitattributes
 deploy/ci.env filter=git-crypt diff=git-crypt
 deploy/ssh_key filter=git-crypt diff=git-crypt
+docker/config/docker-ci.env filter=git-crypt diff=git-crypt

@@ -108,4 +108,6 @@ From cron, run `state maintain` as the user that owns the configuration, which h
 
 From a container, run the same command from the scheduler of your platform, such as a Kubernetes `CronJob`, with the configuration file mounted at its default location or named by `APOTHIKARIOS_CONFIG`, and the state file on a volume that persists between executions.
 
+Mount the configuration file with write permission, and make sure that the user of the container can read and write it: although Apothikarios never changes it, a file on a read-only mount is an error (see [Configuration](configuration.md#where-the-file-is-stored)). Kubernetes mounts ConfigMaps and Secrets read-only, so a configuration stored in one of them has to be copied to a writable volume first, for example from an init container.
+
 Without a terminal, Apothikarios counts the execution as scheduled: a rejection by the lock ends with exit code `0`, and resources missing from the configuration are only reported, never removed. Its logs go to standard output, where cron, journald or the container platform collect them. `execution_schedule` is not needed in these cases.

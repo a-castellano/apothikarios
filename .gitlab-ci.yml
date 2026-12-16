@@ -13,6 +13,7 @@ stages:
   - integration_tests
   - build
   - package_tests
+  - docker_image
   - coverage
   - sonarqube-check
   - sonarqube-vulnerability-report
@@ -160,8 +161,8 @@ build:
 
 # Builds the .deb package of every architecture with nfpm (make package),
 # with the version given by the Git tags, as build does. For now the packages
-# are only built and kept as artifacts: they are not uploaded anywhere
-# (packaging milestone).
+# are only built and kept as artifacts, which docker_image also uses: they are
+# not uploaded anywhere (packaging milestone).
 package:
   stage: build
   variables:
@@ -188,6 +189,27 @@ install_package:
     - package
   script:
     - packaging/install-test.sh build/package/apothikarios_*_amd64.deb
+
+# Builds the Docker image of docker/ and pushes it to the registry with
+# docker-build, which always pushes the tag latest, whatever the branch
+# (docker/README.md). The image installs the amd64 package that the package job
+# of the same pipeline has built: it is copied under a fixed name, without its
+# version, because the definition of the image names it.
+docker_image:
+  stage: docker_image
+  image: harbor.windmaker.net/limani/base_docker:latest
+  needs:
+    - package
+  before_script:
+    - echo "$GIT_CRYPT_KEY_B64" | base64 -d | git-crypt unlock -
+    - cp build/package/apothikarios_*_amd64.deb docker/apothikarios/apothikarios.deb
+    - cd docker
+    - source config/common.env
+    - source config/docker-ci.env
+  script:
+    - export IMAGE_NAME=apothikarios
+    - export IS_BASE_IMAGE=1
+    - docker-build
 
 coverage:
   stage: coverage
