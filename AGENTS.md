@@ -73,7 +73,7 @@ The examples of the manual are tested: every `yaml` code block in `docs/manual/`
 
 ### Continuous integration
 
-The GitLab CI pipeline (`.gitlab-ci.yml`) lints the code, runs the unit and integration tests, builds the executable and the packages, installs the package in a container, reports the coverage to SonarQube and publishes the schema from `develop` and tags. The Docker image is only built on branches whose name starts with `docker_`. A full pipeline takes about 15 minutes.
+The GitLab CI pipeline (`.gitlab-ci.yml`) lints the code, runs the unit and integration tests, builds the executable and the packages, installs the package in a container, builds the Docker image and pushes it to the registry, reports the coverage to SonarQube and publishes the schema from `develop` and tags. A full pipeline takes about 15 minutes.
 
 The SonarQube quality gate fails on any new issue. Before pushing, check the rules that new code breaks most often: a string literal repeated three or more times in a file (S1192; give it a constant), a function with a cognitive complexity over 15 (S3776; split it), and an empty function without a comment that says why (S1186). Test files are excluded from the analysis.
 

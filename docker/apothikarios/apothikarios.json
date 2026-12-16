@@ -8,10 +8,6 @@
   },
   "packages": [
     {
-      "name": "apothikarios",
-      "version": "0.1.0"
-    },
-    {
       "name": "ca-certificates",
       "version": "20261130ubuntu0.26.04.1"
     }
@@ -21,8 +17,18 @@
     "state",
     "maintain"
   ],
+  "copy": [
+    {
+      "source": "apothikarios/apothikarios.deb",
+      "destination": "/tmp/apothikarios.deb"
+    }
+  ],
+  "extra_commands": [
+    "dpkg --install /tmp/apothikarios.deb",
+    "rm /tmp/apothikarios.deb"
+  ],
   "readme": {
-    "description": "Apothikarios manages an aptly server from a declarative YAML configuration file, through the aptly REST API. The image installs the apothikarios package of the Windmaker APT repository.",
+    "description": "Apothikarios manages an aptly server from a declarative YAML configuration file, through the aptly REST API. The image installs the amd64 package of Apothikarios built from the same commit as the image.",
     "additional_features": [
       "Runs apothikarios state maintain once and exits: start it regularly from the scheduler of your platform",
       "Runs as root inside the container. With rootless podman that is the user of the host who runs it, so a configuration file of that user needs no change of owner",

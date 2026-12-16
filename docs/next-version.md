@@ -13,7 +13,7 @@ For now the CI builds the `.deb` packages of every branch and keeps them only as
 The developer has already settled two points of it:
 
 - The `.deb` packages are attached to the GitLab release of the next version. The release of `v0.1.0` only has the source code.
-- A Docker image with Apothikarios is published too ([`docker/`](../docker/README.md)). While it is being tried, the CI only builds it on the branches whose name starts with `docker_`; when it is built for a release, and with which tag, is still to be defined.
+- A Docker image with Apothikarios is published too ([`docker/`](../docker/README.md)). For now the CI builds it in every pipeline and always pushes it with the tag `latest`; which events publish it, and with which tag, is still to be defined. It waits for the rewrite of [docker-build](https://git.windmaker.net/a-castellano/DockerBuild), the tool that builds and pushes the image, which the developer plans for later.
 
 ## Error output for people
 
