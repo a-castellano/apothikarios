@@ -1,7 +1,8 @@
 # GitLab CI pipeline of Apothikarios. It follows the developer's other Go
 # projects. Every job runs on every branch, except the publication of the
-# schema (see .schema_publication); on the branch of a milestone, rules: may
-# limit the jobs to those the milestone needs (docs/milestones/README.md).
+# schema (see .schema_publication) and the Docker image (see docker_image); on
+# the branch of a milestone, rules: may limit the jobs to those the milestone
+# needs (docs/milestones/README.md).
 # Written by an AI agent (Claude), except the deploy_schema job, written by the
 # developer and adapted by an AI agent (Claude).
 
@@ -13,6 +14,7 @@ stages:
   - integration_tests
   - build
   - package_tests
+  - docker_image
   - coverage
   - sonarqube-check
   - sonarqube-vulnerability-report
@@ -188,6 +190,27 @@ install_package:
     - package
   script:
     - packaging/install-test.sh build/package/apothikarios_*_amd64.deb
+
+# Builds the Docker image of docker/ and pushes it to the registry with
+# docker-build, which always pushes the tag latest (docker/README.md). For now,
+# while it is being tried, it only runs on the branches whose name starts with
+# docker_. The image installs the package from the APT repository, not the one
+# that this pipeline builds, so it waits for no other job.
+docker_image:
+  stage: docker_image
+  image: harbor.windmaker.net/limani/base_docker:latest
+  rules:
+    - if: $CI_COMMIT_BRANCH =~ /^docker_/
+  needs: []
+  before_script:
+    - echo "$GIT_CRYPT_KEY_B64" | base64 -d | git-crypt unlock -
+    - cd docker
+    - source config/common.env
+    - source config/docker-ci.env
+  script:
+    - export IMAGE_NAME=apothikarios
+    - export IS_BASE_IMAGE=1
+    - docker-build
 
 coverage:
   stage: coverage

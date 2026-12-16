@@ -10,6 +10,11 @@ Users should be able to choose which warnings Apothikarios reports. For now this
 
 For now the CI builds the `.deb` packages of every branch and keeps them only as artifacts of the pipeline ([packaging](milestones/packaging.md)), and the developer uploads them to the APT repository by hand ([documentation](milestones/documentation.md)). The release pipeline is still to be defined: which events build and publish a version, for example only Git tags, how the packages reach the APT repository, and which jobs run on each kind of branch ([rules for every milestone](milestones/README.md#rules-for-every-milestone)).
 
+The developer has already settled two points of it:
+
+- The `.deb` packages are attached to the GitLab release of the next version. The release of `v0.1.0` only has the source code.
+- A Docker image with Apothikarios is published too ([`docker/`](../docker/README.md)). While it is being tried, the CI only builds it on the branches whose name starts with `docker_`; when it is built for a release, and with which tag, is still to be defined.
+
 ## Error output for people
 
 With `--output text`, the default, the errors of a command are written as log records at the `error` level. By default these records are JSON documents that include the place of the code that wrote them (`SLOG_FORMAT=JSON`, `SLOG_ADD_SOURCE=true`). The logging conventions also make every layer log the error it receives, so a single problem appears in several records. For example, a `config check` that finds three errors prints about five JSON lines.
@@ -30,4 +35,4 @@ The manual tells users to install Apothikarios from `http://packages.windmaker.n
 
 ---
 
-_Written by an AI agent (Claude) at the developer's request: the warning levels and the release pipeline from what the developer set aside for later, and the other sections from what the agent found while writing the documentation of the first version._
+_Written by an AI agent (Claude) at the developer's request: the warning levels and the release pipeline from what the developer set aside for later, the packages in the release and the Docker image from the developer's words, and the other sections from what the agent found while writing the documentation of the first version._
