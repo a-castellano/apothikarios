@@ -1,6 +1,6 @@
 # GitLab CI pipeline of Apothikarios. It follows the developer's other Go
 # projects. Every job runs on every branch, except the publication of the
-# schema (see .schema_publication); on the branch of a milestone, rules: may
+# schema (see .schema_publication) and the release, only for tags; on the branch of a milestone, rules: may
 # limit the jobs to those the milestone needs (docs/milestones/README.md).
 # Written by an AI agent (Claude), except the deploy_schema job, written by the
 # developer and adapted by an AI agent (Claude).
@@ -19,6 +19,7 @@ stages:
   - sonarqube-vulnerability-report
   - deploy_schema
   - check_schema
+  - release
 
 # The Go module cache is passed between jobs as an artifact named "mod", so
 # that dependencies are downloaded only once per pipeline. Only the downloaded
@@ -160,9 +161,9 @@ build:
     - lint_code
 
 # Builds the .deb package of every architecture with nfpm (make package),
-# with the version given by the Git tags, as build does. For now the packages
-# are only built and kept as artifacts, which docker_image also uses: they are
-# not uploaded anywhere (packaging milestone).
+# with the version given by the Git tags, as build does. The packages are kept
+# as artifacts, which docker_image also uses; on a tag, release attaches them
+# to the GitLab release. Nothing uploads them to the APT repository yet.
 package:
   stage: build
   variables:
@@ -294,3 +295,16 @@ check_schema:
     SCHEMA_BASE_URL: https://apothikarios.windmaker.net
   script:
     - deploy/check_schema.sh
+
+# Creates the GitLab release of a tag v<version>, with the notes of the
+# changelog and the .deb packages of the package job (packaging/release.sh). It
+# is the last job, so a tag whose pipeline fails has no release.
+release:
+  stage: release
+  image: harbor.windmaker.net/limani/base_curl
+  rules:
+    - if: $CI_COMMIT_TAG =~ /^v[0-9]/
+  dependencies:
+    - package
+  script:
+    - packaging/release.sh

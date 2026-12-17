@@ -41,7 +41,7 @@ Check that it runs:
 
 ```console
 $ apothikarios --version
-apothikarios 0.1.0
+apothikarios 0.1.1
 ```
 
 ### Upgrading from 0.1.0
@@ -52,6 +52,16 @@ Version `0.1.0` did not depend on `bash-completion`. `apt-get upgrade` never ins
 apt-get install apothikarios
 apt upgrade
 ```
+
+## From the GitLab release
+
+Since version `0.1.1`, each [release](https://git.windmaker.net/a-castellano/apothikarios/-/releases) has the packages of both architectures. Download the one of your machine and install it, as root, from the directory where you saved it:
+
+```sh
+apt-get install ./apothikarios_<version>_<architecture>.deb
+```
+
+A package installed this way is only upgraded when you install another one, unless the APT repository is configured too.
 
 ## From the source code
 
@@ -66,7 +76,7 @@ podman compose -f development/docker-compose.yml exec golang make package
 
 `make package` writes one package per architecture, `build/package/apothikarios_<version>_amd64.deb` and `build/package/apothikarios_<version>_arm64.deb`. Install the one of your machine with `apt-get install ./build/package/apothikarios_<version>_<architecture>.deb`.
 
-The version comes from the Git tags of the repository: `0.1.0` on the tag `v0.1.0`, `0.1.0+git3.abc1234` three commits after it, and `0.0.0~git<date>.<hash>` in a repository without tags. A working tree with uncommitted changes adds `.dirty` at the end.
+The version comes from the Git tags of the repository: `0.1.1` on the tag `v0.1.1`, `0.1.1+git3.abc1234` three commits after it, and `0.0.0~git<date>.<hash>` in a repository without tags. A working tree with uncommitted changes adds `.dirty` at the end.
 
 ## Shell completion
 

@@ -18,7 +18,7 @@ The configuration is a single YAML file, located as [Configuration](configuratio
 Its syntax is a JSON Schema, 2020-12. Read it to know every key, its type and its allowed values:
 
 - installed with the package at `/usr/share/apothikarios/config.schema.json`;
-- published for each version at `https://apothikarios.windmaker.net/v<version>.schema.json`, where `<version>` is what `apothikarios --version` prints, such as `v0.1.0` for `apothikarios 0.1.0`;
+- published for each version at `https://apothikarios.windmaker.net/v<version>.schema.json`, where `<version>` is what `apothikarios --version` prints, such as `v0.1.1` for `apothikarios 0.1.1`;
 - `https://apothikarios.windmaker.net/dev.schema.json` for development builds, whose version contains `~git` or `+git`.
 
 Rules that the schema does not express, and that `config check` enforces:

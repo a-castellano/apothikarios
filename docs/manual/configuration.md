@@ -50,12 +50,12 @@ The syntax of the configuration is described by a [JSON Schema](https://json-sch
 https://apothikarios.windmaker.net/v<version>.schema.json
 ```
 
-such as `https://apothikarios.windmaker.net/v0.1.0.schema.json`. The package also installs it at `/usr/share/apothikarios/config.schema.json`.
+such as `https://apothikarios.windmaker.net/v0.1.1.schema.json`. The package also installs it at `/usr/share/apothikarios/config.schema.json`.
 
 Editors that use [yaml-language-server](https://github.com/redhat-developer/yaml-language-server), such as Visual Studio Code with the YAML extension, or Neovim and Helix with that language server, check the file while you write it when its first line points to the schema. Keep this line at the start of the file, pointing to the schema of the version you use:
 
 ```text
-# yaml-language-server: $schema=https://apothikarios.windmaker.net/v0.1.0.schema.json
+# yaml-language-server: $schema=https://apothikarios.windmaker.net/v0.1.1.schema.json
 ```
 
 `config init` writes the line with the version of the executable that creates the file. After an upgrade, change the version in the line yourself. Development builds point to `https://apothikarios.windmaker.net/dev.schema.json`, the schema of the development branch.

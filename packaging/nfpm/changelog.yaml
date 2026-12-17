@@ -1,6 +1,23 @@
 # Changelog of the apothikarios package, in the format that nfpm reads
-# (chglog). It is kept by hand: each version adds an entry at the top.
+# (chglog). It is kept by hand: each version adds an entry at the top. Its
+# notes are also the description of the GitLab release of the version
+# (packaging/release.sh).
 # Written by an AI agent (Claude) from the developer's answers.
+
+- semver: 0.1.1
+  date: 2026-12-17T21:00:00Z
+  packager: Álvaro Castellano Vela <alvaro@windmaker.net>
+  changes:
+    - note: |-
+        Complete commands, options and the names of the resources in bash, zsh and fish
+      author:
+        name: Álvaro Castellano Vela
+        email: alvaro@windmaker.net
+    - note: |-
+        Depend on bash-completion
+      author:
+        name: Álvaro Castellano Vela
+        email: alvaro@windmaker.net
 
 - semver: 0.1.0
   date: 2026-12-15T21:00:00Z

@@ -266,7 +266,7 @@ var elfMachines = map[string]elf.Machine{
 // changelog and the completion scripts, whose schema is the one embedded in
 // the executable, whose scripts are the same in every architecture, whose
 // executable is built for its architecture and prints the version of the
-// package, and whose changelog has the first release (packaging and shell
+// package, and whose changelog has the releases (packaging and shell
 // completion milestones).
 //
 // This test was written by an AI agent (Claude).
@@ -336,8 +336,10 @@ func TestMakefilePackage(t *testing.T) {
 			}
 
 			changelog := readGzip(t, filepath.Join(extracted, "usr", "share", "doc", "apothikarios", "changelog.Debian.gz"))
-			if !strings.Contains(changelog, "apothikarios (0.1.0)") || !strings.Contains(changelog, "First release") {
-				t.Fatalf("the changelog has no first release:\n%s", changelog)
+			for _, text := range []string{"apothikarios (0.1.1)", "Depend on bash-completion", "apothikarios (0.1.0)", "First release"} {
+				if !strings.Contains(changelog, text) {
+					t.Fatalf("the changelog does not have %q:\n%s", text, changelog)
+				}
 			}
 		})
 	}
