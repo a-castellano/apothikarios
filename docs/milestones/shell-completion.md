@@ -1,7 +1,7 @@
 # Shell completion
 
 - Order: 22
-- Status: Not started
+- Status: Done
 
 ## Goal
 
@@ -21,20 +21,20 @@ The `.deb` packages attached to the GitLab release, and the rest of the [release
 
 ## Acceptance criteria
 
-- [ ] Tests check that the commands and their options are suggested, with the descriptions that `--help` shows.
-- [ ] Tests check the names suggested by each command that takes one: only those of its kind, in `snapshot create` those of the kind already typed, and none once the command has all its arguments.
-- [ ] Tests check that `snapshot create` suggests `mirror` and `local-repo`, and that nothing, not even files, is suggested after `--output` or `--config`.
-- [ ] Tests check that the names come from the file of `--config`, then from that of `APOTHIKARIOS_CONFIG`, and then from the default one.
-- [ ] Tests check that with a configuration file that does not exist, cannot be read, is not valid YAML, does not follow the schema or fails the semantic checks, no name is suggested, no error is shown, the creation of the file is not offered, and the commands and options are still suggested.
-- [ ] Tests check that the completion prints nothing but the suggestions with `SLOG_LEVEL=Debug` and with a value of `SLOG_LEVEL` that is not valid, and that it does not start the telemetry when `ENABLE_TELEMETRY` is set.
-- [ ] Tests check that the completion does not contact aptly, does not take the lock and does not write any file.
-- [ ] Tests check that `apothikarios completion` is still a usage error, and that the help does not show any completion command.
-- [ ] The contents of the `.deb` package of each architecture are exactly the files of the [packaging milestone](packaging.md) and the three scripts, which are the same in both, and the package depends on `bash-completion`.
-- [ ] In a container of `harbor.windmaker.net/limani/base` with the package installed, the completion of a command, of an option and of the name of a resource works in bash, zsh and fish, also for names with spaces, quotes or colons.
-- [ ] In that container, removing the package removes the three scripts.
-- [ ] The Docker image is built with the package and runs `apothikarios --version`.
-- [ ] The manual describes the completion, the dependency on `bash-completion`, how to turn the completion on in each shell, and how to upgrade from `0.1.0`.
-- [ ] The CI pipeline passes, with the jobs `install_package` and `docker_image`.
-- [ ] All code has explicit comments: what each function does, the definition of each type, struct and interface and of each of their fields, and detailed explanations of the complex parts of functions.
-- [ ] All tests pass.
-- [ ] Coverage is very high. It does not need to reach 100% when that would require checking impossible cases, or cases that are very complex to validate.
+- [x] Tests check that the commands and their options are suggested, with the descriptions that `--help` shows.
+- [x] Tests check the names suggested by each command that takes one: only those of its kind, in `snapshot create` those of the kind already typed, and none once the command has all its arguments.
+- [x] Tests check that `snapshot create` suggests `mirror` and `local-repo`, and that nothing, not even files, is suggested after `--output` or `--config`.
+- [x] Tests check that the names come from the file of `--config`, then from that of `APOTHIKARIOS_CONFIG`, and then from the default one.
+- [x] Tests check that with a configuration file that does not exist, cannot be read, is not valid YAML, does not follow the schema or fails the semantic checks, no name is suggested, no error is shown, the creation of the file is not offered, and the commands and options are still suggested.
+- [x] Tests check that the completion prints nothing but the suggestions with `SLOG_LEVEL=Debug` and with a value of `SLOG_LEVEL` that is not valid, and that it does not start the telemetry when `ENABLE_TELEMETRY` is set.
+- [x] Tests check that the completion does not contact aptly, does not take the lock and does not write any file.
+- [x] Tests check that `apothikarios completion` is still a usage error, and that the help does not show any completion command.
+- [x] The contents of the `.deb` package of each architecture are exactly the files of the [packaging milestone](packaging.md) and the three scripts, which are the same in both, and the package depends on `bash-completion`.
+- [x] In a container of `harbor.windmaker.net/limani/base` with the package installed, the completion of a command, of an option and of the name of a resource works in bash, zsh and fish, also for names with spaces, quotes or colons.
+- [x] In that container, removing the package removes the three scripts.
+- [x] The Docker image is built with the package and runs `apothikarios --version`.
+- [x] The manual describes the completion, the dependency on `bash-completion`, how to turn the completion on in each shell, and how to upgrade from `0.1.0`.
+- [x] The CI pipeline passes, with the jobs `install_package` and `docker_image`.
+- [x] All code has explicit comments: what each function does, the definition of each type, struct and interface and of each of their fields, and detailed explanations of the complex parts of functions.
+- [x] All tests pass.
+- [x] Coverage is very high. It does not need to reach 100% when that would require checking impossible cases, or cases that are very complex to validate.

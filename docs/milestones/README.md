@@ -31,7 +31,7 @@ Milestones are listed in the order in which they are carried out.
 | 19 | [Documentation](documentation.md) | Done |
 | 20 | [Manual mirror update](manual-mirror-update.md) | Done |
 | 21 | [Snapshots of removed resources](removed-resource-snapshots.md) | Done |
-| 22 | [Shell completion](shell-completion.md) | Not started |
+| 22 | [Shell completion](shell-completion.md) | Done |
 
 ## Rules for every milestone
 
