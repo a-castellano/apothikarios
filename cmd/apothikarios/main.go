@@ -63,10 +63,22 @@ func main() {
 // its exit code. Logs go to the standard output; a log configuration that
 // is not valid is reported on the standard error, since there is no logger
 // yet, and stops the command. A telemetry that cannot be set up or shut
-// down is logged and never stops it.
+// down is logged and never stops it. The requests of the completion scripts
+// are answered before all that, without logs or telemetry, whatever their
+// environment variables say (decision 0014).
 //
 // This function was written by an AI agent (Claude).
 func run(ctx context.Context, args []string, stdin *os.File, stderr io.Writer) int {
+	environment := cli.Environment{
+		Stdout:  os.Stdout,
+		Stderr:  stderr,
+		Version: version,
+		Factory: cli.NewFactory(version, userdirs.SystemEnvironment()),
+	}
+	if cli.IsCompletion(args) {
+		return cli.Complete(ctx, environment, args)
+	}
+
 	if os.Getenv(appNameVariable) == "" {
 		_ = os.Setenv(appNameVariable, defaultAppName)
 	}
@@ -79,14 +91,9 @@ func run(ctx context.Context, args []string, stdin *os.File, stderr io.Writer) i
 	shutdown := setupTelemetry(ctx)
 	defer shutdown()
 
-	return cli.Run(ctx, cli.Environment{
-		Stdout:   os.Stdout,
-		Stderr:   stderr,
-		Terminal: cli.NewTerminal(stdin, stderr),
-		Level:    slogConfig.DefaultLevel,
-		Version:  version,
-		Factory:  cli.NewFactory(version, userdirs.SystemEnvironment()),
-	}, args)
+	environment.Terminal = cli.NewTerminal(stdin, stderr)
+	environment.Level = slogConfig.DefaultLevel
+	return cli.Run(ctx, environment, args)
 }
 
 // setupTelemetry sets up the telemetry from its environment variables and

@@ -69,7 +69,7 @@ The pipeline runs on GitLab CI, and the quality of the code is analysed with Son
 
 ### Packaging
 
-Apothikarios is packaged as a `.deb` with nfpm, as the developer's other projects are. The package installs the executable at `/usr/bin/apothikarios` and the schema at `/usr/share/apothikarios/config.schema.json`, and creates no configuration ([0006](0006-locations.md)).
+Apothikarios is packaged as a `.deb` with nfpm, as the developer's other projects are. The package installs the executable at `/usr/bin/apothikarios`, the schema at `/usr/share/apothikarios/config.schema.json` and the shell completion scripts ([0014](0014-shell-completion.md)), and creates no configuration ([0006](0006-locations.md)).
 
 ## Alternatives considered
 

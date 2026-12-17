@@ -14,6 +14,14 @@ import (
 // argumentName is how the help names the resource argument.
 const argumentName = "<name>"
 
+// The nouns that are also the kinds of resource of snapshot create.
+const (
+	// nounMirror groups the commands of the mirrors.
+	nounMirror = "mirror"
+	// nounLocalRepo groups the commands of the local repos.
+	nounLocalRepo = "local-repo"
+)
+
 // The verbs that several nouns share.
 const (
 	// verbList lists the resources of a kind.
@@ -153,7 +161,7 @@ func (c *commandLine) mirrorCommand() *cobra.Command {
 			return outcome{report: mirrorsReport(mirrors)}
 		}}
 	}))
-	inspectCommand := c.withOutput(c.verbCommand(verbInspect, "Show a mirror of aptly", cobra.ExactArgs(1), func(args []string) commandSpec {
+	inspectCommand := c.withName(domain.KindMirror, c.withOutput(c.verbCommand(verbInspect, "Show a mirror of aptly", cobra.ExactArgs(1), func(args []string) commandSpec {
 		return commandSpec{errorString: "mirror cannot be inspected", readsConfiguration: true, run: func(ctx context.Context, backend Backend) outcome {
 			mirror, err := backend.UseCases.InspectMirror(ctx, args[0])
 			if err != nil {
@@ -161,14 +169,14 @@ func (c *commandLine) mirrorCommand() *cobra.Command {
 			}
 			return outcome{report: mirrorReport(mirror)}
 		}}
-	}))
-	updateCommand := c.withDryRun(c.verbCommand("update "+argumentName, "Update a mirror outside its schedule, and what depends on it", cobra.ExactArgs(1), func(args []string) commandSpec {
+	})))
+	updateCommand := c.withName(domain.KindMirror, c.withDryRun(c.verbCommand("update "+argumentName, "Update a mirror outside its schedule, and what depends on it", cobra.ExactArgs(1), func(args []string) commandSpec {
 		return commandSpec{errorString: "mirror cannot be updated", readsConfiguration: true, run: func(ctx context.Context, backend Backend) outcome {
 			result, err := backend.UseCases.UpdateMirror(ctx, args[0], c.dryRun)
 			return executionOutcome(ctx, backend, result, err)
 		}}
-	}))
-	return nounCommand("mirror", "List, inspect and update mirrors", listCommand, inspectCommand, updateCommand)
+	})))
+	return nounCommand(nounMirror, "List, inspect and update mirrors", listCommand, inspectCommand, updateCommand)
 }
 
 // localRepoCommand returns local-repo list, inspect, packages and sync.
@@ -184,7 +192,7 @@ func (c *commandLine) localRepoCommand() *cobra.Command {
 			return outcome{report: localReposReport(repos)}
 		}}
 	}))
-	inspectCommand := c.withOutput(c.verbCommand(verbInspect, "Show a local repo of aptly", cobra.ExactArgs(1), func(args []string) commandSpec {
+	inspectCommand := c.withName(domain.KindLocalRepo, c.withOutput(c.verbCommand(verbInspect, "Show a local repo of aptly", cobra.ExactArgs(1), func(args []string) commandSpec {
 		return commandSpec{errorString: "local repo cannot be inspected", readsConfiguration: true, run: func(ctx context.Context, backend Backend) outcome {
 			repo, err := backend.UseCases.InspectLocalRepo(ctx, args[0])
 			if err != nil {
@@ -192,8 +200,8 @@ func (c *commandLine) localRepoCommand() *cobra.Command {
 			}
 			return outcome{report: localRepoReport(repo)}
 		}}
-	}))
-	packagesCommand := c.withOutput(c.verbCommand("packages "+argumentName, "List the packages of a local repo", cobra.ExactArgs(1), func(args []string) commandSpec {
+	})))
+	packagesCommand := c.withName(domain.KindLocalRepo, c.withOutput(c.verbCommand("packages "+argumentName, "List the packages of a local repo", cobra.ExactArgs(1), func(args []string) commandSpec {
 		return commandSpec{errorString: "packages of the local repo cannot be listed", readsConfiguration: true, run: func(ctx context.Context, backend Backend) outcome {
 			packages, err := backend.UseCases.ListLocalRepoPackages(ctx, args[0])
 			if err != nil {
@@ -201,14 +209,14 @@ func (c *commandLine) localRepoCommand() *cobra.Command {
 			}
 			return outcome{report: packagesReport(packages)}
 		}}
-	}))
-	syncCommand := c.withDryRun(c.verbCommand("sync "+argumentName, "Synchronize a local repo one to one with its directory", cobra.ExactArgs(1), func(args []string) commandSpec {
+	})))
+	syncCommand := c.withName(domain.KindLocalRepo, c.withDryRun(c.verbCommand("sync "+argumentName, "Synchronize a local repo one to one with its directory", cobra.ExactArgs(1), func(args []string) commandSpec {
 		return commandSpec{errorString: "local repo cannot be synchronized", readsConfiguration: true, run: func(ctx context.Context, backend Backend) outcome {
 			result, err := backend.UseCases.SyncLocalRepo(ctx, args[0], c.dryRun)
 			return executionOutcome(ctx, backend, result, err)
 		}}
-	}))
-	return nounCommand("local-repo", "List, inspect and synchronize local repos", listCommand, inspectCommand, packagesCommand, syncCommand)
+	})))
+	return nounCommand(nounLocalRepo, "List, inspect and synchronize local repos", listCommand, inspectCommand, packagesCommand, syncCommand)
 }
 
 // mergeCommand returns merge list and merge inspect.
@@ -224,7 +232,7 @@ func (c *commandLine) mergeCommand() *cobra.Command {
 			return outcome{report: mergesReport(merges)}
 		}}
 	}))
-	inspectCommand := c.withOutput(c.verbCommand(verbInspect, "Show a merge and its snapshots", cobra.ExactArgs(1), func(args []string) commandSpec {
+	inspectCommand := c.withName(domain.KindMerge, c.withOutput(c.verbCommand(verbInspect, "Show a merge and its snapshots", cobra.ExactArgs(1), func(args []string) commandSpec {
 		return commandSpec{errorString: "merge cannot be inspected", readsConfiguration: true, run: func(ctx context.Context, backend Backend) outcome {
 			merge, err := backend.UseCases.InspectMerge(ctx, args[0])
 			if err != nil {
@@ -232,7 +240,7 @@ func (c *commandLine) mergeCommand() *cobra.Command {
 			}
 			return outcome{report: mergeReport(merge)}
 		}}
-	}))
+	})))
 	return nounCommand("merge", "List and inspect merges", listCommand, inspectCommand)
 }
 
@@ -249,7 +257,7 @@ func (c *commandLine) publicationCommand() *cobra.Command {
 			return outcome{report: publicationsReport(publications)}
 		}}
 	}))
-	inspectCommand := c.withOutput(c.verbCommand(verbInspect, "Show a publication and its state as configuration", cobra.ExactArgs(1), func(args []string) commandSpec {
+	inspectCommand := c.withName(domain.KindPublication, c.withOutput(c.verbCommand(verbInspect, "Show a publication and its state as configuration", cobra.ExactArgs(1), func(args []string) commandSpec {
 		return commandSpec{errorString: "publication cannot be inspected", readsConfiguration: true, run: func(ctx context.Context, backend Backend) outcome {
 			publication, err := backend.UseCases.InspectPublication(ctx, args[0])
 			if err != nil {
@@ -258,15 +266,15 @@ func (c *commandLine) publicationCommand() *cobra.Command {
 			r, err := publicationReport(publication)
 			return outcome{report: r, err: err}
 		}}
-	}))
+	})))
 	return nounCommand("publication", "List and inspect publications", listCommand, inspectCommand)
 }
 
 // snapshotKinds are the kinds of resource that snapshot create takes, by
 // the noun of their commands (decision 0008).
 var snapshotKinds = map[string]domain.ResourceKind{
-	"mirror":     domain.KindMirror,
-	"local-repo": domain.KindLocalRepo,
+	nounMirror:    domain.KindMirror,
+	nounLocalRepo: domain.KindLocalRepo,
 }
 
 // snapshotArgs checks the arguments of snapshot create: the kind, mirror or
@@ -293,6 +301,7 @@ func (c *commandLine) snapshotCommand() *cobra.Command {
 			return executionOutcome(ctx, backend, result, err)
 		}}
 	}))
+	createCommand.ValidArgsFunction = c.completeSnapshot
 	return nounCommand("snapshot", "Create snapshots", createCommand)
 }
 

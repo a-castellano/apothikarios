@@ -20,7 +20,8 @@ Several requirements constrain those locations:
 Apothikarios is installed with a system package. A container image that includes Apothikarios installs it from that package too. The package installs:
 
 - the executable at `/usr/bin/apothikarios`;
-- the schema of the configuration at `/usr/share/apothikarios/config.schema.json`, the same file that is published at the versioned URL of [0004](0004-configuration-validation-with-json-schema.md).
+- the schema of the configuration at `/usr/share/apothikarios/config.schema.json`, the same file that is published at the versioned URL of [0004](0004-configuration-validation-with-json-schema.md);
+- the completion scripts of bash, zsh and fish, at the locations that [0014](0014-shell-completion.md) gives.
 
 The package does not create any configuration file or directory.
 

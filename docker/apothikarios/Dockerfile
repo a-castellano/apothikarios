@@ -9,6 +9,7 @@ COPY apothikarios/apothikarios.deb /tmp/apothikarios.deb
 RUN \
   apt-get update -qq && \
   apt-get install -qq -o=Dpkg::Use-Pty=0 -y \
+    bash-completion=1:2.16.0-8build1 \
     ca-certificates=20261130ubuntu0.26.04.1 \
     --no-install-recommends && \
   apt-get purge -qq -o=Dpkg::Use-Pty=0 -y gnupg wget  && \
