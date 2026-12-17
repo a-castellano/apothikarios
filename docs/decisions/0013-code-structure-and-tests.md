@@ -65,11 +65,11 @@ The systemd units are not installed in tests: their content is checked as text, 
 
 ### Continuous integration
 
-The pipeline runs on GitLab CI, and the quality of the code is analysed with SonarQube, as in the developer's other projects. The pipeline lints the code, runs the tests, reports their coverage to SonarQube and builds the package.
+The pipeline runs on GitLab CI, and the quality of the code is analysed with SonarQube, as in the developer's other projects. The pipeline lints the code, runs the tests, reports their coverage to SonarQube and builds the package. On a tag `v<version>`, once everything else has passed, it also creates the GitLab release of that version, with the packages of every architecture and the notes of the changelog.
 
 ### Packaging
 
-Apothikarios is packaged as a `.deb` with nfpm, as the developer's other projects are. The package installs the executable at `/usr/bin/apothikarios` and the schema at `/usr/share/apothikarios/config.schema.json`, and creates no configuration ([0006](0006-locations.md)).
+Apothikarios is packaged as a `.deb` with nfpm, as the developer's other projects are. The package installs the executable at `/usr/bin/apothikarios`, the schema at `/usr/share/apothikarios/config.schema.json` and the shell completion scripts ([0014](0014-shell-completion.md)), and creates no configuration ([0006](0006-locations.md)).
 
 ## Alternatives considered
 

@@ -27,8 +27,9 @@ Other directories:
 | Directory | Holds |
 | --------- | ----- |
 | `development/` | The development environment: `docker-compose.yml`, the test images in `images/`, the test data in `testdata/`, `coverage.sh`, `integration-tests.sh` and the SonarQube configuration. |
-| `packaging/` | The nfpm configuration and changelog of the `.deb` package, `version.sh`, which computes the version from the Git tags, and `install-test.sh`. |
+| `packaging/` | The nfpm configuration and changelog of the `.deb` package, `version.sh`, which computes the version from the Git tags, the program of `completion/`, which writes the shell completion scripts ([0014](docs/decisions/0014-shell-completion.md)), `release.sh`, which creates the GitLab release of a tag, and the tests of the installed package: `install-test.sh` and `completion-test.zsh`, which presses the tab key in bash, zsh and fish. |
 | `deploy/` | The publication of the schema on its web server, with the secrets encrypted by git-crypt ([`deploy/README.md`](deploy/README.md)). |
+| `docker/` | The definition of the Docker image, from which karavomarangos generates its `Dockerfile`, and the settings of its registry, encrypted by git-crypt ([`docker/README.md`](docker/README.md)). |
 | `docs/` | Requirements, design decisions, milestones and the manual. |
 
 The mocks of the ports are generated with `go tool mockgen` into the `mocks` directories, through the `//go:generate` lines of `internal/domain/ports.go` and `internal/cli/backend.go`: run `go generate ./...` after changing a port.
@@ -72,9 +73,9 @@ The examples of the manual are tested: every `yaml` code block in `docs/manual/`
 
 ### Continuous integration
 
-The GitLab CI pipeline (`.gitlab-ci.yml`) lints the code, runs the unit and integration tests, builds the executable and the packages, installs the package in a container, reports the coverage to SonarQube and publishes the schema from `develop` and tags. A full pipeline takes about 15 minutes.
+The GitLab CI pipeline (`.gitlab-ci.yml`) lints the code, runs the unit and integration tests, builds the executable and the packages, installs the package in a container, builds the Docker image and pushes it to the registry, reports the coverage to SonarQube and publishes the schema from `develop` and tags. On a tag `v<version>` it ends by creating the GitLab release, with the `.deb` packages and the notes of `packaging/nfpm/changelog.yaml` (`packaging/release.sh`): the entry of the version has to be there before the tag. A full pipeline takes about 15 minutes.
 
-The SonarQube quality gate fails on any new issue. Before pushing, check the rules that new code breaks most often: a string literal repeated three or more times in a file (S1192; give it a constant), a function with a cognitive complexity over 15 (S3776; split it), and an empty function without a comment that says why (S1186). Test files are excluded from the analysis.
+The SonarQube quality gate fails on any new issue. Before pushing, check the rules that new code breaks most often: a string literal repeated three or more times in a file (S1192; give it a constant), a function with a cognitive complexity over 15 (S3776; split it), and an empty function without a comment that says why (S1186). Test files and `docker/`, whose `Dockerfile` is generated, are excluded from the analysis.
 
 ## Git and Working State
 

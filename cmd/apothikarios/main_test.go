@@ -5,10 +5,13 @@ package main
 import (
 	"bytes"
 	"io"
+	"net/http"
+	"net/http/httptest"
 	"os"
 	"os/exec"
 	"path/filepath"
 	"strings"
+	"sync/atomic"
 	"testing"
 
 	"github.com/a-castellano/apothikarios/internal/cli"
@@ -184,5 +187,43 @@ func TestExecutableWithoutTelemetry(t *testing.T) {
 	output, err := command.Output()
 	if err != nil || !strings.Contains(string(output), "telemetry configuration is not valid") || !strings.Contains(string(output), "is valid\n") {
 		t.Fatalf("output %s, error %v", output, err)
+	}
+}
+
+// TestCompletionWithoutLogsOrTelemetry checks that a request of the
+// completion scripts prints nothing but the suggestions, whatever the
+// variables of the logs say, even when they are not valid, and that it does
+// not start the telemetry when it is enabled: nothing reaches its server
+// (decision 0014).
+//
+// This test was written by an AI agent (Claude).
+func TestCompletionWithoutLogsOrTelemetry(t *testing.T) {
+	var requests atomic.Int32
+	collector := httptest.NewServer(http.HandlerFunc(func(http.ResponseWriter, *http.Request) { requests.Add(1) }))
+	defer collector.Close()
+	environments := map[string]map[string]string{
+		"debug logs":        {"SLOG_LEVEL": "Debug"},
+		"invalid logs":      {"SLOG_LEVEL": "Loud"},
+		"telemetry":         {"ENABLE_TELEMETRY": "true", "OTEL_EXPORTER_OTLP_ENDPOINT": collector.URL},
+		"invalid telemetry": {"OTEL_SERVICE_NAME": "rejected-by-go-types"},
+	}
+	for name, variables := range environments {
+		t.Run(name, func(t *testing.T) {
+			clearTelemetryEnvironment(t)
+			for variable, value := range variables {
+				t.Setenv(variable, value)
+			}
+			code, stdout, stderr := runCaptured(t, "__complete", "--config", validConfiguration, "mirror", "inspect", "")
+			if code != cli.ExitOK || stdout != "nodejs\nresolute\n:4\n" || strings.Contains(stderr, "not valid") {
+				t.Fatalf("exit code %d, stdout %q, stderr %q", code, stdout, stderr)
+			}
+			code, stdout, _ = runCaptured(t, "__complete", "--config", "/nonexistent/config.yaml", "mirror", "inspect", "")
+			if code != cli.ExitOK || stdout != ":4\n" {
+				t.Fatalf("without a configuration: exit code %d, stdout %q", code, stdout)
+			}
+		})
+	}
+	if requests.Load() != 0 {
+		t.Fatalf("%d requests reached the telemetry server", requests.Load())
 	}
 }

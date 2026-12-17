@@ -230,7 +230,9 @@ func createdOutcome(path string, created bool, err error) outcome {
 }
 
 // rootCommand returns the apothikarios command, with the global option
-// --config, --version and every command of decision 0008.
+// --config, --version and every command of decision 0008. The command of
+// cobra that prints the completion scripts is disabled: only the package
+// installs them (REQ-108).
 //
 // This function was written by an AI agent (Claude).
 func (c *commandLine) rootCommand() *cobra.Command {
@@ -250,6 +252,9 @@ func (c *commandLine) rootCommand() *cobra.Command {
 			DisableDefaultCmd: true,
 		},
 	}
+	// Where a command suggests nothing, such as after --config or --output,
+	// the shell does not suggest files either (decision 0014).
+	root.CompletionOptions.SetDefaultShellCompDirective(cobra.ShellCompDirectiveNoFileComp)
 	root.SetVersionTemplate("apothikarios {{.Version}}\n")
 	root.PersistentFlags().StringVar(&c.configFlag, "config", "", "path of the configuration file; it takes precedence over APOTHIKARIOS_CONFIG")
 	root.AddCommand(c.configCommand(), c.stateCommand(), c.mirrorCommand(), c.localRepoCommand(),

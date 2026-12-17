@@ -34,6 +34,9 @@ internal-context/*
 /apothikarios
 /build/
 
+# Package that the Docker image installs, copied from build/package/ (added by an AI agent, Claude)
+/docker/apothikarios/apothikarios.deb
+
 # Packages of the test-repository image, downloaded by its download-packages.sh (added by an AI agent, Claude)
 development/images/test-repository/packages/
 

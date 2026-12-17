@@ -26,18 +26,23 @@ NFPM_CONFIG := $(CURDIR)/packaging/nfpm/nfpm.yaml
 build: ## Build the executable with the version given by the Git tags
 	@CGO_ENABLED=0 go build -ldflags "$(LDFLAGS)" -o $(BUILD_DIR)/$(PROJECT_NAME) ./cmd/apothikarios
 
-# For each architecture, package stages the executable built for it, the
-# embedded schema and the changelog in $(BUILD_DIR)/package/<arch>/ and runs
-# nfpm there (packaging/nfpm/nfpm.yaml says why), which writes
+# package first writes the shell completion scripts, which are the same for
+# every architecture (decision 0014). For each architecture it stages the
+# executable built for it, the embedded schema, the changelog and those
+# scripts in $(BUILD_DIR)/package/<arch>/ and runs nfpm there
+# (packaging/nfpm/nfpm.yaml says why), which writes
 # $(BUILD_DIR)/package/apothikarios_<version>_<arch>.deb.
 package: ## Build the .deb package of every architecture of ARCHS with nfpm
 	@test -n "$(VERSION)" || { echo "the version cannot be computed: Git is needed" >&2; exit 1; }
+	@rm -rf "$(BUILD_DIR)/package/completion"
+	@go run ./packaging/completion "$(BUILD_DIR)/package/completion"
 	@set -e; for arch in $(ARCHS); do \
 		stage="$(BUILD_DIR)/package/$$arch"; \
 		rm -rf "$$stage"; \
 		mkdir -p "$$stage"; \
 		CGO_ENABLED=0 GOOS=linux GOARCH=$$arch go build -ldflags "$(LDFLAGS)" -o "$$stage/$(PROJECT_NAME)" ./cmd/apothikarios; \
 		cp internal/infra/config/config.schema.json packaging/nfpm/changelog.yaml "$$stage/"; \
+		cp -r "$(BUILD_DIR)/package/completion" "$$stage/"; \
 		(cd "$$stage" && ARCH=$$arch VERSION="$(VERSION)" nfpm package --config "$(NFPM_CONFIG)" --packager deb --target ..); \
 	done
 

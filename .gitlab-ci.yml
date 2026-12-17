@@ -1,6 +1,6 @@
 # GitLab CI pipeline of Apothikarios. It follows the developer's other Go
 # projects. Every job runs on every branch, except the publication of the
-# schema (see .schema_publication); on the branch of a milestone, rules: may
+# schema (see .schema_publication) and the release, only for tags; on the branch of a milestone, rules: may
 # limit the jobs to those the milestone needs (docs/milestones/README.md).
 # Written by an AI agent (Claude), except the deploy_schema job, written by the
 # developer and adapted by an AI agent (Claude).
@@ -13,11 +13,13 @@ stages:
   - integration_tests
   - build
   - package_tests
+  - docker_image
   - coverage
   - sonarqube-check
   - sonarqube-vulnerability-report
   - deploy_schema
   - check_schema
+  - release
 
 # The Go module cache is passed between jobs as an artifact named "mod", so
 # that dependencies are downloaded only once per pipeline. Only the downloaded
@@ -159,9 +161,9 @@ build:
     - lint_code
 
 # Builds the .deb package of every architecture with nfpm (make package),
-# with the version given by the Git tags, as build does. For now the packages
-# are only built and kept as artifacts: they are not uploaded anywhere
-# (packaging milestone).
+# with the version given by the Git tags, as build does. The packages are kept
+# as artifacts, which docker_image also uses; on a tag, release attaches them
+# to the GitLab release. Nothing uploads them to the APT repository yet.
 package:
   stage: build
   variables:
@@ -180,7 +182,8 @@ package:
 
 # Installs the amd64 package in a container of the developer's base image and
 # checks that apothikarios --version prints the version of the package
-# (packaging milestone).
+# (packaging milestone) and that its completion works in bash, zsh and fish
+# (shell completion milestone).
 install_package:
   stage: package_tests
   image: harbor.windmaker.net/limani/base
@@ -188,6 +191,27 @@ install_package:
     - package
   script:
     - packaging/install-test.sh build/package/apothikarios_*_amd64.deb
+
+# Builds the Docker image of docker/ and pushes it to the registry with
+# docker-build, which always pushes the tag latest, whatever the branch
+# (docker/README.md). The image installs the amd64 package that the package job
+# of the same pipeline has built: it is copied under a fixed name, without its
+# version, because the definition of the image names it.
+docker_image:
+  stage: docker_image
+  image: harbor.windmaker.net/limani/base_docker:latest
+  needs:
+    - package
+  before_script:
+    - echo "$GIT_CRYPT_KEY_B64" | base64 -d | git-crypt unlock -
+    - cp build/package/apothikarios_*_amd64.deb docker/apothikarios/apothikarios.deb
+    - cd docker
+    - source config/common.env
+    - source config/docker-ci.env
+  script:
+    - export IMAGE_NAME=apothikarios
+    - export IS_BASE_IMAGE=1
+    - docker-build
 
 coverage:
   stage: coverage
@@ -271,3 +295,16 @@ check_schema:
     SCHEMA_BASE_URL: https://apothikarios.windmaker.net
   script:
     - deploy/check_schema.sh
+
+# Creates the GitLab release of a tag v<version>, with the notes of the
+# changelog and the .deb packages of the package job (packaging/release.sh). It
+# is the last job, so a tag whose pipeline fails has no release.
+release:
+  stage: release
+  image: harbor.windmaker.net/limani/base_curl
+  rules:
+    - if: $CI_COMMIT_TAG =~ /^v[0-9]/
+  dependencies:
+    - package
+  script:
+    - packaging/release.sh

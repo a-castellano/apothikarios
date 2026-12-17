@@ -1,10 +1,12 @@
 # nfpm configuration of the apothikarios package (packaging milestone). The
-# package installs the executable and the schema of the configuration
-# (decision 0006) and creates no configuration file or directory.
+# package installs the executable, the schema of the configuration (decision
+# 0006) and the shell completion scripts (decision 0014), and creates no
+# configuration file or directory. The bash script does not work without
+# bash-completion; zsh and fish need nothing else.
 #
 # make package runs nfpm once per architecture from a staging directory that
-# holds the executable built for it, a copy of the embedded schema and the
-# changelog: nfpm reads every relative path from the directory where it runs,
+# holds the executable built for it, a copy of the embedded schema, the
+# completion scripts and the changelog: nfpm reads every relative path from the directory where it runs,
 # and expands no variables in them. ARCH and VERSION come from the Makefile;
 # VERSION is already a Debian version (packaging/version.sh), so nfpm takes it
 # as it is.
@@ -28,6 +30,8 @@ vendor: "Windmaker"
 homepage: "https://git.windmaker.net/a-castellano/apothikarios"
 license: "GPL-3.0"
 changelog: "changelog.yaml"
+depends:
+  - bash-completion
 contents:
   - src: apothikarios
     dst: /usr/bin/apothikarios
@@ -35,5 +39,17 @@ contents:
       mode: 0755
   - src: config.schema.json
     dst: /usr/share/apothikarios/config.schema.json
+    file_info:
+      mode: 0644
+  - src: completion/apothikarios
+    dst: /usr/share/bash-completion/completions/apothikarios
+    file_info:
+      mode: 0644
+  - src: completion/_apothikarios
+    dst: /usr/share/zsh/vendor-completions/_apothikarios
+    file_info:
+      mode: 0644
+  - src: completion/apothikarios.fish
+    dst: /usr/share/fish/vendor_completions.d/apothikarios.fish
     file_info:
       mode: 0644

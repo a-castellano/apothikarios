@@ -16,6 +16,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/a-castellano/apothikarios/internal/cli"
 	"github.com/a-castellano/apothikarios/internal/infra/config"
 )
 
@@ -260,11 +261,13 @@ var elfMachines = map[string]elf.Machine{
 
 // TestMakefilePackage checks that make package builds, inside the
 // development container, a package for amd64 and one for arm64 whose
-// fields carry the name, version and architecture, whose files are exactly
-// the executable, the schema and the changelog, whose schema is the one
-// embedded in the executable, whose executable is built for its
-// architecture and prints the version of the package, and whose changelog
-// has the first release (packaging milestone).
+// fields carry the name, version, architecture and the dependency on
+// bash-completion, whose files are exactly the executable, the schema, the
+// changelog and the completion scripts, whose schema is the one embedded in
+// the executable, whose scripts are the same in every architecture, whose
+// executable is built for its architecture and prints the version of the
+// package, and whose changelog has the releases (packaging and shell
+// completion milestones).
 //
 // This test was written by an AI agent (Claude).
 func TestMakefilePackage(t *testing.T) {
@@ -276,13 +279,21 @@ func TestMakefilePackage(t *testing.T) {
 	wantFiles := []string{
 		"/usr/bin/apothikarios",
 		"/usr/share/apothikarios/config.schema.json",
+		"/usr/share/bash-completion/completions/apothikarios",
 		"/usr/share/doc/apothikarios/changelog.Debian.gz",
+		"/usr/share/fish/vendor_completions.d/apothikarios.fish",
+		"/usr/share/zsh/vendor-completions/_apothikarios",
+	}
+	scripts := map[string]cli.Shell{
+		"/usr/share/bash-completion/completions/apothikarios":    cli.Bash,
+		"/usr/share/zsh/vendor-completions/_apothikarios":        cli.Zsh,
+		"/usr/share/fish/vendor_completions.d/apothikarios.fish": cli.Fish,
 	}
 	for architecture, machine := range elfMachines {
 		t.Run(architecture, func(t *testing.T) {
 			path := filepath.Join(build, "package", "apothikarios_"+version+"_"+architecture+".deb")
-			fields := runCommand(t, ".", "dpkg-deb", "--field", path, "Package", "Version", "Architecture")
-			if want := "Package: apothikarios\nVersion: " + version + "\nArchitecture: " + architecture; fields != want {
+			fields := runCommand(t, ".", "dpkg-deb", "--field", path, "Package", "Version", "Architecture", "Depends")
+			if want := "Package: apothikarios\nVersion: " + version + "\nArchitecture: " + architecture + "\nDepends: bash-completion"; fields != want {
 				t.Fatalf("fields:\n%s\nwant:\n%s", fields, want)
 			}
 			if files := packageFiles(t, path); !slices.Equal(files, wantFiles) {
@@ -297,6 +308,16 @@ func TestMakefilePackage(t *testing.T) {
 			}
 			if !bytes.Equal(schema, config.Schema()) {
 				t.Fatal("the packaged schema is not the one embedded in the executable")
+			}
+
+			for file, shell := range scripts {
+				var want bytes.Buffer
+				if err := cli.WriteCompletionScript(shell, &want); err != nil {
+					t.Fatal(err)
+				}
+				if got, err := os.ReadFile(filepath.Join(extracted, file)); err != nil || !bytes.Equal(got, want.Bytes()) {
+					t.Fatalf("%s is not the completion script of %s, error %v", file, shell, err)
+				}
 			}
 
 			executable := filepath.Join(extracted, "usr", "bin", "apothikarios")
@@ -315,8 +336,10 @@ func TestMakefilePackage(t *testing.T) {
 			}
 
 			changelog := readGzip(t, filepath.Join(extracted, "usr", "share", "doc", "apothikarios", "changelog.Debian.gz"))
-			if !strings.Contains(changelog, "apothikarios (0.1.0)") || !strings.Contains(changelog, "First release") {
-				t.Fatalf("the changelog has no first release:\n%s", changelog)
+			for _, text := range []string{"apothikarios (0.1.1)", "Depend on bash-completion", "apothikarios (0.1.0)", "First release"} {
+				if !strings.Contains(changelog, text) {
+					t.Fatalf("the changelog does not have %q:\n%s", text, changelog)
+				}
 			}
 		})
 	}
