@@ -27,7 +27,7 @@ Other directories:
 | Directory | Holds |
 | --------- | ----- |
 | `development/` | The development environment: `docker-compose.yml`, the test images in `images/`, the test data in `testdata/`, `coverage.sh`, `integration-tests.sh` and the SonarQube configuration. |
-| `packaging/` | The nfpm configuration and changelog of the `.deb` package, `version.sh`, which computes the version from the Git tags, and `install-test.sh`. |
+| `packaging/` | The nfpm configuration and changelog of the `.deb` package, `version.sh`, which computes the version from the Git tags, the program of `completion/`, which writes the shell completion scripts ([0014](docs/decisions/0014-shell-completion.md)), and the tests of the installed package: `install-test.sh` and `completion-test.zsh`, which presses the tab key in bash, zsh and fish. |
 | `deploy/` | The publication of the schema on its web server, with the secrets encrypted by git-crypt ([`deploy/README.md`](deploy/README.md)). |
 | `docker/` | The definition of the Docker image, from which karavomarangos generates its `Dockerfile`, and the settings of its registry, encrypted by git-crypt ([`docker/README.md`](docker/README.md)). |
 | `docs/` | Requirements, design decisions, milestones and the manual. |

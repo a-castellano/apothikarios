@@ -51,6 +51,34 @@ Global Flags:
       --config string   path of the configuration file; it takes precedence over APOTHIKARIOS_CONFIG
 ```
 
+## Shell completion
+
+In bash, zsh and fish, the tab key completes the commands and their options, with a short description of each one:
+
+```console
+$ apothikarios mirror <TAB><TAB>
+inspect  (Show a mirror of aptly)
+list     (List the mirrors of aptly)
+update   (Update a mirror outside its schedule, and what depends on it)
+```
+
+In the commands that work on one resource, it completes the names that the configuration has for that kind of resource. `snapshot create` completes first the kind, `mirror` or `local-repo`, and then the name:
+
+```console
+$ apothikarios mirror update <TAB><TAB>
+nodejs    resolute
+$ apothikarios snapshot create local-repo <TAB><TAB>
+tools      windmaker
+```
+
+The names come from the configuration file that the command would use: that of `--config` if you have already typed it, then that of `APOTHIKARIOS_CONFIG`, then the default one. Some consequences:
+
+- Without a configuration, or with one that has errors, no name is suggested and no error is shown. `apothikarios config check` says what is wrong.
+- A resource that aptly has but the configuration does not is not suggested. The `inspect` commands still show it if you type its name.
+- After `sudo`, the completion still runs as your own user, so the names are those of your configuration, not those of the configuration of root.
+
+The values of `--output` and `--config` are not completed. [Installation](installation.md#shell-completion) says what to do when the tab key completes nothing.
+
 ## Output
 
 A command writes its result to standard output. With `--output text`, the default, the result is readable text, and its warnings are lines that start with `warning:`. With `--output json`, standard output carries a single JSON document and nothing else:

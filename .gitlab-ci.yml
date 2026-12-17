@@ -181,7 +181,8 @@ package:
 
 # Installs the amd64 package in a container of the developer's base image and
 # checks that apothikarios --version prints the version of the package
-# (packaging milestone).
+# (packaging milestone) and that its completion works in bash, zsh and fish
+# (shell completion milestone).
 install_package:
   stage: package_tests
   image: harbor.windmaker.net/limani/base
