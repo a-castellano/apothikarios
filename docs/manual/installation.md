@@ -100,7 +100,7 @@ If nothing happens, the completion of the shell itself may be turned off:
 
 ## Container images
 
-A container image that runs Apothikarios installs it from the package too, as above. Inside a container there is no terminal and usually no systemd: run `apothikarios state maintain` from the scheduler of your platform instead (see [Running Apothikarios regularly](timer.md#without-systemd)).
+A container image that runs Apothikarios installs it from the package too, as above. Inside a container there is no terminal and usually no systemd: run `apothikarios state maintain` from the scheduler of your platform instead (see [Running Apothikarios regularly](timer.md#without-systemd)), or from systemd on the host, as in [the example with Quadlet](quadlet.md).
 
 ## Next steps
 
