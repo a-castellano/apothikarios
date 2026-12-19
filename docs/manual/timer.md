@@ -106,7 +106,7 @@ From cron, run `state maintain` as the user that owns the configuration, which h
 */15 * * * * /usr/bin/apothikarios state maintain
 ```
 
-From a container, run the same command from the scheduler of your platform, such as a Kubernetes `CronJob`, with the configuration file mounted at its default location or named by `APOTHIKARIOS_CONFIG`, and the state file on a volume that persists between executions.
+From a container, run the same command from the scheduler of your platform, such as a Kubernetes `CronJob`, with the configuration file mounted at its default location or named by `APOTHIKARIOS_CONFIG`, and the state file on a volume that persists between executions. systemd can also run the container: [the example with Quadlet](quadlet.md) installs aptly and Apothikarios that way.
 
 Mount the configuration file with write permission, and make sure that the user of the container can read and write it: although Apothikarios never changes it, a file on a read-only mount is an error (see [Configuration](configuration.md#where-the-file-is-stored)). Kubernetes mounts ConfigMaps and Secrets read-only, so a configuration stored in one of them has to be copied to a writable volume first, for example from an init container.
 
